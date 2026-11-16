@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poster mirror — portrait reference</title>
+<!-- Preview only. On the Pi, bundle the fonts locally (see DESIGN.md › Fonts). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Archivo:wdth,wght@62..125,100..900&family=Space+Grotesk:wght@300..700&family=Inter+Tight:wght@100..900&family=Syne:wght@400..800&family=Unbounded:wght@200..900&family=Fraunces:opsz,wght@9..144,100..900&family=Anton&family=Instrument+Serif:ital@0;1&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Jost:wght@300..700&family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;700&family=IBM+Plex+Mono:wght@400;700&family=DM+Mono:wght@400;500&family=Geist+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="../theme/poster.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #stage { transform-origin: top left; }
+  #dev { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 8px; padding: 8px; background: rgba(30,30,30,.92); border-radius: 10px; font: 13px system-ui, sans-serif; color: #eee; z-index: 10; }
+  #dev select, #dev label { font: inherit; color: inherit; }
+  #dev select { background: #111; border: 1px solid #444; border-radius: 6px; padding: 4px 6px; }
+</style>
+</head>
+<body>
+<div id="stage">
+<main class="mmp" id="mirror" aria-label="Mirror">
+  <div class="mmp-grid" aria-hidden="true"></div>
+  <div class="mmp-grid" aria-hidden="true"></div>
+  <div class="mmp-grid" aria-hidden="true"></div>
+
+  <header class="mmp-header label">
+    <span class="ink">Mirror/OS — Vol.01</span>
+    <span>WK <span data-bind="week"></span> · Nº <span data-bind="doy"></span>/365</span>
+    <span data-bind="dateNum"></span>
+  </header>
+
+  <div class="mmp-clock">
+    <span data-bind="hh"></span>
+    <span class="mmp-colon" aria-hidden="true"><i></i><i></i></span>
+    <span class="mmp-min" data-bind="mm"></span>
+    <span class="mmp-ampm label" data-bind="ampm"></span>
+  </div>
+
+  <div class="mmp-dateline">
+    <div class="mmp-date" data-bind="date"></div>
+    <div class="mmp-sec label"><span>Sec</span><div class="track"><div class="fill" data-bind-width="secPct"></div></div><span class="num" data-bind="ss"></span></div>
+  </div>
+
+  <div class="mmp-middle">
+    <div class="mmp-greeting" data-bind="greeting"></div>
+    <div class="mmp-zone"><span>[ Reflection zone ]</span></div>
+    <div class="mmp-sun label"><span>↑ Sunrise 07:34</span><span class="ink"><span data-bind="dayPct"></span>% of today</span><span>Sunset 16:13 ↓</span></div>
+  </div>
+
+  <section class="mmp-bottom">
+    <div class="mmp-two">
+      <div class="mmp-weather">
+        <div class="mmp-section label">01 — Weather</div>
+        <div style="display:flex; align-items:flex-start; gap:18px">
+          <div class="mmp-temp head var">6°</div>
+          <div style="display:flex; flex-direction:column; gap:8px; padding-top:8px">
+            <div class="mmp-cond">Mostly<br>cloudy</div>
+            <div class="mmp-small label">H 08° / L 02°<br>Feels 03°</div>
+          </div>
+        </div>
+        <div class="mmp-bars" role="img" aria-label="Next 12 hours: 5° now, low of 2° at 06:00, rain and 4° at 08:00, 7° by 10:00">
+          <div class="now"><span class="t">5°</span><div class="bar" style="height:85px"></div><span class="h">NOW</span></div>
+          <div><span class="t">4°</span><div class="bar" style="height:72px"></div><span class="h">00</span></div>
+          <div><span class="t">3°</span><div class="bar" style="height:59px"></div><span class="h">02</span></div>
+          <div><span class="t">3°</span><div class="bar" style="height:59px"></div><span class="h">04</span></div>
+          <div><span class="t">2°</span><div class="bar" style="height:46px"></div><span class="h">06</span></div>
+          <div class="rain"><span class="t">4°</span><div class="bar" style="height:72px"></div><span class="h">08</span></div>
+          <div><span class="t">7°</span><div class="bar" style="height:111px"></div><span class="h">10</span></div>
+        </div>
+        <div class="mmp-rainkey label"><i></i><span>Rain from 07:40 — 70%</span></div>
+      </div>
+
+      <div class="mmp-agenda">
+        <div class="mmp-section label">02 — Agenda</div>
+        <div class="mmp-next">
+          <div class="mmp-pill">Next · <span data-bind="nextIn"></span></div>
+          <div class="mmp-event head var">Call back Alex</div>
+          <div class="mmp-small label">21:30 — Phone</div>
+        </div>
+        <div class="label" style="font-size:14px; padding-bottom:10px">Tomorrow ↓</div>
+        <div>
+          <div class="mmp-row"><span class="time">08:15</span><span class="title">Gym</span></div>
+          <div class="mmp-row"><span class="time">09:30</span><span class="title">Team stand-up</span></div>
+          <div class="mmp-row"><span class="time">13:00</span><span class="title">Client demo</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mmp-strip">
+      <div>
+        <div class="cap label">03 — Line 7 → Centre</div>
+        <div style="display:flex; align-items:flex-end; justify-content:space-between">
+          <div style="display:flex; align-items:baseline; gap:8px"><span class="big var">03</span><span class="label ink" style="font-size:16px">Min</span></div>
+          <span class="label" style="font-size:14px; text-align:right; line-height:1.5">Then<br>11 · 19</span>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start">
+          <div class="cap label">04 — Now playing</div>
+          <div class="mmp-eq" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px">
+          <div class="song head">Evening Mix</div>
+          <div style="display:flex; align-items:center; gap:12px"><div class="mmp-progress"><div style="width:58%"></div></div><span class="label" style="font-size:13px">2:14</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="cap label">05 — Home</div>
+        <div style="display:flex; align-items:flex-end; justify-content:space-between"><span class="home head var">21.5°</span><span class="label" style="font-size:14px">RH 44%</span></div>
+      </div>
+    </div>
+
+    <div class="mmp-marquee">
+      <div class="run head var" data-marquee>
+        <span>Rain from 07:40 — take an umbrella</span>
+        <span>Leave for the gym by 07:50</span>
+        <span class="soft">[Latest headline from your news feed]</span>
+      </div>
+    </div>
+
+    <footer class="mmp-footer label"><span>Mirror/OS · Build 2026.11</span><span>All modules live</span></footer>
+  </section>
+</main>
+</div>
+
+<div id="dev" aria-label="Preview controls">
+  <select id="preset" aria-label="Preset"></select>
+  <label><input type="checkbox" id="zone"> Reflection guide</label>
+  <label><input type="checkbox" id="night"> Night</label>
+</div>
+
+<script src="../theme/mirror-theme.js"></script>
+<script>
+(function () {
+  const T = window.MirrorTheme;
+  const root = document.getElementById('mirror');
+  const params = new URLSearchParams(location.search);
+  let settings = T.resolveStyle({ preset: params.get('preset') || T.DEFAULTS.preset });
+
+  // Marquee: separator star + duplicated content for a seamless loop.
+  const run = document.querySelector('[data-marquee]');
+  const star = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M1 12h22M4.2 4.2l15.6 15.6M19.8 4.2 4.2 19.8" stroke="var(--mm-accent)" stroke-width="3" stroke-linecap="square"/></svg>';
+  const items = Array.from(run.children).map((el) => el.outerHTML + star).join('');
+  run.innerHTML = items + items;
+
+  function render() {
+    const theme = T.resolveTheme(settings, 'portrait');
+    T.applyTheme(root, theme);
+    tick(theme);
+  }
+
+  function tick(theme) {
+    theme = theme || T.resolveTheme(settings, 'portrait');
+    const n = new Date();
+    const pad = (v) => String(v).padStart(2, '0');
+    const h = n.getHours(), m = n.getMinutes(), s = n.getSeconds();
+    const d = new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()));
+    const doy = Math.floor((d - Date.UTC(n.getFullYear(), 0, 0)) / 86400000);
+    const iso = new Date(d); iso.setUTCDate(iso.getUTCDate() + 4 - (iso.getUTCDay() || 7));
+    const week = Math.ceil(((iso - Date.UTC(iso.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+    const diff = 21 * 60 + 30 - (h * 60 + m);
+    const vals = {
+      hh: theme.is12h ? String((h % 12) || 12) : pad(h),
+      mm: pad(m), ss: pad(s),
+      ampm: theme.is12h ? (h < 12 ? 'AM' : 'PM') : '',
+      date: n.toLocaleDateString('en-GB', { weekday: 'long' }) + ', ' + n.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }),
+      dateNum: pad(n.getDate()) + '.' + pad(n.getMonth() + 1) + '.' + String(n.getFullYear()).slice(2),
+      week: week, doy: doy,
+      greeting: h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 22 ? 'Good evening' : 'Good night',
+      nextIn: diff > 0 ? (diff >= 60 ? 'in ' + Math.floor(diff / 60) + 'h ' + (diff % 60) + 'm' : 'in ' + diff + ' min') : diff > -30 ? 'now' : 'tomorrow',
+      dayPct: Math.round(((h * 60 + m) / 1440) * 100),
+      secPct: Math.round((s / 59) * 100)
+    };
+    document.querySelectorAll('[data-bind]').forEach((el) => { el.textContent = vals[el.dataset.bind]; });
+    document.querySelectorAll('[data-bind-width]').forEach((el) => { el.style.width = vals[el.dataset.bindWidth] + '%'; });
+  }
+
+  // Fit the 1080 × 1920 design to the window.
+  function fit() {
+    const k = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    document.getElementById('stage').style.transform = 'scale(' + k + ')';
+  }
+
+  // Dev controls (hide with ?clean)
+  const sel = document.getElementById('preset');
+  ['Custom'].concat(Object.keys(T.PRESETS)).forEach((p) => { const o = document.createElement('option'); o.value = o.textContent = p; sel.appendChild(o); });
+  sel.value = settings.preset;
+  sel.addEventListener('change', () => { settings = T.applyChange(settings, 'preset', sel.value); render(); });
+  document.getElementById('zone').addEventListener('change', (e) => { settings = T.applyChange(settings, 'showZone', e.target.checked); render(); });
+  document.getElementById('night').addEventListener('change', (e) => { settings = T.applyChange(settings, 'night', e.target.checked); render(); });
+  if (params.has('clean')) document.getElementById('dev').remove();
+
+  window.addEventListener('resize', fit);
+  fit();
+  render();
+  setInterval(() => tick(), 1000);
+})();
+</script>
+</body>
+</html>

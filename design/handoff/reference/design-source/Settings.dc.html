@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mirror style — phone settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Archivo:wdth,wght@62..125,100..900&family=Space+Grotesk:wght@300..700&family=Inter+Tight:wght@100..900&family=Syne:wght@400..800&family=Unbounded:wght@200..900&family=Fraunces:opsz,wght@9..144,100..900&family=Anton&family=Instrument+Serif:ital@0;1&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Jost:wght@300..700&family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;700&family=IBM+Plex+Mono:wght@400;700&family=DM+Mono:wght@400;500&family=Geist+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0b0b}
+a{color:#bdbdbd}a:hover{color:#ffffff}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible+span,label:focus-within{outline:2px solid #ffffff;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 2960px; box-sizing: border-box; padding: 20px 20px 40px; background: #0B0B0B; color: #F5F5F5; font-family: 'Inter Tight', system-ui, sans-serif; display: flex; flex-direction: column; gap: 16px">
+
+<!-- Header -->
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 8px 4px 4px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.06em; color: #9A9A9A">MIRROR/OS</span>
+<span style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 15px; background: #171717; border: 1px solid #262626; font-size: 13px; color: #D4D4D4">
+<span style="width: 8px; height: 8px; border-radius: 4px; background: #4ADE80"></span>Connected · mirror.local
+</span>
+</div>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1">Mirror style</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.45; color: #9A9A9A">Changes show in the preview first. Tap Apply to send them to the mirror.</p>
+</div>
+
+<!-- Live preview -->
+<div role="img" aria-label="Preview of the mirror with the current style" style="position: relative; height: 204px; box-sizing: border-box; padding: 14px 16px; border-radius: 20px; background: {{bg}}; border: 1px solid #2A2A2A; overflow: hidden; display: flex; flex-direction: column; font-family: {{displayStack}}; color: {{ink}}">
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 25%; width: 1px; background: {{gridLine}}"></div>
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: {{gridLine}}"></div>
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 75%; width: 1px; background: {{gridLine}}"></div>
+<div style="position: relative; display: flex; justify-content: space-between; padding-bottom: 6px; border-bottom: 1px solid {{line}}; font-family: {{monoStack}}; font-size: 9px; letter-spacing: 0.04em; color: {{muted}}">
+<span style="color: {{ink}}">MIRROR/OS — VOL.01</span><span>WK 47 · Nº 320</span>
+</div>
+<div style="position: relative; flex: 1; display: flex; align-items: center">
+<div style="display: flex; align-items: flex-start; font-size: {{pvClock}}px; font-weight: {{clockWeight}}; line-height: 0.8; letter-spacing: {{clockTrack}}; font-variation-settings: 'opsz' 96, 'wdth' {{width}}">
+<span>{{hh}}</span>
+<span aria-hidden="true" style="display: flex; flex-direction: column; gap: 0.17em; padding: 0.22em 0.06em 0 0.05em">
+<span style="display: block; width: 0.07em; height: 0.07em; border-radius: {{dotRadius}}; background: {{accent}}"></span>
+<span style="display: block; width: 0.07em; height: 0.07em; border-radius: {{dotRadius}}; background: {{accent}}"></span>
+</span>
+<span style="color: {{mmColor}}; -webkit-text-stroke: {{mmStroke}}; font-style: {{mmStyle}}">{{mm}}</span>
+</div>
+</div>
+<div style="position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; padding-top: 8px; border-top: 1px solid {{line}}; opacity: {{dim}}">
+<div style="display: flex; flex-direction: column; gap: 5px; min-width: 0">
+<span style="align-self: flex-start; padding: 2px 6px; border-radius: {{pillRadius}}; background: {{accent}}; color: {{accentInk}}; font-family: {{monoStack}}; font-size: 8px; font-weight: 700">NEXT · IN 17 MIN</span>
+<span style="font-size: 17px; font-weight: {{headWeight}}; letter-spacing: -0.03em; line-height: 1; font-variation-settings: 'opsz' 96, 'wdth' {{width}}">Call back Alex</span>
+</div>
+<div style="display: flex; align-items: flex-end; gap: 8px">
+<span style="font-family: {{monoStack}}; font-size: 8px; color: {{muted}}">RAIN 07:40</span>
+<span style="font-size: 30px; font-weight: {{headWeight}}; line-height: 0.8; letter-spacing: -0.05em; font-variation-settings: 'opsz' 96, 'wdth' {{width}}">6°</span>
+</div>
+</div>
+</div>
+
+<!-- 01 Preset -->
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 20px; background: #141414; border: 1px solid #232323">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.06em; color: #9A9A9A">01 — PRESET</span>
+<span style="font-size: 14px; color: #D4D4D4">{{presetLabel}}</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}" style="height: 76px; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; background: {{p.bg}}; border: 1.5px solid {{p.border}}; color: {{p.ink}}; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left">
+<span style="display: flex; gap: 4px">
+<span style="width: 12px; height: 12px; border-radius: 6px; background: {{p.accent}}"></span>
+<span style="width: 12px; height: 12px; border-radius: 6px; background: {{p.ink}}"></span>
+<span style="width: 12px; height: 12px; border-radius: 6px; background: {{p.muted}}"></span>
+</span>
+<span style="font-family: {{p.stack}}; font-size: 20px; font-weight: {{p.weight}}; letter-spacing: -0.02em; line-height: 1">{{p.name}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+
+<!-- 02 Colors -->
+<div style="display: flex; flex-direction: column; padding: 18px; border-radius: 20px; background: #141414; border: 1px solid #232323">
+<span style="font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.06em; color: #9A9A9A; padding-bottom: 8px">02 — COLORS</span>
+<sc-for list="{{colors}}" as="c" hint-placeholder-count="5">
+<label for="{{c.id}}" style="position: relative; display: flex; align-items: center; gap: 14px; height: 56px; border-top: 1px solid #232323">
+<span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; background: {{c.value}}; border: 1px solid rgba(255,255,255,0.2)"></span>
+<span style="flex: 1; font-size: 16px">{{c.label}}</span>
+<span style="font-family: 'Space Mono', monospace; font-size: 13px; color: #9A9A9A">{{c.hex}}</span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A9A9A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+<input id="{{c.id}}" type="color" value="{{c.value}}" onChange="{{c.change}}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0">
+</label>
+</sc-for>
+<p style="margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: #9A9A9A">Keep the background black on a mirror — any other color shows through the glass as a tint.</p>
+</div>
+
+<!-- 03 Display font -->
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 20px; background: #141414; border: 1px solid #232323">
+<span style="font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.06em; color: #9A9A9A">03 — CLOCK &amp; HEADLINE FONT</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{fonts}}" as="f" hint-placeholder-count="8">
+<button type="button" aria-pressed="{{f.pressed}}" onClick="{{f.pick}}" style="height: 84px; box-sizing: border-box; padding: 10px 12px; border-radius: 14px; background: #0B0B0B; border: 1.5px solid {{f.border}}; color: #F5F5F5; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; overflow: hidden">
+<span style="font-family: {{f.stack}}; font-size: {{f.size}}px; font-weight: {{f.weight}}; letter-spacing: -0.04em; line-height: 0.9">21:13</span>
+<span style="font-size: 12px; color: {{f.labelColor}}; white-space: nowrap">{{f.name}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+
+<!-- 04 Label font -->
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 20px; background: #141414; border: 1px solid #232323">
+<span style="font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.06em; color: #9A9A9A">04 — LABEL FONT</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{monos}}" as="m" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{m.pressed}}" onClick="{{m.pick}}" style="height: 44px; padding: 0 14px; border-radius: 22px; background: {{m.bg}}; border: 1px solid {{m.border}}; color: {{m.fg}}; font-family: {{m.stack}}; font-size: 13px">{{m.name}}</button>
+</sc-for>
+</div>
+</div>
+
+<!-- 05 Type sliders -->
+<div style="display: flex; flex-direction: column; gap: 18px; padding: 18px; border-radius: 20px; background: #141414; border: 1px solid #232323">
+<span style="font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.06em; color: #9A9A9A">05 — TYPE</span>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 15px"><label for="mm-weight">Weight</label><span style="font-family: 'Space Mono', monospace; font-size: 13px; color: #D4D4D4">{{weightLabel}}</span></div>
+<input id="mm-weight" type="range" min="300" max="900" step="100" value="{{weight}}" onChange="{{setWeight}}" disabled="{{weightDisabled}}" style="width: 100%; height: 32px; margin: 0; accent-color: {{uiAccent}}">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 15px"><label for="mm-width">Width</label><span style="font-family: 'Space Mono', monospace; font-size: 13px; color: #D4D4D4">{{widthLabel}}</span></div>
+<input id="mm-width" type="range" min="62" max="100" step="1" value="{{width}}" onChange="{{setWidth}}" disabled="{{widthDisabled}}" style="width: 100%; height: 32px; margin: 0; accent-color: {{uiAccent}}">
+<sc-if value="{{widthDisabled}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 13px; color: #9A9A9A">Only Bricolage Grotesque and Archivo can change width.</span>
+</sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 15px"><label for="mm-scale">Clock size</label><span style="font-family: 'Space Mono', monospace; font-size: 13px; color: #D4D4D4">{{scale}}%</span></div>
+<input id="mm-scale" type="range" min="70" max="115" step="5" value="{{scale}}" onChange="{{setScale}}" style="width: 100%; height: 32px; margin: 0; accent-color: {{uiAccent}}">
+</div>
+</div>
+
+<!-- 06 Style -->
+<div style="display: flex; flex-direction: column; gap: 16px; padding: 18px; border-radius: 20px; background: #141414; border: 1px solid #232323">
+<span style="font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.06em; color: #9A9A9A">06 — STYLE</span>
+<sc-for list="{{segments}}" as="g" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 15px">{{g.label}}</span>
+<div role="group" aria-label="{{g.label}}" style="display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #0B0B0B; border: 1px solid #262626">
+<sc-for list="{{g.options}}" as="o" hint-placeholder-count="2">
+<button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="flex: 1; height: 44px; border: 0; border-radius: 10px; background: {{o.bg}}; color: {{o.fg}}; font-family: 'Inter Tight', sans-serif; font-size: 15px; font-weight: 500">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+
+<!-- 07 Display -->
+<div style="display: flex; flex-direction: column; padding: 18px; border-radius: 20px; background: #141414; border: 1px solid #232323">
+<span style="font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.06em; color: #9A9A9A; padding-bottom: 8px">07 — DISPLAY</span>
+<sc-for list="{{toggles}}" as="t" hint-placeholder-count="3">
+<button type="button" role="switch" aria-checked="{{t.checked}}" onClick="{{t.flip}}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 10px 0; border: 0; border-top: 1px solid #232323; background: transparent; color: #F5F5F5; text-align: left; width: 100%">
+<span style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-family: 'Inter Tight', sans-serif; font-size: 16px">{{t.label}}</span>
+<span style="font-family: 'Inter Tight', sans-serif; font-size: 13px; color: #9A9A9A">{{t.hint}}</span>
+</span>
+<span style="position: relative; display: block; width: 52px; height: 32px; flex-shrink: 0; border-radius: 16px; background: {{t.track}}">
+<span style="position: absolute; top: 3px; left: {{t.knobLeft}}px; display: block; width: 26px; height: 26px; border-radius: 13px; background: {{t.knob}}"></span>
+</span>
+</button>
+</sc-for>
+</div>
+
+<!-- Apply -->
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 20px; background: #141414; border: 1px solid #232323">
+<div style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: #D4D4D4">
+<span style="width: 8px; height: 8px; border-radius: 4px; background: {{statusDot}}"></span>
+<span>{{statusText}}</span>
+</div>
+<div style="display: flex; gap: 10px">
+<button type="button" onClick="{{reset}}" style="height: 52px; padding: 0 20px; border-radius: 14px; background: transparent; border: 1px solid #3A3A3A; color: #F5F5F5; font-family: 'Inter Tight', sans-serif; font-size: 16px; font-weight: 500">Reset</button>
+<button type="button" onClick="{{apply}}" style="flex: 1; height: 52px; border-radius: 14px; border: 0; background: {{uiAccent}}; color: {{uiAccentInk}}; font-family: 'Inter Tight', sans-serif; font-size: 16px; font-weight: 600">Apply to mirror</button>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2960}}'>
+class Component extends DCLogic {
+  presetTable() {
+    return {
+      Acid: { accent: '#cbff4d', background: '#000000', text: '#ffffff', muted: '#8a8a8a', lines: '#2e2e2e', displayFont: 'Bricolage Grotesque', monoFont: 'Space Mono', weight: 800, width: 85, minutes: 'outline', corners: 'square' },
+      Signal: { accent: '#ff5a1f', background: '#000000', text: '#f4f1ea', muted: '#8f8a82', lines: '#33302c', displayFont: 'Archivo', monoFont: 'JetBrains Mono', weight: 900, width: 68, minutes: 'solid', corners: 'square' },
+      Editorial: { accent: '#e9a27c', background: '#000000', text: '#f0eee9', muted: '#8c8a85', lines: '#2c2b29', displayFont: 'Fraunces', monoFont: 'IBM Plex Mono', weight: 300, width: 100, minutes: 'solid', corners: 'round' },
+      Electric: { accent: '#5b7cff', background: '#000000', text: '#ffffff', muted: '#8a8fa3', lines: '#262a3a', displayFont: 'Unbounded', monoFont: 'DM Mono', weight: 700, width: 100, minutes: 'solid', corners: 'round' },
+      Couture: { accent: '#d8c3a5', background: '#000000', text: '#f0eee9', muted: '#8f8b84', lines: '#2a2826', displayFont: 'Instrument Serif', monoFont: 'Jost', weight: 400, width: 100, minutes: 'italic', corners: 'square' }
+    };
+  }
+  fontTable() {
+    return {
+      'Bricolage Grotesque': { stack: "'Bricolage Grotesque', sans-serif", fit: 1, wdth: true },
+      'Archivo': { stack: "'Archivo', sans-serif", fit: 1, wdth: true },
+      'Space Grotesk': { stack: "'Space Grotesk', sans-serif", fit: 0.84 },
+      'Inter Tight': { stack: "'Inter Tight', sans-serif", fit: 0.92 },
+      'Syne': { stack: "'Syne', sans-serif", fit: 0.8 },
+      'Unbounded': { stack: "'Unbounded', sans-serif", fit: 0.6 },
+      'Fraunces': { stack: "'Fraunces', serif", fit: 0.86 },
+      'Anton': { stack: "'Anton', sans-serif", fit: 1.12, fixed: 400 },
+      'Instrument Serif': { stack: "'Instrument Serif', serif", fit: 1, fixed: 400, track: '-0.02em' },
+      'Bodoni Moda': { stack: "'Bodoni Moda', serif", fit: 0.82, track: '-0.03em' },
+      'Playfair Display': { stack: "'Playfair Display', serif", fit: 0.84, track: '-0.03em' }
+    };
+  }
+  monoTable() {
+    return { 'Space Mono': "'Space Mono', monospace", 'JetBrains Mono': "'JetBrains Mono', monospace", 'IBM Plex Mono': "'IBM Plex Mono', monospace", 'DM Mono': "'DM Mono', monospace", 'Geist Mono': "'Geist Mono', monospace", 'Jost': "'Jost', sans-serif" };
+  }
+  constructor(props) {
+    super(props);
+    this.state = Object.assign({ preset: 'Acid', scale: 100, grid: true, clock24: true, night: false, zone: false, dirty: false, appliedAt: '' }, this.presetTable().Acid);
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => this.forceUpdate(), 15000);
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+  }
+  renderVals() {
+    const s = this.state;
+    const PRESETS = this.presetTable();
+    const FONTS = this.fontTable();
+    const MONOS = this.monoTable();
+    const pad = (v) => String(v).padStart(2, '0');
+    const hex = (h) => { let x = String(h || '').replace('#', ''); if (x.length === 3) x = x.split('').map((c) => c + c).join(''); return x.length === 6 ? x : 'ffffff'; };
+    const rgba = (h, a) => { const x = hex(h); return 'rgba(' + parseInt(x.slice(0, 2), 16) + ',' + parseInt(x.slice(2, 4), 16) + ',' + parseInt(x.slice(4, 6), 16) + ',' + a + ')'; };
+    const lum = (h) => { const x = hex(h); const ch = [0, 2, 4].map((i) => { const c = parseInt(x.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]; };
+    const inkOn = (h) => { const L = lum(h); return (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? '#000000' : '#ffffff'; };
+
+    const set = (k, v) => this.setState({ [k]: v, preset: 'Custom', dirty: true });
+    const setDisp = (k, v) => this.setState({ [k]: v, dirty: true });
+    const now = new Date();
+    const f = FONTS[s.displayFont] || FONTS['Bricolage Grotesque'];
+    const width = Math.max(62, Math.min(100, Number(s.width)));
+    const clockWeight = f.fixed || s.weight;
+    const headWeight = f.fixed || Math.min(900, Math.max(400, s.weight - 100));
+    const pvClock = Math.round(84 * Math.min(1.15, f.fit * (f.wdth ? 85 / width : 1)) * (s.scale / 100));
+    const outline = s.minutes === 'outline';
+    const italic = s.minutes === 'italic';
+    const round = s.corners === 'round';
+    const h24 = now.getHours();
+    const uiAccent = s.accent;
+
+    const presets = Object.keys(PRESETS).map((name) => {
+      const p = PRESETS[name];
+      const sel = s.preset === name;
+      const pf = FONTS[p.displayFont];
+      return {
+        name: name, pressed: sel ? 'true' : 'false',
+        pick: () => this.setState(Object.assign({}, PRESETS[name], { preset: name, dirty: true })),
+        bg: p.background, ink: p.text, muted: p.muted, accent: p.accent,
+        border: sel ? s.accent : '#2A2A2A',
+        stack: pf.stack, weight: pf.fixed || p.weight
+      };
+    });
+
+    const colorDefs = [['accent', 'Accent'], ['background', 'Background'], ['text', 'Text'], ['muted', 'Muted text'], ['lines', 'Lines']];
+    const colors = colorDefs.map((d) => ({
+      id: 'mm-color-' + d[0], label: d[1], value: '#' + hex(s[d[0]]), hex: '#' + hex(s[d[0]]).toUpperCase(),
+      change: (e) => set(d[0], e.target.value)
+    }));
+
+    const fonts = Object.keys(FONTS).map((name) => {
+      const ft = FONTS[name];
+      const sel = s.displayFont === name;
+      return {
+        name: name, stack: ft.stack, pressed: sel ? 'true' : 'false',
+        size: Math.round(40 * Math.min(1.1, ft.fit)), weight: ft.fixed || 700,
+        border: sel ? s.accent : '#262626', labelColor: sel ? '#F5F5F5' : '#9A9A9A',
+        pick: () => set('displayFont', name)
+      };
+    });
+
+    const monos = Object.keys(MONOS).map((name) => {
+      const sel = s.monoFont === name;
+      return {
+        name: name, stack: MONOS[name], pressed: sel ? 'true' : 'false',
+        bg: sel ? s.accent : 'transparent', fg: sel ? inkOn(s.accent) : '#F5F5F5', border: sel ? s.accent : '#3A3A3A',
+        pick: () => set('monoFont', name)
+      };
+    });
+
+    const seg = (label, key, opts, disp) => ({
+      label: label,
+      options: opts.map((o) => {
+        const sel = s[key] === o[0];
+        return { label: o[1], pressed: sel ? 'true' : 'false', bg: sel ? '#F5F5F5' : 'transparent', fg: sel ? '#0B0B0B' : '#D4D4D4', pick: () => (disp ? setDisp(key, o[0]) : set(key, o[0])) };
+      })
+    });
+    const segments = [
+      seg('Minutes', 'minutes', [['outline', 'Outline'], ['solid', 'Solid'], ['italic', 'Italic']], false),
+      seg('Corners', 'corners', [['square', 'Square'], ['round', 'Round']], false),
+      seg('Clock format', 'clock24', [[true, '24-hour'], [false, '12-hour']], true)
+    ];
+
+    const tog = (key, label, hint) => {
+      const on = !!s[key];
+      return { label: label, hint: hint, checked: on ? 'true' : 'false', track: on ? s.accent : '#333333', knob: on ? inkOn(s.accent) : '#BDBDBD', knobLeft: on ? 23 : 3, flip: () => setDisp(key, !on) };
+    };
+    const toggles = [
+      tog('grid', 'Grid lines', 'Faint column lines behind everything'),
+      tog('night', 'Night mode', 'Dims everything except the clock'),
+      tog('zone', 'Reflection guide', 'Outlines the area kept clear for your face')
+    ];
+
+    const appliedText = s.appliedAt ? 'Live on mirror · applied ' + s.appliedAt : 'Live on mirror';
+    return {
+      bg: s.background, ink: s.text, muted: s.muted, line: s.lines, accent: s.accent,
+      accentInk: inkOn(s.accent),
+      displayStack: f.stack, monoStack: MONOS[s.monoFont] || MONOS['Space Mono'],
+      width: width, clockWeight: clockWeight, headWeight: headWeight, pvClock: pvClock,
+      hh: s.clock24 ? pad(h24) : pad((h24 % 12) || 12), mm: pad(now.getMinutes()),
+      mmStyle: italic ? 'italic' : 'normal',
+      clockTrack: f.track || '-0.06em',
+      mmColor: outline ? 'transparent' : s.accent,
+      mmStroke: outline ? '1.5px ' + s.accent : '0px transparent',
+      dotRadius: round ? '50%' : '0px', pillRadius: round ? '999px' : '0px',
+      gridLine: s.grid ? rgba(s.text, 0.08) : 'transparent',
+      dim: s.night ? 0.38 : 1,
+      presetLabel: s.preset === 'Custom' ? 'Custom' : s.preset,
+      presets: presets, colors: colors, fonts: fonts, monos: monos, segments: segments, toggles: toggles,
+      weight: s.weight, weightLabel: f.fixed ? 'Fixed' : String(s.weight), weightDisabled: !!f.fixed,
+      setWeight: (e) => set('weight', Number(e.target.value)),
+      widthLabel: f.wdth ? String(width) : '—', widthDisabled: !f.wdth,
+      setWidth: (e) => set('width', Number(e.target.value)),
+      scale: s.scale,
+      setScale: (e) => setDisp('scale', Number(e.target.value)),
+      uiAccent: uiAccent, uiAccentInk: inkOn(uiAccent),
+      statusDot: s.dirty ? '#F5B86B' : '#4ADE80',
+      statusText: s.dirty ? 'Unsaved changes — not on the mirror yet' : appliedText,
+      apply: () => this.setState({ dirty: false, appliedAt: pad(new Date().getHours()) + ':' + pad(new Date().getMinutes()) }),
+      reset: () => this.setState(Object.assign({}, PRESETS.Acid, { preset: 'Acid', scale: 100, grid: true, clock24: true, night: false, zone: false, dirty: true }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+node_modules/
+package-lock.json
+mirror-settings.json
+.DS_Store
+Thumbs.db

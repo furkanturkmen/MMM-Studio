@@ -1,0 +1,19 @@
+{
+  "preset": "Couture",
+  "accent": "#d8c3a5",
+  "background": "#000000",
+  "text": "#f0eee9",
+  "muted": "#8f8b84",
+  "lines": "#2a2826",
+  "displayFont": "Instrument Serif",
+  "monoFont": "Jost",
+  "weight": 400,
+  "width": 100,
+  "minutes": "italic",
+  "corners": "square",
+  "scale": 1,
+  "grid": true,
+  "clockFormat": "24h",
+  "night": false,
+  "showZone": false
+}

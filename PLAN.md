@@ -1,0 +1,49 @@
+# MMM-Studio: plan
+
+Module and repo name: `MMM-Studio`.
+
+A theming and layout engine for MagicMirror², built on the Poster design in `design/handoff/`. A **theme** has two swappable layers:
+
+| Layer | Controls |
+|---|---|
+| **Tokens** | Colours, fonts, weights, width axis, corners, minutes style, grid, night: everything `mirror-theme.js` already handles |
+| **Layout** | Named slots per orientation, each filled with a widget |
+
+The handoff's five presets (Acid, Signal, Editorial, Electric, Couture) are the token presets. The handoff's portrait and landscape screens become the first two layouts.
+
+## Decisions (agreed)
+
+- **Scope comes from the handoff only.** Poster is the one visual style. No Glass or other styles.
+- **Layout model: slot layouts.** Each layout defines named slots (for example `clock`, `bottom-left`, `strip-1`). The user chooses which widget fills each slot. Free drag-and-resize is out of scope.
+- **The engine places its own widgets and any MagicMirror module.** An existing or third-party module goes into a slot when its `.module` wrapper is moved into the engine's grid. It is restyled through MagicMirror's own CSS variables (`--color-text`, `--font-primary`, …) mapped onto the `--mm-*` tokens.
+- **Settings UIs: both,** as in the handoff: the phone page (`Settings.dc.html`) and the touch panel (`TouchSettings.dc.html`), plus a **Layout** tab (slot → widget). They stay in sync through node_helper.
+- **This repo holds only the engine and its built-in widgets.** Modules tied to one person's services stay separate repos. The engine places them like any other module.
+- **User settings never go in the repo.** They are saved to `mirror-settings.json` in MagicMirror's `config/` folder.
+- **Fonts are bundled locally** through Fontsource npm packages. No Google Fonts at runtime.
+
+## How it builds on the handoff
+
+`design/handoff/` describes one fixed screen. Here that screen becomes the default layout of the engine. All of its rules still apply.
+
+- `theme/mirror-theme.js` is the **token layer**. Keep its presets, `sanitize()`, `applyChange()` and `resolveTheme()`. Extend it with a `layout` key and slot assignments rather than forking it.
+- `theme/poster.css` is split into **layout CSS** (slot positions per layout) and **widget CSS** (how each widget looks), both driven only by `--mm-*` variables.
+- `reference/design-source/*.dc.html` are the source for the portrait and landscape layouts, the phone settings page and the touch panel.
+
+## Build order
+
+1. **Engine core.** Fullscreen slot renderer, token application, settings persistence in node_helper (load, `sanitize`, save, broadcast), local fonts. The portrait layout comes first, built with the clock widget.
+2. **Built-in widgets** from the handoff: clock (+ date, seconds, greeting, sun line), weather, agenda, transit, now playing, home, ticker. Each one is a standalone widget that can sit in any slot.
+3. **Hosting MagicMirror modules in slots** (move the wrapper, theme it).
+4. **Phone settings page:** Preset, Colors, Fonts, Type, Style, Display, Layout. PIN option.
+5. **Touch panel**, the same tabs at touch size. Opens from a Customise button or a long-press on the clock; Cancel/Done; closes after 60 s idle.
+6. **Landscape layout.**
+7. Check every preset in every layout for text overflowing; check `prefers-reduced-motion`.
+
+## Open questions
+
+- Default orientation, and whether the final screen is a touchscreen.
+- Data sources for the widgets:
+  - weather location;
+  - calendar ICS link;
+  - transit stop (OVapi), or something else in that slot.
+- Whether the engine should switch the user's `config.js` over once it works. Ask first; never edit `config.js` without asking.

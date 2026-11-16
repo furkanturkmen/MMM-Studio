@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mirror style — touchscreen settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Archivo:wdth,wght@62..125,100..900&family=Space+Grotesk:wght@300..700&family=Inter+Tight:wght@100..900&family=Syne:wght@400..800&family=Unbounded:wght@200..900&family=Fraunces:opsz,wght@9..144,100..900&family=Anton&family=Instrument+Serif:ital@0;1&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Jost:wght@300..700&family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;700&family=IBM+Plex+Mono:wght@400;700&family=DM+Mono:wght@400;500&family=Geist+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#bdbdbd}a:hover{color:#ffffff}
+button{cursor:pointer}
+button:focus-visible{outline:3px solid #ffffff;outline-offset:3px}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1920px; box-sizing: border-box; background: {{bg}}; color: {{ink}}; font-family: {{displayStack}}; display: flex; flex-direction: column; overflow: hidden">
+
+<!-- grid -->
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 302px; width: 1px; background: {{gridLine}}"></div>
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 540px; width: 1px; background: {{gridLine}}"></div>
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 778px; width: 1px; background: {{gridLine}}"></div>
+
+<!-- LIVE MIRROR TOP -->
+<div style="position: relative; padding: 64px 64px 0">
+<div style="display: flex; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid {{line}}; font-family: {{monoStack}}; font-size: 16px; letter-spacing: 0.04em; color: {{muted}}">
+<span style="color: {{ink}}">MIRROR/OS — VOL.01</span>
+<span>WK 47 · Nº 320/365</span>
+<span>16.11.26</span>
+</div>
+<div style="display: flex; align-items: flex-start; margin-top: 36px; font-size: {{clockSize}}px; font-weight: {{clockWeight}}; line-height: 0.78; letter-spacing: {{clockTrack}}; font-variation-settings: 'opsz' 96, 'wdth' {{width}}">
+<span>{{hh}}</span>
+<span aria-hidden="true" style="display: flex; flex-direction: column; gap: 0.17em; padding: 0.22em 0.06em 0 0.05em">
+<span style="display: block; width: 0.07em; height: 0.07em; border-radius: {{dotRadius}}; background: {{accent}}"></span>
+<span style="display: block; width: 0.07em; height: 0.07em; border-radius: {{dotRadius}}; background: {{accent}}"></span>
+</span>
+<span style="color: {{mmColor}}; -webkit-text-stroke: {{mmStroke}}; font-style: {{mmStyle}}">{{mm}}</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 28px; opacity: {{dim}}">
+<span style="font-size: 44px; font-weight: 500; letter-spacing: -0.02em">Monday, 16 November</span>
+<span style="padding: 8px 14px; border-radius: {{pillRadius}}; background: {{accent}}; color: {{accentInk}}; font-family: {{monoStack}}; font-size: 16px; font-weight: 700">NEXT · IN 17 MIN</span>
+</div>
+</div>
+
+<!-- CLOSED: mirror at rest -->
+<sc-if value="{{closed}}" hint-placeholder-val="{{ false }}">
+<div style="position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 64px 64px">
+<div style="display: flex; justify-content: space-between; align-items: center; padding-top: 24px; border-top: 1px solid {{line}}">
+<span style="font-family: {{monoStack}}; font-size: 16px; color: {{muted}}">{{toast}}</span>
+<button type="button" onClick="{{openSheet}}" style="display: flex; align-items: center; gap: 14px; height: 88px; padding: 0 32px; border-radius: 44px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #FFFFFF; font-family: 'Inter Tight', sans-serif; font-size: 26px; font-weight: 500">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></svg>
+Customise
+</button>
+</div>
+</div>
+</sc-if>
+
+<!-- OPEN: touch sheet -->
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; flex: 1; margin-top: 48px; display: flex; flex-direction: column; gap: 28px; padding: 22px 48px 48px; border-radius: 48px 48px 0 0; background: #111111; border-top: 1px solid #2A2A2A; color: #F5F5F5; font-family: 'Inter Tight', sans-serif">
+<div aria-hidden="true" style="align-self: center; width: 96px; height: 8px; border-radius: 4px; background: #3A3A3A"></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 52px; font-weight: 700; letter-spacing: -0.03em">Customise</h1>
+<span style="font-size: 22px; color: #A3A3A3">Preset: {{presetLabel}}</span>
+</div>
+
+<!-- tabs -->
+<div role="tablist" aria-label="Settings sections" style="display: flex; gap: 10px; padding: 8px; border-radius: 28px; background: #0A0A0A; border: 1px solid #262626">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<button type="button" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="flex: 1; height: 80px; border: 0; border-radius: 20px; background: {{t.bg}}; color: {{t.fg}}; font-family: 'Inter Tight', sans-serif; font-size: 24px; font-weight: 500">{{t.label}}</button>
+</sc-for>
+</div>
+
+<div style="flex: 1; min-height: 0; display: flex; flex-direction: column">
+
+<!-- PRESET -->
+<sc-if value="{{tabPreset}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}" style="height: 256px; box-sizing: border-box; padding: 24px 28px; border-radius: 28px; background: {{p.bg}}; border: 3px solid {{p.border}}; color: {{p.ink}}; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; overflow: hidden">
+<span style="display: flex; gap: 8px">
+<span style="width: 24px; height: 24px; border-radius: 12px; background: {{p.accent}}"></span>
+<span style="width: 24px; height: 24px; border-radius: 12px; background: {{p.ink}}"></span>
+<span style="width: 24px; height: 24px; border-radius: 12px; background: {{p.muted}}"></span>
+</span>
+<span style="font-family: {{p.stack}}; font-size: {{p.sampleSize}}px; font-weight: {{p.weight}}; letter-spacing: -0.05em; line-height: 0.85">21<span style="color: {{p.accent}}">:</span>13</span>
+<span style="font-family: {{p.mono}}; font-size: 20px; color: {{p.muted}}">{{p.name}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- COLORS -->
+<sc-if value="{{tabColors}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 28px">
+<div role="group" aria-label="Which color to change" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{slots}}" as="c" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" style="height: 132px; box-sizing: border-box; padding: 16px 10px; border-radius: 24px; background: #0A0A0A; border: 3px solid {{c.border}}; color: #F5F5F5; display: flex; flex-direction: column; align-items: center; justify-content: space-between; font-family: 'Inter Tight', sans-serif">
+<span style="width: 56px; height: 56px; border-radius: 28px; background: {{c.value}}; border: 1px solid rgba(255,255,255,0.25)"></span>
+<span style="font-size: 20px">{{c.label}}</span>
+</button>
+</sc-for>
+</div>
+<div role="group" aria-label="Pick a color" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{swatches}}" as="w" hint-placeholder-count="12">
+<button type="button" aria-label="{{w.name}}" aria-pressed="{{w.pressed}}" onClick="{{w.pick}}" style="height: 128px; border-radius: 24px; background: {{w.value}}; border: 1px solid rgba(255,255,255,0.18); box-shadow: {{w.ring}}; display: flex; align-items: center; justify-content: center">
+<sc-if value="{{w.selected}}" hint-placeholder-val="{{ false }}">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="{{w.check}}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+</sc-if>
+</button>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 22px; line-height: 1.4; color: #A3A3A3">{{slotHint}}</p>
+</div>
+</sc-if>
+
+<!-- FONTS -->
+<sc-if value="{{tabFonts}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<span style="font-family: 'Space Mono', monospace; font-size: 18px; letter-spacing: 0.06em; color: #A3A3A3">CLOCK &amp; HEADLINES</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+<sc-for list="{{fonts}}" as="f" hint-placeholder-count="8">
+<button type="button" aria-pressed="{{f.pressed}}" onClick="{{f.pick}}" style="height: 148px; box-sizing: border-box; padding: 16px; border-radius: 24px; background: #0A0A0A; border: 3px solid {{f.border}}; color: #F5F5F5; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; overflow: hidden">
+<span style="font-family: {{f.stack}}; font-size: {{f.size}}px; font-weight: {{f.weight}}; letter-spacing: -0.04em; line-height: 0.9">21:13</span>
+<span style="font-family: 'Inter Tight', sans-serif; font-size: 18px; color: {{f.labelColor}}; white-space: nowrap">{{f.name}}</span>
+</button>
+</sc-for>
+</div>
+<span style="font-family: 'Space Mono', monospace; font-size: 18px; letter-spacing: 0.06em; color: #A3A3A3; padding-top: 8px">LABELS</span>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<sc-for list="{{monos}}" as="m" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{m.pressed}}" onClick="{{m.pick}}" style="height: 80px; padding: 0 28px; border-radius: 40px; background: {{m.bg}}; border: 2px solid {{m.border}}; color: {{m.fg}}; font-family: {{m.stack}}; font-size: 22px">{{m.name}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<!-- STYLE -->
+<sc-if value="{{tabStyle}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<sc-for list="{{steppers}}" as="st" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid #232323">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 28px">{{st.label}}</span>
+<span style="font-size: 18px; color: #A3A3A3">{{st.hint}}</span>
+</div>
+<button type="button" aria-label="{{st.downLabel}}" onClick="{{st.down}}" disabled="{{st.disabled}}" style="width: 96px; height: 96px; border-radius: 48px; background: #1C1C1C; border: 1px solid #333333; color: {{st.btnColor}}; font-family: 'Inter Tight', sans-serif; font-size: 44px; font-weight: 300; line-height: 1">−</button>
+<span style="width: 140px; text-align: center; font-family: 'Space Mono', monospace; font-size: 32px; color: {{st.valueColor}}">{{st.value}}</span>
+<button type="button" aria-label="{{st.upLabel}}" onClick="{{st.up}}" disabled="{{st.disabled}}" style="width: 96px; height: 96px; border-radius: 48px; background: #1C1C1C; border: 1px solid #333333; color: {{st.btnColor}}; font-family: 'Inter Tight', sans-serif; font-size: 44px; font-weight: 300; line-height: 1">+</button>
+</div>
+</sc-for>
+<sc-for list="{{segments}}" as="g" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 20px; padding-top: 10px">
+<span style="flex: 1; font-size: 28px">{{g.label}}</span>
+<div role="group" aria-label="{{g.label}}" style="display: flex; gap: 6px; padding: 6px; border-radius: 28px; background: #0A0A0A; border: 1px solid #262626">
+<sc-for list="{{g.options}}" as="o" hint-placeholder-count="2">
+<button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="width: 180px; height: 80px; border: 0; border-radius: 22px; background: {{o.bg}}; color: {{o.fg}}; font-family: 'Inter Tight', sans-serif; font-size: 24px; font-weight: 500">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- DISPLAY -->
+<sc-if value="{{tabDisplay}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{toggles}}" as="t" hint-placeholder-count="3">
+<button type="button" role="switch" aria-checked="{{t.checked}}" onClick="{{t.flip}}" style="display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 128px; padding: 16px 0; border: 0; border-bottom: 1px solid #232323; background: transparent; color: #F5F5F5; text-align: left; width: 100%">
+<span style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'Inter Tight', sans-serif; font-size: 28px">{{t.label}}</span>
+<span style="font-family: 'Inter Tight', sans-serif; font-size: 20px; color: #A3A3A3">{{t.hint}}</span>
+</span>
+<span style="position: relative; display: block; width: 120px; height: 68px; flex-shrink: 0; border-radius: 34px; background: {{t.track}}">
+<span style="position: absolute; top: 6px; left: {{t.knobLeft}}px; display: block; width: 56px; height: 56px; border-radius: 28px; background: {{t.knob}}"></span>
+</span>
+</button>
+</sc-for>
+<div style="display: flex; align-items: center; gap: 20px; padding-top: 28px">
+<span style="flex: 1; font-family: 'Inter Tight', sans-serif; font-size: 28px">Clock format</span>
+<div role="group" aria-label="Clock format" style="display: flex; gap: 6px; padding: 6px; border-radius: 28px; background: #0A0A0A; border: 1px solid #262626">
+<sc-for list="{{clockOpts}}" as="o" hint-placeholder-count="2">
+<button type="button" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="width: 180px; height: 80px; border: 0; border-radius: 22px; background: {{o.bg}}; color: {{o.fg}}; font-family: 'Inter Tight', sans-serif; font-size: 24px; font-weight: 500">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+
+<!-- footer -->
+<div style="display: flex; gap: 16px">
+<button type="button" onClick="{{cancel}}" style="width: 300px; height: 104px; border-radius: 30px; background: transparent; border: 2px solid #3A3A3A; color: #F5F5F5; font-family: 'Inter Tight', sans-serif; font-size: 28px; font-weight: 500">Cancel</button>
+<button type="button" onClick="{{done}}" style="flex: 1; height: 104px; border-radius: 30px; border: 0; background: {{accent}}; color: {{accentInk}}; font-family: 'Inter Tight', sans-serif; font-size: 28px; font-weight: 600">Done</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1080,"height":1920}}'>
+class Component extends DCLogic {
+  presetTable() {
+    return {
+      Acid: { accent: '#cbff4d', background: '#000000', text: '#ffffff', muted: '#8a8a8a', lines: '#2e2e2e', displayFont: 'Bricolage Grotesque', monoFont: 'Space Mono', weight: 800, width: 85, minutes: 'outline', corners: 'square' },
+      Signal: { accent: '#ff5a1f', background: '#000000', text: '#f4f1ea', muted: '#8f8a82', lines: '#33302c', displayFont: 'Archivo', monoFont: 'JetBrains Mono', weight: 900, width: 68, minutes: 'solid', corners: 'square' },
+      Editorial: { accent: '#e9a27c', background: '#000000', text: '#f0eee9', muted: '#8c8a85', lines: '#2c2b29', displayFont: 'Fraunces', monoFont: 'IBM Plex Mono', weight: 300, width: 100, minutes: 'solid', corners: 'round' },
+      Electric: { accent: '#5b7cff', background: '#000000', text: '#ffffff', muted: '#8a8fa3', lines: '#262a3a', displayFont: 'Unbounded', monoFont: 'DM Mono', weight: 700, width: 100, minutes: 'solid', corners: 'round' },
+      Couture: { accent: '#d8c3a5', background: '#000000', text: '#f0eee9', muted: '#8f8b84', lines: '#2a2826', displayFont: 'Instrument Serif', monoFont: 'Jost', weight: 400, width: 100, minutes: 'italic', corners: 'square' }
+    };
+  }
+  fontTable() {
+    return {
+      'Bricolage Grotesque': { short: 'Bricolage', stack: "'Bricolage Grotesque', sans-serif", fit: 1, wdth: true },
+      'Archivo': { short: 'Archivo', stack: "'Archivo', sans-serif", fit: 1, wdth: true },
+      'Space Grotesk': { short: 'Space Grotesk', stack: "'Space Grotesk', sans-serif", fit: 0.84 },
+      'Inter Tight': { short: 'Inter Tight', stack: "'Inter Tight', sans-serif", fit: 0.92 },
+      'Syne': { short: 'Syne', stack: "'Syne', sans-serif", fit: 0.8 },
+      'Unbounded': { short: 'Unbounded', stack: "'Unbounded', sans-serif", fit: 0.6 },
+      'Fraunces': { short: 'Fraunces', stack: "'Fraunces', serif", fit: 0.86 },
+      'Anton': { short: 'Anton', stack: "'Anton', sans-serif", fit: 1.12, fixed: 400 },
+      'Instrument Serif': { short: 'Instrument', stack: "'Instrument Serif', serif", fit: 1, fixed: 400, track: '-0.02em' },
+      'Bodoni Moda': { short: 'Bodoni', stack: "'Bodoni Moda', serif", fit: 0.82, track: '-0.03em' },
+      'Playfair Display': { short: 'Playfair', stack: "'Playfair Display', serif", fit: 0.84, track: '-0.03em' }
+    };
+  }
+  monoTable() {
+    return { 'Space Mono': "'Space Mono', monospace", 'JetBrains Mono': "'JetBrains Mono', monospace", 'IBM Plex Mono': "'IBM Plex Mono', monospace", 'DM Mono': "'DM Mono', monospace", 'Geist Mono': "'Geist Mono', monospace", 'Jost': "'Jost', sans-serif" };
+  }
+  paletteTable() {
+    return {
+      accent: [['Acid lime', '#cbff4d'], ['Signal orange', '#ff5a1f'], ['Electric blue', '#5b7cff'], ['Clay', '#e9a27c'], ['Cloud Dancer', '#f0eee9'], ['Hot pink', '#ff4d8d'], ['Aqua', '#2ee6c5'], ['Sun yellow', '#ffd23f'], ['Lavender', '#b98cff'], ['Red', '#ff3b30'], ['Sky', '#7cc4ff'], ['Mint', '#9be3b4']],
+      text: [['White', '#ffffff'], ['Warm white', '#f4f1ea'], ['Cloud Dancer', '#f0eee9'], ['Light grey', '#e6e6e6'], ['Silver', '#d9d9d9'], ['Lime', '#cbff4d']],
+      muted: [['Grey', '#8a8a8a'], ['Warm grey', '#8f8a82'], ['Stone', '#8c8a85'], ['Cool grey', '#8a8fa3'], ['Light grey', '#a3a3a3'], ['Pale grey', '#b3b3b3']],
+      lines: [['Graphite', '#2e2e2e'], ['Warm graphite', '#33302c'], ['Stone', '#2c2b29'], ['Ink blue', '#262a3a'], ['Faint', '#1f1f1f'], ['Strong', '#404040']],
+      background: [['Black', '#000000'], ['Near black', '#0b0b0b'], ['Charcoal', '#141414']]
+    };
+  }
+  styleKeys() {
+    return ['preset', 'accent', 'background', 'text', 'muted', 'lines', 'displayFont', 'monoFont', 'weight', 'width', 'scale', 'minutes', 'corners', 'grid', 'night', 'zone', 'clock24'];
+  }
+  constructor(props) {
+    super(props);
+    this.state = Object.assign({ preset: 'Acid', scale: 100, grid: true, night: false, zone: false, clock24: true, open: true, tab: 'preset', slot: 'accent', snapshot: null, toast: 'Hold the clock or tap Customise to change the style' }, this.presetTable().Acid);
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => this.forceUpdate(), 15000);
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+  }
+  snapshot() {
+    const snap = {};
+    this.styleKeys().forEach((k) => { snap[k] = this.state[k]; });
+    return snap;
+  }
+  renderVals() {
+    const s = this.state;
+    const PRESETS = this.presetTable();
+    const FONTS = this.fontTable();
+    const MONOS = this.monoTable();
+    const PAL = this.paletteTable();
+    const pad = (v) => String(v).padStart(2, '0');
+    const hex = (h) => { let x = String(h || '').replace('#', ''); if (x.length === 3) x = x.split('').map((c) => c + c).join(''); return x.length === 6 ? x.toLowerCase() : 'ffffff'; };
+    const rgba = (h, a) => { const x = hex(h); return 'rgba(' + parseInt(x.slice(0, 2), 16) + ',' + parseInt(x.slice(2, 4), 16) + ',' + parseInt(x.slice(4, 6), 16) + ',' + a + ')'; };
+    const lum = (h) => { const x = hex(h); const ch = [0, 2, 4].map((i) => { const c = parseInt(x.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]; };
+    const inkOn = (h) => { const L = lum(h); return (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? '#000000' : '#ffffff'; };
+    const set = (k, v) => this.setState({ [k]: v, preset: 'Custom' });
+    const setDisp = (k, v) => this.setState({ [k]: v });
+
+    const now = new Date();
+    const f = FONTS[s.displayFont] || FONTS['Bricolage Grotesque'];
+    const width = Math.max(62, Math.min(100, Number(s.width)));
+    const clockWeight = f.fixed || s.weight;
+    const headWeight = f.fixed || Math.min(900, Math.max(400, s.weight - 100));
+    const clockSize = Math.round(400 * Math.min(1.15, f.fit * (f.wdth ? 85 / width : 1)) * (s.scale / 100));
+    const outline = s.minutes === 'outline';
+    const italic = s.minutes === 'italic';
+    const round = s.corners === 'round';
+    const h24 = now.getHours();
+    const sel = (on) => ({ bg: on ? '#F5F5F5' : 'transparent', fg: on ? '#0A0A0A' : '#D4D4D4', pressed: on ? 'true' : 'false' });
+
+    const tabs = [['preset', 'Preset'], ['colors', 'Colors'], ['fonts', 'Fonts'], ['style', 'Style'], ['display', 'Display']].map((t) => {
+      const on = s.tab === t[0];
+      return { label: t[1], selected: on ? 'true' : 'false', bg: on ? '#F5F5F5' : 'transparent', fg: on ? '#0A0A0A' : '#D4D4D4', pick: () => this.setState({ tab: t[0] }) };
+    });
+
+    const presets = Object.keys(PRESETS).map((name) => {
+      const p = PRESETS[name];
+      const pf = FONTS[p.displayFont];
+      const on = s.preset === name;
+      return {
+        name: name.toUpperCase(), pressed: on ? 'true' : 'false',
+        pick: () => this.setState(Object.assign({}, PRESETS[name], { preset: name })),
+        bg: p.background, ink: p.text, muted: p.muted, accent: p.accent,
+        border: on ? s.accent : '#2A2A2A',
+        stack: pf.stack, mono: MONOS[p.monoFont], weight: pf.fixed || p.weight,
+        sampleSize: Math.round(120 * Math.min(1.1, pf.fit))
+      };
+    });
+
+    const slotNames = [['accent', 'Accent'], ['text', 'Text'], ['muted', 'Muted'], ['lines', 'Lines'], ['background', 'Background']];
+    const slots = slotNames.map((c) => {
+      const on = s.slot === c[0];
+      return { label: c[1], value: s[c[0]], pressed: on ? 'true' : 'false', border: on ? '#F5F5F5' : '#262626', pick: () => this.setState({ slot: c[0] }) };
+    });
+    const current = hex(s[s.slot]);
+    const swatches = (PAL[s.slot] || []).map((w) => {
+      const on = hex(w[1]) === current;
+      return {
+        name: w[0], value: w[1], selected: on, pressed: on ? 'true' : 'false',
+        ring: on ? '0 0 0 4px #111111, 0 0 0 8px #F5F5F5' : 'none',
+        check: inkOn(w[1]),
+        pick: () => set(s.slot, w[1])
+      };
+    });
+    const slotHint = s.slot === 'background' ? 'Keep it black on a mirror — anything lighter shows through the glass as a grey haze.' : s.slot === 'accent' ? 'The accent colors the colon, the minutes, the next-event label and the progress bars.' : s.slot === 'muted' ? 'Used for small labels and secondary text. Lighter greys are easier to read through glass.' : s.slot === 'lines' ? 'Dividers and the faint grid behind everything.' : 'Main color for the clock hours, headlines and body text.';
+
+    const fonts = Object.keys(FONTS).map((name) => {
+      const ft = FONTS[name];
+      const on = s.displayFont === name;
+      return { name: ft.short, stack: ft.stack, pressed: on ? 'true' : 'false', size: Math.round(64 * Math.min(1.1, ft.fit)), weight: ft.fixed || 700, border: on ? s.accent : '#262626', labelColor: on ? '#F5F5F5' : '#A3A3A3', pick: () => set('displayFont', name) };
+    });
+    const monos = Object.keys(MONOS).map((name) => {
+      const on = s.monoFont === name;
+      return { name: name, stack: MONOS[name], pressed: on ? 'true' : 'false', bg: on ? s.accent : 'transparent', fg: on ? inkOn(s.accent) : '#F5F5F5', border: on ? s.accent : '#3A3A3A', pick: () => set('monoFont', name) };
+    });
+
+    const step = (label, hint, key, delta, min, max, disabled, fmt, isStyle) => ({
+      label: label, hint: hint, disabled: !!disabled,
+      value: disabled ? '—' : fmt(s[key]),
+      valueColor: disabled ? '#6E6E6E' : '#F5F5F5',
+      btnColor: disabled ? '#5A5A5A' : '#F5F5F5',
+      downLabel: 'Decrease ' + label.toLowerCase(), upLabel: 'Increase ' + label.toLowerCase(),
+      down: () => { const v = Math.max(min, s[key] - delta); isStyle ? set(key, v) : setDisp(key, v); },
+      up: () => { const v = Math.min(max, s[key] + delta); isStyle ? set(key, v) : setDisp(key, v); }
+    });
+    const steppers = [
+      step('Weight', f.fixed ? 'This font has one weight' : 'How heavy the clock and headlines are', 'weight', 100, 300, 900, !!f.fixed, (v) => String(v), true),
+      step('Width', f.wdth ? 'Condensed to normal' : 'Only Bricolage and Archivo can change width', 'width', 4, 62, 100, !f.wdth, (v) => String(v), true),
+      step('Clock size', 'Scales the big clock', 'scale', 5, 70, 115, false, (v) => v + '%', false)
+    ];
+    const seg = (label, key, opts) => ({
+      label: label,
+      options: opts.map((o) => { const st = sel(s[key] === o[0]); return { label: o[1], pressed: st.pressed, bg: st.bg, fg: st.fg, pick: () => set(key, o[0]) }; })
+    });
+    const segments = [
+      seg('Minutes', 'minutes', [['outline', 'Outline'], ['solid', 'Solid'], ['italic', 'Italic']]),
+      seg('Corners', 'corners', [['square', 'Square'], ['round', 'Round']])
+    ];
+
+    const tog = (key, label, hint) => {
+      const on = !!s[key];
+      return { label: label, hint: hint, checked: on ? 'true' : 'false', track: on ? s.accent : '#333333', knob: on ? inkOn(s.accent) : '#BDBDBD', knobLeft: on ? 58 : 6, flip: () => setDisp(key, !on) };
+    };
+    const toggles = [
+      tog('grid', 'Grid lines', 'Faint column lines behind everything'),
+      tog('night', 'Night mode', 'Dims everything except the clock'),
+      tog('zone', 'Reflection guide', 'Outlines the area kept clear for your face')
+    ];
+    const clockOpts = [[true, '24-hour'], [false, '12-hour']].map((o) => { const st = sel(s.clock24 === o[0]); return { label: o[1], pressed: st.pressed, bg: st.bg, fg: st.fg, pick: () => setDisp('clock24', o[0]) }; });
+
+    return {
+      bg: s.background, ink: s.text, muted: s.muted, line: s.lines, accent: s.accent, accentInk: inkOn(s.accent),
+      displayStack: f.stack, monoStack: MONOS[s.monoFont] || MONOS['Space Mono'],
+      width: width, clockSize: clockSize, clockWeight: clockWeight, headWeight: headWeight,
+      hh: s.clock24 ? pad(h24) : pad((h24 % 12) || 12), mm: pad(now.getMinutes()),
+      mmStyle: italic ? 'italic' : 'normal',
+      clockTrack: f.track || '-0.06em',
+      mmColor: outline ? 'transparent' : s.accent,
+      mmStroke: outline ? Math.max(2, Math.round(clockSize / 140)) + 'px ' + s.accent : '0px transparent',
+      dotRadius: round ? '50%' : '0px', pillRadius: round ? '999px' : '0px',
+      gridLine: s.grid ? rgba(s.text, 0.07) : 'transparent',
+      dim: s.night ? 0.38 : 1,
+      open: !!s.open, closed: !s.open, toast: s.toast,
+      presetLabel: s.preset,
+      tabs: tabs,
+      tabPreset: s.tab === 'preset', tabColors: s.tab === 'colors', tabFonts: s.tab === 'fonts', tabStyle: s.tab === 'style', tabDisplay: s.tab === 'display',
+      presets: presets, slots: slots, swatches: swatches, slotHint: slotHint,
+      fonts: fonts, monos: monos, steppers: steppers, segments: segments, toggles: toggles, clockOpts: clockOpts,
+      openSheet: () => this.setState({ open: true, snapshot: this.snapshot() }),
+      cancel: () => this.setState(Object.assign({}, s.snapshot || {}, { open: false, toast: 'Changes discarded' })),
+      done: () => this.setState({ open: false, snapshot: null, toast: 'Style saved · ' + pad(new Date().getHours()) + ':' + pad(new Date().getMinutes()) })
+    };
+  }
+}
+</script>
+</body>
+</html>

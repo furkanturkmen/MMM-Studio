@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Magic Mirror — Poster, portrait</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Archivo:wdth,wght@62..125,100..900&family=Space+Grotesk:wght@300..700&family=Inter+Tight:wght@100..900&family=Syne:wght@400..800&family=Unbounded:wght@200..900&family=Fraunces:opsz,wght@9..144,100..900&family=Anton&family=Instrument+Serif:ital@0;1&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Jost:wght@300..700&family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;700&family=IBM+Plex+Mono:wght@400;700&family=DM+Mono:wght@400;500&family=Geist+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#b3b3b3}a:hover{color:#ffffff}
+@keyframes pmBlink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes pmMarq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes pmEq{0%{transform:scaleY(.2)}100%{transform:scaleY(1)}}
+.pm-blink{animation:pmBlink 2s steps(2,jump-none) infinite}
+.pm-marq{animation:pmMarq 38s linear infinite}
+.pm-eq{display:block;width:6px;height:30px;transform-origin:bottom;animation:pmEq .8s ease-in-out infinite alternate}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1920px; box-sizing: border-box; padding: 64px; background: {{bg}}; color: {{ink}}; font-family: {{displayFont}}; display: flex; flex-direction: column; overflow: hidden">
+
+<!-- visible grid -->
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 302px; width: 1px; background: {{gridLine}}"></div>
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 540px; width: 1px; background: {{gridLine}}"></div>
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 778px; width: 1px; background: {{gridLine}}"></div>
+
+<!-- header spec line -->
+<div style="position: relative; display: flex; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid {{line}}; font-family: {{monoFont}}; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: {{muted}}">
+<span style="color: {{ink}}">Mirror/OS — Vol.01</span>
+<span>WK {{week}} · Nº {{doy}}/365</span>
+<span>{{dateNum}}</span>
+</div>
+
+<!-- giant clock -->
+<div style="position: relative; display: flex; align-items: flex-start; margin-top: 36px; font-size: {{clockSize}}px; font-weight: {{clockWeight}}; line-height: 0.78; letter-spacing: {{clockTrack}}; font-variation-settings: 'opsz' 96, 'wdth' {{width}}">
+<span style="color: {{ink}}">{{hh}}</span>
+<span aria-hidden="true" style="display: flex; flex-direction: column; gap: 0.17em; padding: 0.22em 0.06em 0 0.05em">
+<span class="pm-blink" style="display: block; width: 0.07em; height: 0.07em; border-radius: {{dotRadius}}; background: {{accent}}"></span>
+<span class="pm-blink" style="display: block; width: 0.07em; height: 0.07em; border-radius: {{dotRadius}}; background: {{accent}}"></span>
+</span>
+<span style="color: {{mmColor}}; -webkit-text-stroke: {{mmStroke}}; font-style: {{mmStyle}}">{{mm}}</span>
+<sc-if value="{{is12}}" hint-placeholder-val="{{ false }}">
+<span style="margin-left: 16px; font-family: {{monoFont}}; font-size: 24px; font-weight: {{headWeight}}; letter-spacing: 0.04em; color: {{muted}}; line-height: 1">{{ampm}}</span>
+</sc-if>
+</div>
+
+<div style="position: relative; display: flex; justify-content: space-between; align-items: center; margin-top: 30px">
+<div style="font-size: 46px; font-weight: 500; letter-spacing: -0.02em; font-variation-settings: 'opsz' 48">{{weekday}}, {{dayMonth}}</div>
+<div style="display: flex; align-items: center; gap: 14px; font-family: {{monoFont}}; font-size: 16px; color: {{muted}}">
+<span>SEC</span>
+<div style="width: 120px; height: 6px; background: {{track}}"><div style="width: {{secPct}}%; height: 6px; background: {{accent}}"></div></div>
+<span style="color: {{ink}}; width: 24px">{{ss}}</span>
+</div>
+</div>
+
+<!-- reflection zone with edge type -->
+<div style="position: relative; flex: 1; display: flex; gap: 24px; padding: 44px 0">
+<div style="writing-mode: vertical-rl; transform: rotate(180deg); font-size: 66px; font-weight: {{clockWeight}}; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; color: transparent; -webkit-text-stroke: 1.5px {{ink}}; font-variation-settings: 'opsz' 96, 'wdth' {{width}}; opacity: {{dim}}">{{greeting}}</div>
+<div style="flex: 1; border: 1.5px dashed {{zoneBorder}}; display: flex; align-items: center; justify-content: center">
+<div style="font-family: {{monoFont}}; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: {{zoneLabel}}">[ Reflection zone ]</div>
+</div>
+<div style="writing-mode: vertical-rl; font-family: {{monoFont}}; font-size: 15px; letter-spacing: 0.1em; text-transform: uppercase; color: {{muted}}; display: flex; justify-content: space-between">
+<span>↑ Sunrise 07:34</span>
+<span style="color: {{ink}}">{{dayPctLabel}}% of today</span>
+<span>Sunset 16:13 ↓</span>
+</div>
+</div>
+
+<!-- bottom -->
+<div style="position: relative; display: flex; flex-direction: column; opacity: {{dim}}">
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid {{line}}">
+
+<!-- 01 weather -->
+<div style="display: flex; flex-direction: column; gap: 18px; padding: 18px 32px 32px 0">
+<div style="font-family: {{monoFont}}; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; color: {{muted}}">01 — Weather</div>
+<div style="display: flex; align-items: flex-start; gap: 18px">
+<div style="font-size: 168px; font-weight: {{headWeight}}; line-height: 0.8; letter-spacing: -0.06em; font-variation-settings: 'opsz' 96, 'wdth' {{width}}">6°</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="font-size: 30px; font-weight: 500; line-height: 1.05; letter-spacing: -0.01em">Mostly<br>cloudy</div>
+<div style="font-family: {{monoFont}}; font-size: 15px; color: {{muted}}; line-height: 1.5">H 08° / L 02°<br>FEELS 03°</div>
+</div>
+</div>
+<div role="img" aria-label="Next 12 hours: 5° now, low of 2° at 06:00, rain and 4° at 08:00, 7° by 10:00" style="display: flex; justify-content: space-between; align-items: flex-end; height: 168px; padding-top: 8px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><span style="font-family: {{monoFont}}; font-size: 14px">5°</span><div style="width: 34px; border-radius: {{barRadius}} {{barRadius}} 0 0; height: 85px; background: {{accent}}"></div><span style="font-family: {{monoFont}}; font-size: 13px; color: {{ink}}">NOW</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><span style="font-family: {{monoFont}}; font-size: 14px; color: {{soft}}">4°</span><div style="width: 34px; border-radius: {{barRadius}} {{barRadius}} 0 0; height: 72px; background: {{bar}}"></div><span style="font-family: {{monoFont}}; font-size: 13px; color: {{muted}}">00</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><span style="font-family: {{monoFont}}; font-size: 14px; color: {{soft}}">3°</span><div style="width: 34px; border-radius: {{barRadius}} {{barRadius}} 0 0; height: 59px; background: {{bar}}"></div><span style="font-family: {{monoFont}}; font-size: 13px; color: {{muted}}">02</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><span style="font-family: {{monoFont}}; font-size: 14px; color: {{soft}}">3°</span><div style="width: 34px; border-radius: {{barRadius}} {{barRadius}} 0 0; height: 59px; background: {{bar}}"></div><span style="font-family: {{monoFont}}; font-size: 13px; color: {{muted}}">04</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><span style="font-family: {{monoFont}}; font-size: 14px; color: {{soft}}">2°</span><div style="width: 34px; border-radius: {{barRadius}} {{barRadius}} 0 0; height: 46px; background: {{bar}}"></div><span style="font-family: {{monoFont}}; font-size: 13px; color: {{muted}}">06</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><span style="font-family: {{monoFont}}; font-size: 14px; color: {{soft}}">4°</span><div style="width: 34px; border-radius: {{barRadius}} {{barRadius}} 0 0; height: 72px; box-sizing: border-box; border: 2px solid {{bar}}; background: repeating-linear-gradient(135deg, {{bar}} 0 3px, rgba(0,0,0,0) 3px 9px)"></div><span style="font-family: {{monoFont}}; font-size: 13px; color: {{muted}}">08</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><span style="font-family: {{monoFont}}; font-size: 14px; color: {{soft}}">7°</span><div style="width: 34px; border-radius: {{barRadius}} {{barRadius}} 0 0; height: 111px; background: {{bar}}"></div><span style="font-family: {{monoFont}}; font-size: 13px; color: {{muted}}">10</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; font-family: {{monoFont}}; font-size: 14px; color: {{muted}}; text-transform: uppercase">
+<span style="width: 18px; height: 12px; box-sizing: border-box; border: 1.5px solid {{bar}}; background: repeating-linear-gradient(135deg, {{bar}} 0 2px, rgba(0,0,0,0) 2px 6px)"></span>
+<span>Rain from 07:40 — 70%</span>
+</div>
+</div>
+
+<!-- 02 agenda -->
+<div style="display: flex; flex-direction: column; padding: 18px 0 32px 32px; border-left: 1px solid {{line}}">
+<div style="font-family: {{monoFont}}; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; color: {{muted}}">02 — Agenda</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 22px 0 24px">
+<div style="align-self: flex-start; padding: 6px 12px; border-radius: {{pillRadius}}; background: {{accent}}; color: {{accentInk}}; font-family: {{monoFont}}; font-size: 15px; font-weight: {{headWeight}}; text-transform: uppercase; letter-spacing: 0.02em">Next · {{nextIn}}</div>
+<div style="font-size: 48px; font-weight: {{headWeight}}; line-height: 0.95; letter-spacing: -0.035em; font-variation-settings: 'opsz' 96, 'wdth' {{width}}">Call back Alex</div>
+<div style="font-family: {{monoFont}}; font-size: 15px; color: {{muted}}">21:30 — PHONE</div>
+</div>
+<div style="font-family: {{monoFont}}; font-size: 14px; letter-spacing: 0.04em; color: {{muted}}; padding-bottom: 10px">TOMORROW ↓</div>
+<div style="display: flex; align-items: baseline; gap: 18px; padding: 14px 0; border-top: 1px solid {{line}}">
+<span style="width: 60px; flex-shrink: 0; font-family: {{monoFont}}; font-size: 16px; color: {{muted}}">08:15</span>
+<span style="font-size: 28px; font-weight: 500; letter-spacing: -0.015em">Gym</span>
+</div>
+<div style="display: flex; align-items: baseline; gap: 18px; padding: 14px 0; border-top: 1px solid {{line}}">
+<span style="width: 60px; flex-shrink: 0; font-family: {{monoFont}}; font-size: 16px; color: {{muted}}">09:30</span>
+<span style="font-size: 28px; font-weight: 500; letter-spacing: -0.015em">Team stand-up</span>
+</div>
+<div style="display: flex; align-items: baseline; gap: 18px; padding: 14px 0; border-top: 1px solid {{line}}; border-bottom: 1px solid {{line}}">
+<span style="width: 60px; flex-shrink: 0; font-family: {{monoFont}}; font-size: 16px; color: {{muted}}">13:00</span>
+<span style="font-size: 28px; font-weight: 500; letter-spacing: -0.015em">Client demo</span>
+</div>
+</div>
+</div>
+
+<!-- 03 strip -->
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid {{line}}">
+<div style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px; height: 176px; box-sizing: border-box; padding: 18px 24px 22px 0">
+<div style="font-family: {{monoFont}}; font-size: 14px; letter-spacing: 0.02em; color: {{muted}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">03 — LINE 7 → CENTRE</div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 96px; font-weight: {{clockWeight}}; line-height: 0.78; letter-spacing: -0.06em; color: {{accent}}; font-variation-settings: 'opsz' 96, 'wdth' {{width}}">03</span>
+<span style="font-family: {{monoFont}}; font-size: 16px; color: {{ink}}">MIN</span>
+</div>
+<span style="font-family: {{monoFont}}; font-size: 14px; color: {{muted}}; text-align: right; line-height: 1.5">THEN<br>11 · 19</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px; height: 176px; box-sizing: border-box; padding: 18px 24px 22px; border-left: 1px solid {{line}}; min-width: 0">
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<div style="font-family: {{monoFont}}; font-size: 14px; color: {{muted}}">04 — NOW PLAYING</div>
+<div aria-hidden="true" style="display: flex; align-items: flex-end; gap: 4px; height: 30px">
+<span class="pm-eq" style="background: {{accent}}; animation-delay: 0s"></span>
+<span class="pm-eq" style="background: {{accent}}; animation-delay: .25s"></span>
+<span class="pm-eq" style="background: {{accent}}; animation-delay: .12s"></span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 34px; font-weight: {{headWeight}}; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Evening Mix</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; height: 4px; background: {{track}}"><div style="width: 58%; height: 4px; background: {{ink}}"></div></div>
+<span style="font-family: {{monoFont}}; font-size: 13px; color: {{muted}}">2:14</span>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px; height: 176px; box-sizing: border-box; padding: 18px 0 22px 24px; border-left: 1px solid {{line}}">
+<div style="font-family: {{monoFont}}; font-size: 14px; color: {{muted}}">05 — HOME</div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between">
+<span style="font-size: 76px; font-weight: {{headWeight}}; line-height: 0.8; letter-spacing: -0.05em; font-variation-settings: 'opsz' 96, 'wdth' {{width}}">21.5°</span>
+<span style="font-family: {{monoFont}}; font-size: 14px; color: {{muted}}">RH 44%</span>
+</div>
+</div>
+</div>
+
+<!-- marquee brief -->
+<div style="height: 76px; display: flex; align-items: center; overflow: hidden; border-top: 1px solid {{line}}; border-bottom: 1px solid {{line}}">
+<div class="pm-marq" style="display: flex; align-items: center; gap: 28px; width: max-content; white-space: nowrap; font-size: 32px; font-weight: {{headWeight}}; letter-spacing: -0.01em; text-transform: uppercase; font-variation-settings: 'opsz' 96, 'wdth' {{width}}">
+<span>Rain from 07:40 — take an umbrella</span>
+<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M1 12h22M4.2 4.2l15.6 15.6M19.8 4.2 4.2 19.8" stroke="{{accent}}" stroke-width="3" stroke-linecap="square"></path></svg>
+<span>Leave for the gym by 07:50</span>
+<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M1 12h22M4.2 4.2l15.6 15.6M19.8 4.2 4.2 19.8" stroke="{{accent}}" stroke-width="3" stroke-linecap="square"></path></svg>
+<span style="color: {{soft}}">[Latest headline from your news feed]</span>
+<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M1 12h22M4.2 4.2l15.6 15.6M19.8 4.2 4.2 19.8" stroke="{{accent}}" stroke-width="3" stroke-linecap="square"></path></svg>
+<span>Rain from 07:40 — take an umbrella</span>
+<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M1 12h22M4.2 4.2l15.6 15.6M19.8 4.2 4.2 19.8" stroke="{{accent}}" stroke-width="3" stroke-linecap="square"></path></svg>
+<span>Leave for the gym by 07:50</span>
+<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M1 12h22M4.2 4.2l15.6 15.6M19.8 4.2 4.2 19.8" stroke="{{accent}}" stroke-width="3" stroke-linecap="square"></path></svg>
+<span style="color: {{soft}}">[Latest headline from your news feed]</span>
+<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M1 12h22M4.2 4.2l15.6 15.6M19.8 4.2 4.2 19.8" stroke="{{accent}}" stroke-width="3" stroke-linecap="square"></path></svg>
+</div>
+</div>
+
+<div style="display: flex; justify-content: space-between; padding-top: 14px; font-family: {{monoFont}}; font-size: 13px; letter-spacing: 0.04em; color: {{muted}}; text-transform: uppercase">
+<span>Mirror/OS · Build 2026.11</span>
+<span>All modules live</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"preset":{"editor":"enum","options":["Custom","Acid","Signal","Editorial","Electric","Couture"],"default":"Couture","section":"Preset"},"accent":{"editor":"color","default":"#cbff4d","options":["#cbff4d","#ff5a1f","#5b7cff","#f0eee9","#d8c3a5"],"section":"Colors"},"background":{"editor":"color","default":"#000000","section":"Colors"},"text":{"editor":"color","default":"#ffffff","section":"Colors"},"muted":{"editor":"color","default":"#8a8a8a","section":"Colors"},"lines":{"editor":"color","default":"#2e2e2e","section":"Colors"},"displayFont":{"editor":"enum","options":["Bricolage Grotesque","Archivo","Space Grotesk","Inter Tight","Syne","Unbounded","Fraunces","Anton","Instrument Serif","Bodoni Moda","Playfair Display"],"default":"Bricolage Grotesque","section":"Type"},"monoFont":{"editor":"enum","options":["Space Mono","JetBrains Mono","IBM Plex Mono","DM Mono","Geist Mono","Jost"],"default":"DM Mono","section":"Type"},"weight":{"editor":"range","min":300,"max":900,"step":100,"default":900,"section":"Type"},"width":{"editor":"range","min":62,"max":100,"step":1,"default":79,"section":"Type"},"clockScale":{"editor":"range","min":0.7,"max":1.15,"step":0.05,"default":1,"section":"Type"},"minutes":{"editor":"enum","options":["outline","solid","italic"],"default":"solid","section":"Style"},"corners":{"editor":"enum","options":["square","round"],"default":"square","section":"Style"},"showGrid":{"editor":"boolean","default":true,"section":"Style"},"clockFormat":{"editor":"enum","options":["24h","12h"],"default":"24h","section":"Display"},"night":{"editor":"boolean","default":false,"section":"Display"},"showZone":{"editor":"boolean","default":true,"section":"Display"},"$preview":{"width":1080,"height":1920}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { now: new Date() };
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => this.setState({ now: new Date() }), 1000);
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer);
+  }
+  renderVals() {
+    const n = (this.state && this.state.now) || new Date();
+    const BASE = 430;
+    const P = this.props;
+    const PRESETS = {
+      Acid: { accent: '#cbff4d', background: '#000000', text: '#ffffff', muted: '#8a8a8a', lines: '#2e2e2e', displayFont: 'Bricolage Grotesque', monoFont: 'Space Mono', weight: 800, width: 85, minutes: 'outline', corners: 'square' },
+      Signal: { accent: '#ff5a1f', background: '#000000', text: '#f4f1ea', muted: '#8f8a82', lines: '#33302c', displayFont: 'Archivo', monoFont: 'JetBrains Mono', weight: 900, width: 68, minutes: 'solid', corners: 'square' },
+      Editorial: { accent: '#e9a27c', background: '#000000', text: '#f0eee9', muted: '#8c8a85', lines: '#2c2b29', displayFont: 'Fraunces', monoFont: 'IBM Plex Mono', weight: 300, width: 100, minutes: 'solid', corners: 'round' },
+      Electric: { accent: '#5b7cff', background: '#000000', text: '#ffffff', muted: '#8a8fa3', lines: '#262a3a', displayFont: 'Unbounded', monoFont: 'DM Mono', weight: 700, width: 100, minutes: 'solid', corners: 'round' },
+      Couture: { accent: '#d8c3a5', background: '#000000', text: '#f0eee9', muted: '#8f8b84', lines: '#2a2826', displayFont: 'Instrument Serif', monoFont: 'Jost', weight: 400, width: 100, minutes: 'italic', corners: 'square' }
+    };
+    const preset = PRESETS[P.preset ?? 'Custom'];
+    const get = (k, d) => (preset && preset[k] !== undefined ? preset[k] : (P[k] ?? d));
+    const FONTS = {
+      'Bricolage Grotesque': { stack: "'Bricolage Grotesque', sans-serif", fit: 1, wdth: true },
+      'Archivo': { stack: "'Archivo', sans-serif", fit: 1, wdth: true },
+      'Space Grotesk': { stack: "'Space Grotesk', sans-serif", fit: 0.84 },
+      'Inter Tight': { stack: "'Inter Tight', sans-serif", fit: 0.92 },
+      'Syne': { stack: "'Syne', sans-serif", fit: 0.8 },
+      'Unbounded': { stack: "'Unbounded', sans-serif", fit: 0.6 },
+      'Fraunces': { stack: "'Fraunces', serif", fit: 0.86 },
+      'Anton': { stack: "'Anton', sans-serif", fit: 1.12, fixed: 400 },
+      'Instrument Serif': { stack: "'Instrument Serif', serif", fit: 1, fixed: 400, track: '-0.02em' },
+      'Bodoni Moda': { stack: "'Bodoni Moda', serif", fit: 0.82, track: '-0.03em' },
+      'Playfair Display': { stack: "'Playfair Display', serif", fit: 0.84, track: '-0.03em' }
+    };
+    const MONOS = { 'Space Mono': "'Space Mono', monospace", 'JetBrains Mono': "'JetBrains Mono', monospace", 'IBM Plex Mono': "'IBM Plex Mono', monospace", 'DM Mono': "'DM Mono', monospace", 'Geist Mono': "'Geist Mono', monospace", 'Jost': "'Jost', sans-serif" };
+    const accent = get('accent', '#cbff4d');
+    const bg = get('background', '#000000');
+    const ink = get('text', '#ffffff');
+    const muted = get('muted', '#8a8a8a');
+    const line = get('lines', '#2e2e2e');
+    const f = FONTS[get('displayFont', 'Bricolage Grotesque')] || FONTS['Bricolage Grotesque'];
+    const monoStack = MONOS[get('monoFont', 'Space Mono')] || MONOS['Space Mono'];
+    const weight = Number(get('weight', 800));
+    const width = Math.max(62, Math.min(100, Number(get('width', 85))));
+    const outline = get('minutes', 'outline') === 'outline';
+    const italic = get('minutes', 'outline') === 'italic';
+    const round = get('corners', 'square') === 'round';
+    const scale = Number(P.clockScale ?? 1);
+    const fmt = P.clockFormat ?? '24h';
+    const showGrid = P.showGrid ?? true;
+    const clockSize = Math.round(BASE * Math.min(1.15, f.fit * (f.wdth ? 85 / width : 1)) * scale);
+    const clockWeight = f.fixed || weight;
+    const headWeight = f.fixed || Math.min(900, Math.max(400, weight - 100));
+    const hex = (h) => { let s = String(h || '').replace('#', ''); if (s.length === 3) s = s.split('').map((c) => c + c).join(''); return s.length === 6 ? s : 'ffffff'; };
+    const rgba = (h, a) => { const s = hex(h); return 'rgba(' + parseInt(s.slice(0, 2), 16) + ',' + parseInt(s.slice(2, 4), 16) + ',' + parseInt(s.slice(4, 6), 16) + ',' + a + ')'; };
+    const lum = (h) => { const s = hex(h); const ch = [0, 2, 4].map((i) => { const c = parseInt(s.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]; };
+    const La = lum(accent);
+    const accentInk = (La + 0.05) / 0.05 >= 1.05 / (La + 0.05) ? '#000000' : '#ffffff';
+    const night = this.props.night ?? false;
+    const showZone = this.props.showZone ?? false;
+    const pad = (v) => String(v).padStart(2, '0');
+    const h24 = n.getHours();
+    const mins = n.getMinutes();
+    const secs = n.getSeconds();
+    const d = new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()));
+    const doy = Math.floor((d - Date.UTC(n.getFullYear(), 0, 0)) / 86400000);
+    const dow = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dow);
+    const week = Math.ceil(((d - new Date(Date.UTC(d.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7);
+    const greeting = h24 >= 5 && h24 < 12 ? 'Good morning' : h24 >= 12 && h24 < 17 ? 'Good afternoon' : h24 >= 17 && h24 < 22 ? 'Good evening' : 'Good night';
+    const nowMin = h24 * 60 + mins;
+    const diff = 21 * 60 + 30 - nowMin;
+    const nextIn = diff > 0 ? (diff >= 60 ? 'in ' + Math.floor(diff / 60) + 'h ' + (diff % 60) + 'm' : 'in ' + diff + ' min') : diff > -30 ? 'now' : 'tomorrow';
+    const dayPct = ((nowMin + secs / 60) / 1440) * 100;
+    return {
+      accent: accent,
+      accentInk: accentInk,
+      bg: bg,
+      ink: ink,
+      muted: muted,
+      line: line,
+      soft: rgba(ink, 0.72),
+      bar: rgba(ink, 0.85),
+      track: rgba(ink, 0.14),
+      displayFont: f.stack,
+      monoFont: monoStack,
+      width: width,
+      clockSize: clockSize,
+      clockWeight: clockWeight,
+      headWeight: headWeight,
+      pillRadius: round ? '999px' : '0px',
+      dotRadius: round ? '50%' : '0px',
+      barRadius: round ? '6px' : '0px',
+      mmStyle: italic ? 'italic' : 'normal',
+      clockTrack: f.track || '-0.06em',
+      mmColor: outline ? 'transparent' : accent,
+      mmStroke: outline ? Math.max(2, Math.round(clockSize / 140)) + 'px ' + accent : '0px transparent',
+      hh: fmt === '12h' ? String((h24 % 12) || 12) : pad(h24),
+      mm: pad(mins),
+      ss: pad(secs),
+      secPct: Math.round((secs / 59) * 100),
+      is12: fmt === '12h',
+      ampm: h24 < 12 ? 'AM' : 'PM',
+      weekday: n.toLocaleDateString('en-GB', { weekday: 'long' }),
+      dayMonth: n.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }),
+      dateNum: pad(n.getDate()) + '.' + pad(n.getMonth() + 1) + '.' + String(n.getFullYear()).slice(2),
+      week: week,
+      doy: doy,
+      greeting: greeting,
+      nextIn: nextIn,
+      dayPctLabel: Math.round(dayPct),
+      gridLine: showGrid ? rgba(ink, 0.07) : 'transparent',
+      dim: night ? 0.38 : 1,
+      zoneBorder: showZone ? rgba(ink, 0.22) : 'transparent',
+      zoneLabel: showZone ? muted : 'transparent'
+    };
+  }
+}
+</script>
+</body>
+</html>
