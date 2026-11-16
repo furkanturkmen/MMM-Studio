@@ -17,12 +17,15 @@ const express = require("express");
 const NodeHelper = require("node_helper");
 const Log = require("logger");
 const StudioCore = require("./lib/studio-core.js");
+const PROVIDERS = require("./providers");
 
 module.exports = NodeHelper.create({
 	start () {
 		const root = global.root_path || path.resolve(__dirname, "..", "..");
 		this.file = path.join(root, "config", "studio-settings.json");
 		this.settings = null;
+		this.providerData = {}; // provider -> { data, at } and/or { error }
+		this.pollers = {}; // provider -> interval timer
 		this.registerApi();
 	},
 
@@ -67,10 +70,37 @@ module.exports = NodeHelper.create({
 		if (notification === "STUDIO_HELLO") {
 			this.ensureLoaded(payload?.initial);
 			this.sendSocketNotification("STUDIO_SETTINGS", this.settings);
+		} else if (notification === "STUDIO_NEED") {
+			for (const name of payload?.providers || []) this.startProvider(name);
 		} else if (notification === "STUDIO_SAVE") {
 			// from the touch panel on the mirror itself
 			this.update(payload);
 		}
+	},
+
+	/*
+	 * Providers run while any screen needs them, shared between screens. A screen
+	 * that asks for one that already runs gets the latest data straight away.
+	 */
+	startProvider (name) {
+		const provider = PROVIDERS[name];
+		if (!provider) return;
+		if (this.pollers[name]) {
+			if (this.providerData[name]) this.sendSocketNotification("STUDIO_DATA", { provider: name, ...this.providerData[name] });
+			return;
+		}
+		const run = async () => {
+			try {
+				this.providerData[name] = { data: await provider.fetch(StudioCore.dataOptions(this.moduleConfig())), at: Date.now() };
+			} catch (err) {
+				Log.warn(`[MMM-Studio] ${name}: ${err.message}`);
+				// keep showing the last good data, flagged as stale
+				this.providerData[name] = { ...this.providerData[name], error: err.message };
+			}
+			this.sendSocketNotification("STUDIO_DATA", { provider: name, ...this.providerData[name] });
+		};
+		this.pollers[name] = setInterval(run, provider.interval);
+		run();
 	},
 
 	pinOk (given) {

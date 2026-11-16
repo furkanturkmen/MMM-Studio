@@ -1,0 +1,69 @@
+/*
+ * Weather (half): temperature, condition, high/low/feels, a 12-hour bar chart
+ * with rainy hours hatched, and when rain starts. Data: providers/weather.js.
+ * Landscape draws the compact version from PosterLandscape.dc.html.
+ */
+StudioWidgets.register("weather", {
+	create (ctx) {
+		const land = ctx.layout === "landscape";
+		const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+		const title = `${ctx.number ? `${ctx.number} — ` : ""}Weather`;
+
+		const draw = ({ data, error }) => {
+			if (!data) {
+				ctx.el.innerHTML = `<div class="mmw-weather"><div class="mmp-section label">${title}</div><div class="mmw-empty label">${error ? "Weather unavailable" : "Loading…"}</div></div>`;
+				return;
+			}
+			const temps = data.bars.map((b) => b.temp);
+			const min = Math.min(...temps);
+			const span = Math.max(1, Math.max(...temps) - min);
+			// bar heights in the design's range: 46–111 px portrait, 32–82 px landscape
+			const [lo, hi] = land ? [32, 82] : [46, 111];
+			const bars = data.bars.map((b, i) => `
+				<div class="${i === 0 ? "now" : ""}${b.rain ? " rain" : ""}">
+					${land ? "" : `<span class="t">${b.temp}°</span>`}
+					<div class="bar" style="height:${Math.round(lo + ((b.temp - min) / span) * (hi - lo))}px"></div>
+					<span class="h">${b.label}</span>
+				</div>`).join("");
+			const rain = data.rain
+				? (data.rain.now ? `Rain now${data.rain.chance != null ? ` — ${data.rain.chance}%` : ""}` : `Rain from ${data.rain.at}${data.rain.chance != null ? ` — ${data.rain.chance}%` : ""}`)
+				: "No rain in the next 12 h";
+			const words = esc(data.text).split(" ");
+			const cond = words.length > 1 ? `${words[0]}<br>${words.slice(1).join(" ")}` : words[0];
+			const stale = error ? " <span class=\"mmw-stale\">· stale</span>" : "";
+			const label = `H ${String(data.high).padStart(2, "0")}° / L ${String(data.low).padStart(2, "0")}°`;
+
+			ctx.el.innerHTML = land
+				? `
+				<div class="mmw-weather is-compact">
+					<div class="mmw-weather-top label"><span>${title}${stale}</span><span>${rain}</span></div>
+					<div class="mmw-weather-row">
+						<div class="mmw-weather-now">
+							<div class="mmp-temp head var">${data.temp}°</div>
+							<div class="mmw-weather-text">
+								<div class="mmp-cond">${cond}</div>
+								<div class="mmp-small label">${label}</div>
+							</div>
+						</div>
+						<div class="mmp-bars" role="img" aria-label="Next 12 hours">${bars}</div>
+					</div>
+				</div>`
+				: `
+				<div class="mmw-weather">
+					<div class="mmp-section label">${title}${stale}</div>
+					<div class="mmw-weather-now">
+						<div class="mmp-temp head var">${data.temp}°</div>
+						<div class="mmw-weather-text">
+							<div class="mmp-cond">${cond}</div>
+							<div class="mmp-small label">${label}<br>Feels ${String(data.feels).padStart(2, "0")}°</div>
+						</div>
+					</div>
+					<div class="mmp-bars" role="img" aria-label="Next 12 hours">${bars}</div>
+					<div class="mmp-rainkey label"><i></i><span>${rain}</span></div>
+				</div>`;
+		};
+
+		draw(ctx.data("weather") || {});
+		return { onData: (_, payload) => draw(payload) };
+	}
+});

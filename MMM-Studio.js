@@ -28,7 +28,11 @@
 				this.file("widgets/clock.js"),
 				this.file("widgets/greeting.js"),
 				this.file("widgets/sun.js"),
-				this.file("widgets/footer.js")
+				this.file("widgets/footer.js"),
+				this.file("widgets/weather.js"),
+				this.file("widgets/nowplaying.js"),
+				this.file("widgets/uptime.js"),
+				this.file("widgets/ticker.js")
 			];
 		},
 
@@ -40,6 +44,7 @@
 			this.settings = StudioCore.sanitize(this.initialSettings());
 			this.instances = {};
 			this.layoutKey = "";
+			this.feeds = {}; // provider -> latest { data, error, at } (not this.data: MagicMirror uses that)
 			this.sendSocketNotification("STUDIO_HELLO", { initial: this.initialSettings() });
 			setInterval(() => this.tick(), 1000);
 			// an orientation flip can change the layout ("auto"); otherwise just refit
@@ -67,9 +72,20 @@
 		},
 
 		socketNotificationReceived (notification, payload) {
-			if (notification !== "STUDIO_SETTINGS") return;
-			this.settings = StudioCore.sanitize(payload);
-			this.render();
+			if (notification === "STUDIO_SETTINGS") {
+				this.settings = StudioCore.sanitize(payload);
+				this.render();
+			} else if (notification === "STUDIO_DATA") {
+				this.feeds[payload.provider] = payload;
+				for (const [id, inst] of Object.entries(this.instances)) {
+					if (!inst.needs?.includes(payload.provider)) continue;
+					try {
+						inst.onData?.(payload.provider, payload);
+					} catch (err) {
+						console.error(`[MMM-Studio] data for ${id}:`, err);
+					}
+				}
+			}
 		},
 
 		/* ---------- rendering ---------- */
@@ -120,6 +136,7 @@
 			this.size = layout.size;
 
 			const numbers = StudioCore.sectionNumbers(this.settings);
+			const needed = new Set();
 			for (const slot of layout.slots) {
 				const el = canvas.querySelector(`[data-slot="${slot.id}"]`);
 				const widget = slots[slot.id];
@@ -135,13 +152,21 @@
 						config: this.config,
 						locale: this.config.locale,
 						settings: () => this.settings,
-						theme: () => this.theme()
+						theme: () => this.theme(),
+						data: (provider) => this.feeds[provider]
 					}) || {};
+					const inst = this.instances[slot.id];
+					inst.needs = StudioCore.WIDGETS[widget]?.needs || [];
+					for (const p of inst.needs) {
+						needed.add(p);
+						if (this.feeds[p]) inst.onData?.(p, this.feeds[p]); // data already here
+					}
 				} catch (err) {
 					console.error(`[MMM-Studio] widget ${widget} in ${slot.id}:`, err);
 					el.replaceChildren();
 				}
 			}
+			if (needed.size) this.sendSocketNotification("STUDIO_NEED", { providers: [...needed] });
 		},
 
 		/* The DOM skeleton of each layout. Slots are empty elements widgets draw into. */
@@ -209,20 +234,19 @@
 		},
 
 		/*
-		 * Fill the screen. The layout keeps its design width and is scaled to the
-		 * screen's width; its height follows the screen, and the flexible middle
-		 * (the reflection zone) takes up the difference, so there are no bars.
-		 * Only a layout forced against the screen's orientation is letterboxed.
+		 * Fill the screen without bars or overflow. The design size is the minimum:
+		 * the layout is scaled so that size fits in both directions, then stretched
+		 * to the screen's proportions. The extra room goes to the flexible parts
+		 * (the reflection zone, the columns), so nothing is cut off or overlaps.
 		 */
 		fit () {
 			if (!this.canvas || !this.size) return;
 			const [w, h] = this.size;
 			const vw = window.innerWidth;
 			const vh = window.innerHeight;
-			const matches = (h >= w) === this.screenIsPortrait();
-			const k = matches ? vw / w : Math.min(vw / w, vh / h);
-			this.canvas.style.width = `${w}px`;
-			this.canvas.style.height = `${matches ? vh / k : h}px`;
+			const k = Math.min(vw / w, vh / h);
+			this.canvas.style.width = `${vw / k}px`;
+			this.canvas.style.height = `${vh / k}px`;
 			this.canvas.style.transform = `scale(${k})`;
 		}
 	});

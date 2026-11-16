@@ -70,9 +70,10 @@
 /* ---------- portrait layout (1080 × 1920) ---------- */
 
 .mms-portrait { width: 1080px; height: 1920px; padding: 64px; }
-.mms-portrait .mmp-grid:nth-of-type(1) { left: 302px; }
-.mms-portrait .mmp-grid:nth-of-type(2) { left: 540px; }
-.mms-portrait .mmp-grid:nth-of-type(3) { left: 778px; }
+/* grid lines as fractions of the design width (302 / 540 / 778 of 1080), so they hold when stretched */
+.mms-portrait .mmp-grid:nth-of-type(1) { left: 27.963%; }
+.mms-portrait .mmp-grid:nth-of-type(2) { left: 50%; }
+.mms-portrait .mmp-grid:nth-of-type(3) { left: 72.037%; }
 
 .mms-portrait [data-slot="hero"] { margin-top: 36px; }
 
@@ -103,11 +104,12 @@
 /* ---------- landscape layout (1920 wide; height follows the screen) ---------- */
 
 .mms-landscape { width: 1920px; height: 1080px; padding: 52px 64px 40px; }
-.mms-landscape .mmp-grid:nth-of-type(1) { left: 363px; }
-.mms-landscape .mmp-grid:nth-of-type(2) { left: 661px; }
-.mms-landscape .mmp-grid:nth-of-type(3) { left: 960px; }
-.mms-landscape .mmp-grid:nth-of-type(4) { left: 1259px; }
-.mms-landscape .mmp-grid:nth-of-type(5) { left: 1557px; }
+/* 363 / 661 / 960 / 1259 / 1557 of 1920 */
+.mms-landscape .mmp-grid:nth-of-type(1) { left: 18.906%; }
+.mms-landscape .mmp-grid:nth-of-type(2) { left: 34.427%; }
+.mms-landscape .mmp-grid:nth-of-type(3) { left: 50%; }
+.mms-landscape .mmp-grid:nth-of-type(4) { left: 65.573%; }
+.mms-landscape .mmp-grid:nth-of-type(5) { left: 81.094%; }
 
 .mms-landscape .mmp-body { position: relative; flex: 1; min-height: 0; display: flex; }
 .mms-landscape .mmp-col { width: 597px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; }
