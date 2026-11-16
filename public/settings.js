@@ -1,0 +1,360 @@
+/*
+ * Phone settings page. Changes stay on the phone (and in the preview) until
+ * Apply, which POSTs them; node_helper sanitizes, saves and pushes them to the
+ * mirror. While there are no unsaved changes, the page follows changes made
+ * elsewhere (another phone, the touch panel).
+ */
+(function () {
+	"use strict";
+	const T = window.MirrorTheme;
+	const C = window.StudioCore;
+	const API = "/MMM-Studio/api/settings";
+	const app = document.getElementById("app");
+
+	let server = null; // settings as saved on the mirror
+	let state = null; // settings being edited here
+	let catalog = null; // { layouts, widgets, pinRequired }
+	let dirty = false;
+	let online = true;
+	let appliedAt = "";
+	let message = "";
+	let saving = false;
+
+	const SLOT_NAMES = {
+		header: ["Top line", "Spec line"],
+		hero: ["Clock area", "The big one"],
+		"edge-left": ["Left edge", "Vertical"],
+		"edge-right": ["Right edge", "Vertical"],
+		"half-left": ["Left column", "Below the mirror zone"],
+		"half-right": ["Right column", "Below the mirror zone"],
+		"cell-1": ["Strip · 1", "Small cell"],
+		"cell-2": ["Strip · 2", "Small cell"],
+		"cell-3": ["Strip · 3", "Small cell"],
+		band: ["Ticker band", "Scrolls"],
+		footer: ["Bottom line", "Footer"]
+	};
+
+	const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+	const pad = (v) => String(v).padStart(2, "0");
+	const clone = (o) => JSON.parse(JSON.stringify(o));
+	const hhmm = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+
+	/* ---------- server ---------- */
+
+	async function load () {
+		const before = JSON.stringify([server, online]);
+		try {
+			const res = await fetch(API, { cache: "no-store" });
+			if (!res.ok) throw new Error(res.status);
+			const body = await res.json();
+			catalog = { layouts: body.layouts, widgets: body.widgets, pinRequired: body.pinRequired };
+			server = C.sanitize(body.settings);
+			if (!dirty) state = clone(server);
+			online = true;
+		} catch {
+			online = false;
+		}
+		// only redraw when something changed (a redraw would close an open picker)
+		if (JSON.stringify([server, online]) !== before || !app.querySelector(".card")) render();
+	}
+
+	async function apply () {
+		if (saving) return;
+		saving = true;
+		message = "";
+		render();
+		const pinInput = document.getElementById("pin");
+		const pin = pinInput ? pinInput.value : "";
+		try {
+			const res = await fetch(API, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ settings: state, pin })
+			});
+			const body = await res.json().catch(() => ({}));
+			if (!res.ok) throw new Error(body.error || `Error ${res.status}`);
+			server = C.sanitize(body.settings);
+			state = clone(server);
+			dirty = false;
+			appliedAt = hhmm();
+			online = true;
+			if (pin) try { sessionStorage.setItem("studio-pin", pin); } catch { /* private mode */ }
+		} catch (err) {
+			message = err.message === "Failed to fetch" ? "Can't reach the mirror" : err.message;
+		}
+		saving = false;
+		render();
+	}
+
+	/* ---------- edits ---------- */
+
+	function change (key, value, { full = true } = {}) {
+		state = C.applyChange(state, key, value);
+		dirty = JSON.stringify(state) !== JSON.stringify(server);
+		message = "";
+		if (full) render();
+		else paintPreview();
+	}
+
+	/* ---------- render ---------- */
+
+	function render () {
+		if (!state) {
+			app.innerHTML = `<p class="boot">${online ? "Loading…" : "Can't reach the mirror. Is it running, and is this phone on the same network?"}</p>`;
+			return;
+		}
+		const theme = T.resolveTheme(state, "phonePreview");
+		const s = theme.settings;
+		document.documentElement.style.setProperty("--ui-accent", s.accent);
+		document.documentElement.style.setProperty("--ui-accent-ink", T.inkOn(s.accent));
+
+		const scrollY = window.scrollY;
+		const focused = document.activeElement?.id;
+		app.innerHTML = [header(), preview(), presets(s), colors(s), fonts(s), labels(s), type(s, theme), style(s), display(s), layout(s), applyBar()].join("");
+		paintPreview(theme);
+		window.scrollTo(0, scrollY);
+		if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+	}
+
+	function header () {
+		const dot = online ? "" : " bad";
+		const text = online ? `Connected · ${esc(location.host)}` : "Mirror offline";
+		return `
+			<header class="head">
+				<div class="head-top">
+					<span class="brand">MIRROR/OS</span>
+					<span class="conn"><span class="dot${dot}"></span>${text}</span>
+				</div>
+				<h1>Mirror style</h1>
+				<p class="lede">Changes show in the preview first. Tap Apply to send them to the mirror.</p>
+			</header>`;
+	}
+
+	function preview () {
+		return `
+			<div class="pv" id="pv" role="img" aria-label="Preview of the mirror with the current style">
+				<div class="pv-grid"></div><div class="pv-grid"></div><div class="pv-grid"></div>
+				<div class="pv-zone"></div>
+				<div class="pv-head"><span class="ink">MIRROR/OS — VOL.01</span><span id="pv-week"></span></div>
+				<div class="pv-mid">
+					<div class="pv-clock"><span id="pv-hh"></span><span class="pv-colon" aria-hidden="true"><i></i><i></i></span><span class="pv-min" id="pv-mm"></span></div>
+				</div>
+				<div class="pv-foot"><span class="pv-pill" id="pv-pill"></span><span class="pv-date" id="pv-date"></span></div>
+			</div>`;
+	}
+
+	/* Preview only: cheap enough to run on every slider move. */
+	function paintPreview (theme) {
+		const pv = document.getElementById("pv");
+		if (!pv || !state) return;
+		theme = theme || T.resolveTheme(state, "phonePreview");
+		T.applyTheme(pv, theme);
+		const now = new Date();
+		const h = now.getHours();
+		document.getElementById("pv-hh").textContent = theme.is12h ? String((h % 12) || 12) : pad(h);
+		document.getElementById("pv-mm").textContent = pad(now.getMinutes());
+		document.getElementById("pv-week").textContent = `WK ${C.isoWeek(now)} · Nº ${C.dayOfYear(now)}`;
+		document.getElementById("pv-pill").textContent = theme.settings.preset;
+		document.getElementById("pv-date").textContent = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
+	}
+
+	function card (eyebrow, body, { value = "", cls = "" } = {}) {
+		return `
+			<section class="card ${cls}">
+				<div class="card-head"><span class="eyebrow">${eyebrow}</span>${value ? `<span class="value">${esc(value)}</span>` : ""}</div>
+				${body}
+			</section>`;
+	}
+
+	function presets (s) {
+		const cards = Object.keys(T.PRESETS).map((name) => {
+			const p = T.PRESETS[name];
+			const f = T.FONTS[p.displayFont];
+			return `
+				<button type="button" class="preset" data-act="preset" data-val="${name}" aria-pressed="${s.preset === name}"
+					style="background:${p.background};color:${p.text}">
+					<span class="swatches" aria-hidden="true"><span style="background:${p.accent}"></span><span style="background:${p.text}"></span><span style="background:${p.muted}"></span></span>
+					<span class="preset-name" style="font-family:${esc(f.stack)};font-weight:${f.fixed || p.weight}">${name}</span>
+				</button>`;
+		}).join("");
+		return card("01 — Preset", `<div class="grid-2">${cards}</div>`, { value: s.preset });
+	}
+
+	function colors (s) {
+		const rows = [["accent", "Accent"], ["background", "Background"], ["text", "Text"], ["muted", "Muted text"], ["lines", "Lines"]].map(([key, label]) => `
+			<label class="color-row" for="c-${key}">
+				<span class="chip" style="background:${s[key]}" data-chip="${key}"></span>
+				<span class="name">${label}</span>
+				<span class="hex" data-hex="${key}">${s[key].toUpperCase()}</span>
+				<input id="c-${key}" type="color" value="${s[key]}" data-act="color" data-key="${key}">
+			</label>`).join("");
+		return `
+			<section class="card colors">
+				<span class="eyebrow">02 — Colors</span>
+				${rows}
+				<p class="hint">Keep the background black on a mirror — any other color shows through the glass as a tint.</p>
+			</section>`;
+	}
+
+	function fonts (s) {
+		const tiles = Object.keys(T.FONTS).map((name) => {
+			const f = T.FONTS[name];
+			return `
+				<button type="button" class="font" data-act="displayFont" data-val="${esc(name)}" aria-pressed="${s.displayFont === name}">
+					<span class="sample" style="font-family:${esc(f.stack)};font-size:${Math.round(40 * Math.min(1.1, f.fit))}px;font-weight:${f.fixed || 700}">21:13</span>
+					<span class="fname">${esc(name)}</span>
+				</button>`;
+		}).join("");
+		return card("03 — Clock &amp; headline font", `<div class="grid-2">${tiles}</div>`);
+	}
+
+	function labels (s) {
+		const chips = Object.keys(T.LABEL_FONTS).map((name) => `
+			<button type="button" class="mono" data-act="monoFont" data-val="${esc(name)}" aria-pressed="${s.monoFont === name}" style="font-family:${esc(T.LABEL_FONTS[name])}">${esc(name)}</button>`).join("");
+		return card("04 — Label font", `<div class="chips">${chips}</div>`);
+	}
+
+	function type (s, theme) {
+		const slider = (id, label, out, attrs, disabled, note = "") => `
+			<div class="slider">
+				<div class="slider-top"><label for="${id}">${label}</label><output id="${id}-out" for="${id}">${out}</output></div>
+				<input id="${id}" type="range" ${attrs} ${disabled ? "disabled" : ""}>
+				${note ? `<span class="hint">${note}</span>` : ""}
+			</div>`;
+		return card("05 — Type",
+			slider("weight", "Weight", theme.weightLocked ? "Fixed" : s.weight, `min="300" max="900" step="100" value="${s.weight}" data-act="weight"`, theme.weightLocked, theme.weightLocked ? "This font has one weight." : "")
+			+ slider("width", "Width", theme.widthLocked ? "—" : s.width, `min="62" max="100" step="1" value="${s.width}" data-act="width"`, theme.widthLocked, theme.widthLocked ? "Only Bricolage Grotesque and Archivo can change width." : "")
+			+ slider("scale", "Clock size", `${Math.round(s.scale * 100)}%`, `min="70" max="115" step="5" value="${Math.round(s.scale * 100)}" data-act="scale"`, false));
+	}
+
+	function segment (label, key, options, current) {
+		const buttons = options.map(([val, text]) => `<button type="button" data-act="${key}" data-val="${val}" aria-pressed="${String(current) === String(val)}">${text}</button>`).join("");
+		return `<div class="seg-block"><span class="seg-label" id="seg-${key}">${label}</span><div class="seg" role="group" aria-labelledby="seg-${key}">${buttons}</div></div>`;
+	}
+
+	function style (s) {
+		return card("06 — Style",
+			segment("Minutes", "minutes", [["outline", "Outline"], ["solid", "Solid"], ["italic", "Italic"]], s.minutes)
+			+ segment("Corners", "corners", [["square", "Square"], ["round", "Round"]], s.corners)
+			+ segment("Clock format", "clockFormat", [["24h", "24-hour"], ["12h", "12-hour"]], s.clockFormat));
+	}
+
+	function display (s) {
+		const sw = (key, label, hint) => `
+			<button type="button" class="switch" role="switch" aria-checked="${Boolean(s[key])}" data-act="toggle" data-key="${key}">
+				<span class="switch-text"><span>${label}</span><span>${hint}</span></span>
+				<span class="track" aria-hidden="true"><span class="knob"></span></span>
+			</button>`;
+		return `
+			<section class="card toggles">
+				<span class="eyebrow">07 — Display</span>
+				${sw("grid", "Grid lines", "Faint column lines behind everything")}
+				${sw("night", "Night mode", "Dims everything except the clock")}
+				${sw("showZone", "Reflection guide", "Outlines the area kept clear for your face")}
+			</section>`;
+	}
+
+	function layout (s) {
+		const slots = C.resolveSlots(s);
+		const map = slotMap(s.layout === "landscape" ? "landscape" : "portrait", slots);
+		const rows = catalog.layouts.portrait.slots.map((slot) => {
+			const fits = Object.entries(catalog.widgets).filter(([, w]) => w.kinds.includes(slot.kind));
+			const options = [`<option value=""${slots[slot.id] ? "" : " selected"}>Empty</option>`]
+				.concat(fits.map(([id, w]) => `<option value="${id}"${slots[slot.id] === id ? " selected" : ""}>${esc(w.label)}</option>`)).join("");
+			const [name, sub] = SLOT_NAMES[slot.id] || [slot.id, ""];
+			return `
+				<div class="slot-row">
+					<label for="slot-${slot.id}">${name}<small>${sub}</small></label>
+					<select id="slot-${slot.id}" data-act="slot" data-slot="${slot.id}">${options}</select>
+				</div>`;
+		}).join("");
+		return card("08 — Layout",
+			segment("Orientation", "layout", [["auto", "Auto"], ["portrait", "Portrait"], ["landscape", "Landscape"]], s.layout)
+			+ `<p class="hint">Auto follows the screen: portrait when it is taller than wide.</p>`
+			+ map
+			+ `<div class="slots">${rows}</div>`);
+	}
+
+	/* A small schematic of where each slot sits, with the widget in it. */
+	function slotMap (kind, slots) {
+		const short = { header: "header", hero: "hero", "edge-left": "el", "edge-right": "er", "half-left": "hl", "half-right": "hr", "cell-1": "c1", "cell-2": "c2", "cell-3": "c3", band: "band", footer: "footer" };
+		const areas = kind === "landscape"
+			? ["header header header header header header header header header", "hero hero hero el zone er hr hr hr", "hl hl hl el zone er c1 c2 c3", "band band band band band band band band band", "footer footer footer footer footer footer footer footer footer"]
+			: ["header header header header header header", "hero hero hero hero hero hero", "el zone zone zone zone er", "hl hl hl hr hr hr", "c1 c1 c2 c2 c3 c3", "band band band band band band", "footer footer footer footer footer footer"];
+		const cols = kind === "landscape" ? 9 : 6;
+		const cells = Object.entries(short).map(([id, area]) => {
+			const w = slots[id] && catalog.widgets[slots[id]];
+			return `<div class="${w ? "filled" : ""}" style="grid-area:${area}">${w ? esc(w.label) : "—"}</div>`;
+		}).join("");
+		return `<div class="slot-map" aria-hidden="true" style="grid-template-columns:repeat(${cols},1fr);grid-template-areas:${areas.map((a) => `'${a}'`).join(" ")}">${cells}<div class="zone" style="grid-area:zone">mirror</div></div>`;
+	}
+
+	function applyBar () {
+		let dot = "";
+		let text = appliedAt ? `Live on mirror · applied ${appliedAt}` : "Live on mirror";
+		if (!online) { dot = " bad"; text = "Mirror offline — changes can't be sent"; }
+		else if (message) { dot = " bad"; text = esc(message); }
+		else if (dirty) { dot = " warn"; text = "Unsaved changes — not on the mirror yet"; }
+		let stored = "";
+		try { stored = sessionStorage.getItem("studio-pin") || ""; } catch { /* private mode */ }
+		const pin = catalog.pinRequired
+			? `<div class="pin"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" value="${esc(stored)}"></div>`
+			: "";
+		return `
+			<section class="card apply">
+				<div class="status"><span class="dot${dot}"></span><span>${text}</span></div>
+				${pin}
+				<div class="actions">
+					<button type="button" class="btn btn-ghost" data-act="reset">Reset</button>
+					<button type="button" class="btn btn-primary" data-act="apply" ${saving || !online ? "disabled" : ""}>${saving ? "Applying…" : "Apply to mirror"}</button>
+				</div>
+			</section>`;
+	}
+
+	/* ---------- events (delegated) ---------- */
+
+	app.addEventListener("click", (e) => {
+		const el = e.target.closest("[data-act]");
+		if (!el || el.tagName === "INPUT" || el.tagName === "SELECT") return;
+		const act = el.dataset.act;
+		if (act === "apply") return apply();
+		if (act === "reset") {
+			// back to the defaults, keeping the layout and slots; not sent until Apply
+			state = C.sanitize({ layout: state.layout, slots: state.slots });
+			dirty = JSON.stringify(state) !== JSON.stringify(server);
+			return render();
+		}
+		if (act === "toggle") return change(el.dataset.key, !state[el.dataset.key]);
+		change(act, el.dataset.val);
+	});
+
+	// sliders and colour pickers: live preview while dragging, full redraw when let go
+	app.addEventListener("input", (e) => {
+		const el = e.target;
+		const act = el.dataset.act;
+		if (act === "weight" || act === "width") {
+			change(act, Number(el.value), { full: false });
+			document.getElementById(`${act}-out`).textContent = el.value;
+		} else if (act === "scale") {
+			change("scale", Number(el.value) / 100, { full: false });
+			document.getElementById("scale-out").textContent = `${el.value}%`;
+		} else if (act === "color") {
+			change(el.dataset.key, el.value, { full: false });
+			app.querySelector(`[data-chip="${el.dataset.key}"]`).style.background = el.value;
+			app.querySelector(`[data-hex="${el.dataset.key}"]`).textContent = el.value.toUpperCase();
+		}
+	});
+
+	app.addEventListener("change", (e) => {
+		const el = e.target;
+		if (el.dataset.act === "slot") change("slots", { [el.dataset.slot]: el.value });
+		else if (["weight", "width", "scale", "color"].includes(el.dataset.act)) render();
+	});
+
+	/* ---------- start ---------- */
+
+	load();
+	setInterval(() => document.visibilityState === "visible" && load(), 10000);
+	setInterval(() => paintPreview(), 15000); // keep the preview clock current
+	document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && load());
+})();

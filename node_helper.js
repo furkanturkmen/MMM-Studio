@@ -9,6 +9,7 @@
  *     GET  /MMM-Studio/api/settings
  *     POST /MMM-Studio/api/settings   { settings, pin? }  (partial: only the keys given change)
  *   LAN only through MagicMirror's ipWhitelist; optional settingsPin.
+ * - The phone settings page at /MMM-Studio/settings (public/settings.*).
  */
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -140,5 +141,11 @@ module.exports = NodeHelper.create({
 		});
 
 		this.expressApp.use(`/${this.name}/api`, api);
+
+		// the phone settings page
+		this.expressApp.get(`/${this.name}/settings`, (req, res) => {
+			res.set("Cache-Control", "no-store");
+			res.sendFile(path.join(__dirname, "public", "settings.html"));
+		});
 	}
 });
