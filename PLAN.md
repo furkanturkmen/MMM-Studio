@@ -36,7 +36,7 @@ The handoff's five presets (Acid, Signal, Editorial, Electric, Couture) are the 
 3. **Hosting MagicMirror modules in slots** (move the wrapper, theme it).
 4. **Phone settings page:** Preset, Colors, Fonts, Type, Style, Display, Layout. PIN option.
 5. **Touch panel**, the same tabs at touch size. Opens from a Customise button or a long-press on the clock; Cancel/Done; closes after 60 s idle.
-7. Check every preset in every layout for text overflowing; check `prefers-reduced-motion`.
+6. Check every preset in every layout for text overflowing; check `prefers-reduced-motion`.
 
 ## Progress
 
