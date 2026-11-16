@@ -42,7 +42,8 @@
 			this.layoutKey = "";
 			this.sendSocketNotification("STUDIO_HELLO", { initial: this.initialSettings() });
 			setInterval(() => this.tick(), 1000);
-			window.addEventListener("resize", () => this.fit());
+			// an orientation flip can change the layout ("auto"); otherwise just refit
+			window.addEventListener("resize", () => (this.currentLayout() !== this.layoutName ? this.render() : this.fit()));
 		},
 
 		/* Settings keys given in config.js are the initial defaults (StudioCore is loaded by now). */
@@ -73,8 +74,17 @@
 
 		/* ---------- rendering ---------- */
 
+		screenIsPortrait () {
+			return window.innerHeight >= window.innerWidth;
+		},
+
+		/* The layout in use: the user's choice, or for "auto" the one that matches the screen. */
+		currentLayout () {
+			return StudioCore.layoutId(this.settings, this.screenIsPortrait());
+		},
+
 		theme () {
-			return MirrorTheme.resolveTheme(this.settings, StudioCore.layoutOf(this.settings).surface);
+			return MirrorTheme.resolveTheme(this.settings, StudioCore.LAYOUTS[this.currentLayout()].surface);
 		},
 
 		/* Rebuild slots only when the layout or a slot assignment changed; otherwise just restyle. */
@@ -84,7 +94,7 @@
 			MirrorTheme.applyTheme(this.stage, theme);
 
 			const slots = StudioCore.resolveSlots(this.settings);
-			const key = JSON.stringify([this.settings.layout, slots]);
+			const key = JSON.stringify([this.currentLayout(), slots]);
 			if (key !== this.layoutKey) {
 				this.layoutKey = key;
 				this.buildLayout(slots);
@@ -98,11 +108,13 @@
 			for (const inst of Object.values(this.instances)) inst.destroy?.();
 			this.instances = {};
 
-			const layout = StudioCore.layoutOf(this.settings);
+			const name = this.currentLayout();
+			const layout = StudioCore.LAYOUTS[name];
 			const canvas = document.createElement("main");
-			canvas.className = `mmp mms-canvas mms-${this.settings.layout}`;
+			canvas.className = `mmp mms-canvas mms-${name}`;
 			canvas.setAttribute("aria-label", "Mirror");
-			canvas.innerHTML = this.template(this.settings.layout);
+			canvas.innerHTML = this.template(name);
+			this.layoutName = name;
 			this.stage.replaceChildren(canvas);
 			this.canvas = canvas;
 			this.size = layout.size;
@@ -110,14 +122,15 @@
 			const numbers = StudioCore.sectionNumbers(this.settings);
 			for (const slot of layout.slots) {
 				const el = canvas.querySelector(`[data-slot="${slot.id}"]`);
-				const name = slots[slot.id];
-				const def = name && StudioWidgets.get(name);
+				const widget = slots[slot.id];
+				const def = widget && StudioWidgets.get(widget);
 				if (!el || !def) continue; // empty slot, or a widget that isn't built yet
 				try {
 					this.instances[slot.id] = def.create({
 						el,
 						slot: slot.id,
 						kind: slot.kind,
+						layout: name,
 						number: numbers[slot.id] || "",
 						config: this.config,
 						locale: this.config.locale,
@@ -125,7 +138,7 @@
 						theme: () => this.theme()
 					}) || {};
 				} catch (err) {
-					console.error(`[MMM-Studio] widget ${name} in ${slot.id}:`, err);
+					console.error(`[MMM-Studio] widget ${widget} in ${slot.id}:`, err);
 					el.replaceChildren();
 				}
 			}
@@ -153,6 +166,34 @@
 						${slot("footer")}
 					</section>`;
 			}
+			if (layout === "landscape") {
+				return `
+					<div class="mmp-grid" aria-hidden="true"></div>
+					<div class="mmp-grid" aria-hidden="true"></div>
+					<div class="mmp-grid" aria-hidden="true"></div>
+					<div class="mmp-grid" aria-hidden="true"></div>
+					<div class="mmp-grid" aria-hidden="true"></div>
+					${slot("header")}
+					<div class="mmp-body">
+						<div class="mmp-col mmp-col-left">
+							${slot("hero")}
+							<div class="mmp-spacer"></div>
+							${slot("half-left")}
+						</div>
+						<div class="mmp-middle">
+							${slot("edge-left")}
+							<div class="mmp-zone"><span>[ Reflection zone ]</span></div>
+							${slot("edge-right")}
+						</div>
+						<div class="mmp-col mmp-col-right">
+							${slot("half-right")}
+							<div class="mmp-spacer"></div>
+							<div class="mmp-strip">${slot("cell-1")}${slot("cell-2")}${slot("cell-3")}</div>
+						</div>
+					</div>
+					${slot("band")}
+					${slot("footer")}`;
+			}
 			return "";
 		},
 
@@ -167,11 +208,21 @@
 			}
 		},
 
-		/* Scale the layout's design size to fit the screen. */
+		/*
+		 * Fill the screen. The layout keeps its design width and is scaled to the
+		 * screen's width; its height follows the screen, and the flexible middle
+		 * (the reflection zone) takes up the difference, so there are no bars.
+		 * Only a layout forced against the screen's orientation is letterboxed.
+		 */
 		fit () {
 			if (!this.canvas || !this.size) return;
 			const [w, h] = this.size;
-			const k = Math.min(window.innerWidth / w, window.innerHeight / h);
+			const vw = window.innerWidth;
+			const vh = window.innerHeight;
+			const matches = (h >= w) === this.screenIsPortrait();
+			const k = matches ? vw / w : Math.min(vw / w, vh / h);
+			this.canvas.style.width = `${w}px`;
+			this.canvas.style.height = `${matches ? vh / k : h}px`;
 			this.canvas.style.transform = `scale(${k})`;
 		}
 	});

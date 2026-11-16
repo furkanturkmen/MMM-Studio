@@ -99,3 +99,36 @@
 .mms-portrait [data-slot="footer"] { padding-top: 14px; }
 
 /* an empty column or cell keeps its rules, so the grid of the poster stays intact */
+
+/* ---------- landscape layout (1920 wide; height follows the screen) ---------- */
+
+.mms-landscape { width: 1920px; height: 1080px; padding: 52px 64px 40px; }
+.mms-landscape .mmp-grid:nth-of-type(1) { left: 363px; }
+.mms-landscape .mmp-grid:nth-of-type(2) { left: 661px; }
+.mms-landscape .mmp-grid:nth-of-type(3) { left: 960px; }
+.mms-landscape .mmp-grid:nth-of-type(4) { left: 1259px; }
+.mms-landscape .mmp-grid:nth-of-type(5) { left: 1557px; }
+
+.mms-landscape .mmp-body { position: relative; flex: 1; min-height: 0; display: flex; }
+.mms-landscape .mmp-col { width: 597px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; }
+.mms-landscape .mmp-col-left { padding-top: 30px; }
+.mms-landscape .mmp-col-right { padding-top: 18px; opacity: var(--mm-dim); transition: opacity .6s ease; }
+.mms-landscape .mmp-spacer { flex: 1; min-height: 0; }
+
+.mms-landscape [data-slot="half-left"] { padding-top: 16px; border-top: 1px solid var(--mm-line); opacity: var(--mm-dim); transition: opacity .6s ease; }
+
+.mms-landscape .mmp-middle { flex: 1; min-width: 0; display: flex; gap: 20px; padding: 30px 28px 0; }
+.mms-landscape [data-slot="edge-left"],
+.mms-landscape [data-slot="edge-right"] { display: flex; }
+.mms-landscape [data-slot="edge-left"] { opacity: var(--mm-dim); }
+.mms-landscape .mmp-greeting { font-size: 60px; }
+.mms-landscape .mmp-sun { font-size: 14px; }
+
+.mms-landscape .mmp-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--mm-line); }
+.mms-landscape .mmp-strip > .mms-slot { height: 158px; padding: 16px 18px 6px; }
+.mms-landscape .mmp-strip > .mms-slot:first-child { padding-left: 0; }
+.mms-landscape .mmp-strip > .mms-slot:last-child { padding-right: 0; }
+.mms-landscape .mmp-strip > .mms-slot + .mms-slot { border-left: 1px solid var(--mm-line); }
+
+.mms-landscape [data-slot="band"] { height: 72px; margin-top: 22px; display: flex; align-items: center; overflow: hidden; border-top: 1px solid var(--mm-line); border-bottom: 1px solid var(--mm-line); opacity: var(--mm-dim); }
+.mms-landscape [data-slot="footer"] { padding-top: 12px; }

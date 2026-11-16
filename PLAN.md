@@ -36,17 +36,18 @@ The handoff's five presets (Acid, Signal, Editorial, Electric, Couture) are the 
 3. **Hosting MagicMirror modules in slots** (move the wrapper, theme it).
 4. **Phone settings page:** Preset, Colors, Fonts, Type, Style, Display, Layout. PIN option.
 5. **Touch panel**, the same tabs at touch size. Opens from a Customise button or a long-press on the clock; Cancel/Done; closes after 60 s idle.
-6. **Landscape layout.**
 7. Check every preset in every layout for text overflowing; check `prefers-reduced-motion`.
 
 ## Progress
 
 - **Phase 1 (engine core): done.** `lib/studio-core.js` (layouts, slots, widget catalog, sanitize, sun times), `MMM-Studio.js` (fullscreen slot renderer, scaling, theme application), `node_helper.js` (settings in `config/studio-settings.json`, broadcast, `GET`/`POST /MMM-Studio/api/settings` with optional PIN), local fonts (`scripts/build-fonts.js` → `css/fonts.css`, 17 families). Widgets: header, clock, greeting, sun, footer. Checked in Couture, Acid, Signal and Electric.
+- **Responsive:** `layout: "auto"` (default) picks portrait or landscape by screen shape. The layout is scaled to the screen width and its height follows the screen; the reflection zone absorbs the difference, so there are no bars. Only a layout forced against the screen's orientation is letterboxed. Landscape (from `PosterLandscape.dc.html`) uses the same slot ids as portrait, so slot choices carry over. Checked at 1910×913, 1280×800, 1080×1920 and 820×1180.
+- Known: very wide screens (21:9) leave less height in landscape. Check the left column for overflow once weather is in.
 - Known: `-webkit-text-stroke` shows overlapping contours of variable fonts (outlined minutes in Acid, the greeting in Electric). Same in the design; fix later (for example a static instance of the font for outlined text).
 
 ## Settled
 
-- **Orientation: portrait** (1080 × 1920) is the default layout. Landscape follows later.
+- **Orientation:** the mirror is portrait; `auto` follows the screen, so landscape screens (desktop browsers) get the landscape layout.
 - **No touchscreen yet.** Still build the touch panel, but the `touch` option defaults to `false`. The phone page is the main way to change settings.
 - **Weather: Amsterdam** (52.3676, 4.9041), from Open-Meteo (no API key).
 

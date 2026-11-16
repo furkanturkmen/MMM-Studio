@@ -5,6 +5,8 @@
 
 /* ---------- header (line) ---------- */
 .mmw-header { display: flex; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--mm-line); font-size: 16px; }
+.mmw-header [data-day] { display: none; }
+.mms-landscape .mmw-header [data-day] { display: inline; }
 
 /* ---------- footer (line) ---------- */
 .mmw-footer { display: flex; justify-content: space-between; font-size: 13px; }
@@ -43,4 +45,25 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.mmp-colon i { animation: none; }
+}
+
+/* ---------- header and footer in landscape ---------- */
+.mms-landscape .mmw-header { padding-bottom: 14px; font-size: 15px; }
+
+/* ---------- clock, stacked (landscape hero) ---------- */
+.mmp-clock-stack { display: flex; align-items: flex-start; gap: 22px; }
+.mmp-clock-stack .digits {
+	display: flex; flex-direction: column;
+	font-size: var(--mm-clock-size); font-weight: var(--mm-clock-weight); line-height: .78; letter-spacing: var(--mm-clock-track);
+	font-variation-settings: 'opsz' 96, 'wdth' var(--mm-wdth); white-space: nowrap;
+}
+.mmp-clock-stack .side { display: flex; flex-direction: column; gap: 16px; padding-top: 10px; }
+.mmp-clock-stack .dot { display: block; width: 26px; height: 26px; border-radius: var(--mm-dot-radius); background: var(--mm-accent); animation: mmp-blink 2s steps(2, jump-none) infinite; }
+.mmp-clock-stack .ampm { font-size: 20px; font-weight: var(--mm-head-weight); }
+.mmp-clock-stack .ampm:empty { display: none; }
+.mmp-clock-stack .sec { font-size: 15px; padding-top: 8px; }
+.mmp-clock-stack .ss { font-family: var(--mm-font-label); font-size: 22px; color: var(--mm-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+	.mmp-clock-stack .dot { animation: none; }
 }
