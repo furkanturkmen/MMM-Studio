@@ -1,0 +1,46 @@
+/*
+ * widgets.css — how each built-in widget looks, from the handoff's poster.css.
+ * Widgets draw only their content; the slot they sit in owns paddings and rules.
+ */
+
+/* ---------- header (line) ---------- */
+.mmw-header { display: flex; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--mm-line); font-size: 16px; }
+
+/* ---------- footer (line) ---------- */
+.mmw-footer { display: flex; justify-content: space-between; font-size: 13px; }
+
+/* ---------- clock (hero) ---------- */
+.mmp-clock {
+	position: relative; display: flex; align-items: flex-start;
+	font-size: var(--mm-clock-size); font-weight: var(--mm-clock-weight); line-height: .78; letter-spacing: var(--mm-clock-track);
+	font-variation-settings: 'opsz' 96, 'wdth' var(--mm-wdth);
+	white-space: nowrap;
+}
+.mmp-colon { display: flex; flex-direction: column; gap: .17em; padding: .22em .06em 0 .05em; }
+.mmp-colon i { display: block; width: .07em; height: .07em; border-radius: var(--mm-dot-radius); background: var(--mm-accent); animation: mmp-blink 2s steps(2, jump-none) infinite; }
+.mmp-min { color: var(--mm-min-color); -webkit-text-stroke: var(--mm-min-stroke); font-style: var(--mm-min-style); }
+.mmp-ampm { margin-left: 16px; font-size: 24px; line-height: 1; font-weight: var(--mm-head-weight); }
+.mmp-ampm:empty { display: none; }
+
+.mmp-dateline { position: relative; display: flex; justify-content: space-between; align-items: center; margin-top: 30px; }
+.mmp-date { font-size: 46px; font-weight: 500; letter-spacing: -.02em; font-variation-settings: 'opsz' 48; white-space: nowrap; }
+.mmp-sec { display: flex; align-items: center; gap: 14px; font-size: 16px; }
+.mmp-sec .track { width: 120px; height: 6px; background: var(--mm-track); }
+.mmp-sec .fill { height: 6px; background: var(--mm-accent); }
+.mmp-sec .num { width: 24px; color: var(--mm-ink); }
+
+/* ---------- greeting (edge) ---------- */
+.mmp-greeting {
+	writing-mode: vertical-rl; transform: rotate(180deg); font-size: 66px; font-weight: var(--mm-clock-weight); line-height: 1;
+	letter-spacing: .01em; text-transform: uppercase; color: transparent; -webkit-text-stroke: 1.5px var(--mm-ink);
+	font-variation-settings: 'opsz' 96, 'wdth' var(--mm-wdth); white-space: nowrap;
+}
+
+/* ---------- sun (edge) ---------- */
+.mmp-sun { writing-mode: vertical-rl; display: flex; justify-content: space-between; font-size: 15px; letter-spacing: .1em; white-space: nowrap; }
+
+@keyframes mmp-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+@media (prefers-reduced-motion: reduce) {
+	.mmp-colon i { animation: none; }
+}

@@ -39,6 +39,11 @@ The handoff's five presets (Acid, Signal, Editorial, Electric, Couture) are the 
 6. **Landscape layout.**
 7. Check every preset in every layout for text overflowing; check `prefers-reduced-motion`.
 
+## Progress
+
+- **Phase 1 (engine core): done.** `lib/studio-core.js` (layouts, slots, widget catalog, sanitize, sun times), `MMM-Studio.js` (fullscreen slot renderer, scaling, theme application), `node_helper.js` (settings in `config/studio-settings.json`, broadcast, `GET`/`POST /MMM-Studio/api/settings` with optional PIN), local fonts (`scripts/build-fonts.js` → `css/fonts.css`, 17 families). Widgets: header, clock, greeting, sun, footer. Checked in Couture, Acid, Signal and Electric.
+- Known: `-webkit-text-stroke` shows overlapping contours of variable fonts (outlined minutes in Acid, the greeting in Electric). Same in the design; fix later (for example a static instance of the font for outlined text).
+
 ## Settled
 
 - **Orientation: portrait** (1080 × 1920) is the default layout. Landscape follows later.

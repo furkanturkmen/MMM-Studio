@@ -1,0 +1,101 @@
+/*
+ * studio.css — the stage and the slot layouts.
+ * Taken from the handoff's poster.css: the root and the structural parts
+ * (paddings, rules, columns) now belong to slots, so any widget can fill them.
+ * Only --mm-* variables; fallbacks = the Couture preset, as in poster.css.
+ */
+
+/* fills the screen above everything; the layout is drawn at its design size and scaled */
+.mms-stage {
+	position: fixed;
+	inset: 0;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	background: var(--mm-bg);
+	transition: background-color .4s ease;
+
+	/* theme tokens are set on this element by mirror-theme.js; fallbacks = Couture */
+	--mm-bg: #000000; --mm-ink: #f0eee9; --mm-muted: #8f8b84; --mm-line: #2a2826;
+	--mm-accent: #d8c3a5; --mm-accent-ink: #000000;
+	--mm-soft: rgba(240,238,233,.72); --mm-bar: rgba(240,238,233,.85); --mm-track: rgba(240,238,233,.14);
+	--mm-grid: rgba(240,238,233,.07); --mm-zone-border: transparent; --mm-zone-label: transparent;
+	--mm-font-display: 'Instrument Serif', serif; --mm-font-label: 'Jost', sans-serif;
+	--mm-wdth: 100; --mm-clock-size: 430px; --mm-clock-weight: 400; --mm-head-weight: 400; --mm-clock-track: -0.02em;
+	--mm-min-color: #d8c3a5; --mm-min-stroke: 0px transparent; --mm-min-style: italic;
+	--mm-pill-radius: 0px; --mm-dot-radius: 0px; --mm-bar-radius: 0px; --mm-dim: 1;
+}
+
+.mms-canvas {
+	flex: none;
+	transform-origin: center center;
+}
+
+.mmp {
+	position: relative;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	background: var(--mm-bg);
+	color: var(--mm-ink);
+	font-family: var(--mm-font-display);
+	font-size: 16px;
+	line-height: normal;
+	text-align: left;
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+	transition: background-color .4s ease, color .4s ease;
+}
+
+.mmp *, .mmp *::before, .mmp *::after { box-sizing: border-box; }
+
+/* shared type helpers (from poster.css) */
+.mmp .var { font-variation-settings: 'opsz' 96, 'wdth' var(--mm-wdth); }
+.mmp .head { font-weight: var(--mm-head-weight); }
+.mmp .label { font-family: var(--mm-font-label); text-transform: uppercase; letter-spacing: .04em; color: var(--mm-muted); }
+.mmp .ink { color: var(--mm-ink); }
+.mmp .muted { color: var(--mm-muted); }
+.mmp .soft { color: var(--mm-soft); }
+
+/* grid lines */
+.mmp-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--mm-grid); pointer-events: none; }
+
+/* every slot */
+.mms-slot { position: relative; min-width: 0; }
+.mms-slot:empty { pointer-events: none; }
+
+/* ---------- portrait layout (1080 × 1920) ---------- */
+
+.mms-portrait { width: 1080px; height: 1920px; padding: 64px; }
+.mms-portrait .mmp-grid:nth-of-type(1) { left: 302px; }
+.mms-portrait .mmp-grid:nth-of-type(2) { left: 540px; }
+.mms-portrait .mmp-grid:nth-of-type(3) { left: 778px; }
+
+.mms-portrait [data-slot="hero"] { margin-top: 36px; }
+
+.mms-portrait .mmp-middle { position: relative; flex: 1; display: flex; gap: 24px; padding: 44px 0; }
+.mms-portrait [data-slot="edge-left"],
+.mms-portrait [data-slot="edge-right"] { display: flex; }
+.mms-portrait [data-slot="edge-left"] { opacity: var(--mm-dim); }
+.mmp-zone { flex: 1; border: 1.5px dashed var(--mm-zone-border); display: flex; align-items: center; justify-content: center; }
+.mmp-zone span { font-family: var(--mm-font-label); font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--mm-zone-label); }
+
+.mms-portrait .mmp-bottom { position: relative; display: flex; flex-direction: column; opacity: var(--mm-dim); transition: opacity .6s ease; }
+
+.mms-portrait .mmp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--mm-line); }
+.mms-portrait [data-slot="half-left"] { padding: 18px 32px 32px 0; }
+.mms-portrait [data-slot="half-right"] { padding: 18px 0 32px 32px; border-left: 1px solid var(--mm-line); }
+
+.mms-portrait .mmp-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--mm-line); }
+.mms-portrait .mmp-strip > .mms-slot { height: 176px; padding: 18px 24px 22px; }
+.mms-portrait .mmp-strip > .mms-slot:first-child { padding-left: 0; }
+.mms-portrait .mmp-strip > .mms-slot:last-child { padding-right: 0; }
+.mms-portrait .mmp-strip > .mms-slot + .mms-slot { border-left: 1px solid var(--mm-line); }
+
+.mms-portrait [data-slot="band"] { height: 76px; display: flex; align-items: center; overflow: hidden; border-top: 1px solid var(--mm-line); border-bottom: 1px solid var(--mm-line); }
+.mms-portrait [data-slot="footer"] { padding-top: 14px; }
+
+/* an empty column or cell keeps its rules, so the grid of the poster stays intact */
