@@ -7,7 +7,7 @@
  *   broadcast to every connected mirror over the socket.
  * - JSON API for the phone settings page on MagicMirror's own express server:
  *     GET  /MMM-Studio/api/settings
- *     POST /MMM-Studio/api/settings   { settings, pin? }
+ *     POST /MMM-Studio/api/settings   { settings, pin? }  (partial: only the keys given change)
  *   LAN only through MagicMirror's ipWhitelist; optional settingsPin.
  */
 const crypto = require("node:crypto");
@@ -131,7 +131,8 @@ module.exports = NodeHelper.create({
 			if (!req.body || typeof req.body.settings !== "object") return res.status(400).json({ error: "Expected { settings }" });
 			try {
 				this.ensureLoaded();
-				res.json({ settings: this.update(req.body.settings), savedAt: new Date().toISOString() });
+				// a partial update only changes what it names; the rest stays as it is
+				res.json({ settings: this.update({ ...this.settings, ...req.body.settings }), savedAt: new Date().toISOString() });
 			} catch (err) {
 				Log.error(`[MMM-Studio] save failed: ${err.message}`);
 				res.status(500).json({ error: "Could not save settings" });
