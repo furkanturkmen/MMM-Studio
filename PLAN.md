@@ -39,11 +39,14 @@ The handoff's five presets (Acid, Signal, Editorial, Electric, Couture) are the 
 6. **Landscape layout.**
 7. Check every preset in every layout for text overflowing; check `prefers-reduced-motion`.
 
+## Settled
+
+- **Orientation: portrait** (1080 × 1920) is the default layout. Landscape follows later.
+- **No touchscreen yet.** Still build the touch panel, but the `touch` option defaults to `false`. The phone page is the main way to change settings.
+- **Weather: Amsterdam** (52.3676, 4.9041), from Open-Meteo (no API key).
+
 ## Open questions
 
-- Default orientation, and whether the final screen is a touchscreen.
-- Data sources for the widgets:
-  - weather location;
-  - calendar ICS link;
-  - transit stop (OVapi), or something else in that slot.
+- Calendar ICS link for the agenda widget, or leave it empty for now.
+- What fills the transit slot: a stop (OVapi), or another widget.
 - Whether the engine should switch the user's `config.js` over once it works. Ask first; never edit `config.js` without asking.
