@@ -744,12 +744,30 @@
 		const rest = [...new Set([...Object.keys(defs), ...Object.keys(cfg)])].filter((k) => !specKeys.has(k)).sort();
 		const fields = [...spec.map((f) => ({ ...f, main: true })), ...rest.map((k) => ({ key: k, type: typeOf(defs[k] ?? cfg[k]) }))];
 
-		const posOpts = [["", "None: runs in the background (only fetches)"], ...modcfg.positions.map((x) => [x, x.replace(/_/g, " ")])];
+		// Under MMM-Studio only modules in a tile are visible, so "where" is a tile.
+		// The tile's id for this instance: module:<name>, module:<name>:2, ... (every enabled instance counts)
+		const at = index === null ? modcfg.entries.length : index;
+		const nth = 1 + modcfg.entries.slice(0, at).filter((e) => e.module === name && !e.disabled).length;
+		const tileId = nth === 1 ? `module:${name}` : `module:${name}:${nth}`;
+		const slotsNow = C.resolveSlots(state);
+		const currentTile = Object.keys(slotsNow).find((k) => slotsNow[k] === tileId) || "";
+		const moduleSlots = catalog.layouts.portrait.slots.filter((x) => C.MODULE_KINDS.includes(x.kind));
+		const whereOpts = [
+			...moduleSlots.map((x) => {
+				const other = slotsNow[x.id] && slotsNow[x.id] !== tileId ? catalog.widgets[slotsNow[x.id]]?.label || slotsNow[x.id] : "";
+				return [x.id, `${(SLOT_NAMES[x.id] || [x.id])[0]}${other ? ` (replaces ${other})` : ""}`];
+			}),
+			["", "Not on the mirror: runs in the background"]
+		];
+		const posOpts = [["", "None"], ...modcfg.positions.map((x) => [x, x.replace(/_/g, " ")])];
 		const body = `
 			<div class="form">
-				${fieldHtml({ key: "__position", label: "Position", type: "select", options: posOpts, hint: "Where MagicMirror puts it. In MMM-Studio's tiles you place it on the layout map." }, entry.position ?? "")}
+				${name === modcfg.self ? "" : fieldHtml({ key: "__tile", label: "Where on the mirror", type: "select", options: whereOpts, hint: "Only modules in a tile are visible. In the background a module still fetches data for MMM-Studio's own widgets." }, currentTile)}
 				${fieldHtml({ key: "__header", label: "Title above it", type: "text" }, entry.header)}
 				${spec.length ? spec.map((f) => fieldHtml(f, cfg[f.key], defs[f.key])).join("") : ""}
+				<details class="mf-more"><summary>MagicMirror position</summary>
+					${fieldHtml({ key: "__position", label: "Position without MMM-Studio", type: "select", options: posOpts, hint: "Only matters if MMM-Studio is switched off. A module in a tile gets one automatically." }, entry.position ?? "")}
+				</details>
 				${rest.length ? `<details class="mf-more"${spec.length ? "" : " open"}><summary>All settings (${rest.length})</summary>
 					${rest.map((k) => fieldHtml({ key: k, type: typeOf(defs[k] ?? cfg[k]) }, cfg[k], defs[k])).join("")}</details>` : ""}
 				<p class="hint">Saving rewrites config.js (a backup is kept) and restarts MagicMirror: the mirror is black for a few seconds.</p>
@@ -771,7 +789,10 @@
 			const out = { ...entry };
 			delete out.position;
 			delete out.header;
-			const pos = sheet.querySelector('[data-mf="__position"]').value;
+			let pos = sheet.querySelector('[data-mf="__position"]').value;
+			// a module needs a position to have an element MMM-Studio can move into the tile
+			const tile = sheet.querySelector('[data-mf="__tile"]')?.value;
+			if (tile && !pos) pos = "middle_center";
 			if (pos) out.position = pos;
 			const head = sheet.querySelector('[data-mf="__header"]').value.trim();
 			if (head) out.header = head;
@@ -803,6 +824,14 @@
 			if (Object.keys(next).length) out.config = next;
 			else delete out.config;
 			return out;
+		};
+
+		const saveSlots = async (slots) => {
+			const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings: { slots }, pin: pinValue() }) });
+			const out = await res.json().catch(() => ({}));
+			if (!res.ok) throw new Error(out.error || `Error ${res.status}`);
+			server = C.sanitize(out.settings);
+			if (!dirty) state = clone(server);
 		};
 
 		const send = async (entries) => {
@@ -839,6 +868,15 @@
 				if (index === null) entries.push(next);
 				else entries[index] = next;
 				say("Saving…");
+				const tileEl = sheet.querySelector('[data-mf="__tile"]');
+				const tile = tileEl ? tileEl.value : currentTile;
+				if (tileEl && tile !== currentTile) {
+					// out of its old tile, into the new one
+					const slots = {};
+					if (currentTile) slots[currentTile] = "";
+					if (tile) slots[tile] = tileId;
+					return saveSlots(slots).then(() => send(entries), (err) => say(err.message, true));
+				}
 				return send(entries);
 			}
 			const rm = e.target.closest("[data-remove]");
@@ -849,7 +887,8 @@
 					return;
 				}
 				say("Removing…");
-				return send(modcfg.entries.filter((_, i) => i !== index));
+				const rest = modcfg.entries.filter((_, i) => i !== index);
+				return (currentTile ? saveSlots({ [currentTile]: "" }) : Promise.resolve()).then(() => send(rest), (err) => say(err.message, true));
 			}
 		});
 	}
