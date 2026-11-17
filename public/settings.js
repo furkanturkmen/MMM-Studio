@@ -295,7 +295,7 @@
 			const name = (SLOT_NAMES[id] || [id])[0];
 			return `<button type="button" class="slot${w ? " filled" : ""}" data-slot="${id}" style="grid-area:${AREA[id]}"
 				aria-label="${esc(name)}: ${w ? esc(w.label) : "empty"}. Tap to change, hold and drag to swap.">
-				<span class="slot-w">${w ? esc(w.label) : "+"}</span>
+				<span class="slot-w">${w ? esc(w.label.replace(/ \(MagicMirror\)$/, "")) : "+"}</span>
 			</button>`;
 		}).join("");
 		const areas = m.areas.map((a) => `'${a}'`).join(" ");
