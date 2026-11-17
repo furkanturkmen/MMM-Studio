@@ -1,17 +1,23 @@
 /*
- * What Jellyfin is playing. Env: JELLYFIN_URL, JELLYFIN_API_KEY.
- * Returns the first active session (or null) with title, position and length.
+ * Jellyfin → media: what is playing (the first active session, preferring
+ * one that isn't paused) with position and length.
  */
 const { get } = require("./http");
 
 module.exports = {
-	interval: 10 * 1000,
+	label: "Jellyfin",
+	desc: "What is playing on your Jellyfin server",
+	shape: "media",
+	interval: 10,
+	fields: {
+		url: { label: "Server address", type: "url", default: "env:JELLYFIN_URL", required: true },
+		apiKey: { label: "API key", type: "secret", default: "env:JELLYFIN_API_KEY", required: true }
+	},
 
-	async fetch () {
-		const base = (process.env.JELLYFIN_URL || "").replace(/\/$/, "");
-		if (!base || !process.env.JELLYFIN_API_KEY) throw new Error("set JELLYFIN_URL and JELLYFIN_API_KEY");
+	async fetch ({ url, apiKey }) {
+		const base = url.replace(/\/$/, "");
 		const sessions = await get(`${base}/Sessions?activeWithinSeconds=960`, {
-			headers: { Authorization: `MediaBrowser Token="${process.env.JELLYFIN_API_KEY}"` }
+			headers: { Authorization: `MediaBrowser Token="${apiKey}"` }
 		});
 		const playing = sessions.filter((s) => s.NowPlayingItem);
 		const s = playing.find((x) => !x.PlayState?.IsPaused) || playing[0];
@@ -23,6 +29,7 @@ module.exports = {
 			playing: {
 				title: episode ? it.SeriesName || it.Name : it.Name,
 				subtitle: episode ? `S${it.ParentIndexNumber}·E${it.IndexNumber} ${it.Name}` : it.Type === "Audio" ? (it.Artists || []).join(", ") : String(it.ProductionYear || ""),
+				kind: episode ? "episode" : it.Type === "Audio" ? "music" : "movie",
 				user: s.UserName || "",
 				position: (s.PlayState?.PositionTicks || 0) / 1e7,
 				runtime: (it.RunTimeTicks || 0) / 1e7,

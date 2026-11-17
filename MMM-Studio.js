@@ -1,4 +1,4 @@
-/* global Module, MirrorTheme, StudioCore, StudioWidgets */
+/* global Module, MM, MirrorTheme, StudioCore, StudioShapes, StudioWidgets */
 /*
  * MMM-Studio — theming and layout engine.
  *
@@ -6,6 +6,11 @@
  * and applies the theme tokens from mirror-theme.js. Settings live in
  * node_helper (saved to config/studio-settings.json) and arrive here over the
  * socket, so the mirror, the phone page and the touch panel stay in sync.
+ *
+ * Data: widgets draw shapes of data (lib/shapes.js). The server polls the
+ * configured sources and sends STUDIO_DATA per source; MagicMirror's own
+ * calendar, newsfeed and weather are read from their broadcasts here
+ * ("mm:<module>" sources). Each slot is bound to one source per shape.
  */
 (function () {
 	Module.register("MMM-Studio", {
@@ -23,6 +28,7 @@
 			return [
 				this.file("theme/mirror-theme.js"),
 				this.file("lib/studio-core.js"),
+				this.file("lib/shapes.js"),
 				this.file("lib/widgets.js"),
 				this.file("widgets/header.js"),
 				this.file("widgets/clock.js"),
@@ -30,6 +36,7 @@
 				this.file("widgets/sun.js"),
 				this.file("widgets/footer.js"),
 				this.file("widgets/weather.js"),
+				this.file("widgets/agenda.js"),
 				this.file("widgets/nowplaying.js"),
 				this.file("widgets/uptime.js"),
 				this.file("widgets/ticker.js")
@@ -44,7 +51,8 @@
 			this.settings = StudioCore.sanitize(this.initialSettings());
 			this.instances = {};
 			this.layoutKey = "";
-			this.feeds = {}; // provider -> latest { data, error, at } (not this.data: MagicMirror uses that)
+			this.feeds = {}; // source id -> latest { shape, data, error, at } (not this.data: MagicMirror uses that)
+			this.sources = []; // [{ id, shape, label, ... }] from the server, mm: ones included
 			this.sendSocketNotification("STUDIO_HELLO", { initial: this.initialSettings() });
 			setInterval(() => this.tick(), 1000);
 			// an orientation flip can change the layout ("auto"); otherwise just refit
@@ -67,11 +75,40 @@
 			return this.stage;
 		},
 
-		notificationReceived (notification) {
+		notificationReceived (notification, payload, sender) {
 			if (notification === "DOM_OBJECTS_CREATED") {
 				// other modules' elements exist now: move any placed ones into their slots
 				for (const inst of Object.values(this.instances)) inst.attach?.();
 				this.fit();
+				return;
+			}
+			// MagicMirror's own modules sharing their data: keep it as an "mm:<module>" source
+			const name = sender?.name;
+			const src = name && StudioShapes.MODULE_SOURCES[name];
+			if (!src || src.notification !== notification) return;
+			const id = `mm:${name}`;
+			let data;
+			try {
+				data = src.read(payload, this.feeds[id]?.data); // weather instances (current, forecast) merge
+			} catch (err) {
+				console.error(`[MMM-Studio] reading ${name}:`, err);
+				return;
+			}
+			this.receive({ source: id, shape: src.shape, data, at: Date.now() });
+		},
+
+		/* New data for a source: keep it and hand it to every widget bound to it. */
+		receive (payload) {
+			this.feeds[payload.source] = payload;
+			for (const [id, inst] of Object.entries(this.instances)) {
+				for (const [shape, sourceId] of Object.entries(inst.bound || {})) {
+					if (sourceId !== payload.source) continue;
+					try {
+						inst.onData?.(shape, payload);
+					} catch (err) {
+						console.error(`[MMM-Studio] data for ${id}:`, err);
+					}
+				}
 			}
 		},
 
@@ -79,16 +116,11 @@
 			if (notification === "STUDIO_SETTINGS") {
 				this.settings = StudioCore.sanitize(payload);
 				this.render();
+			} else if (notification === "STUDIO_SOURCES") {
+				this.sources = Array.isArray(payload) ? payload : [];
+				this.render(); // bindings may point elsewhere now
 			} else if (notification === "STUDIO_DATA") {
-				this.feeds[payload.provider] = payload;
-				for (const [id, inst] of Object.entries(this.instances)) {
-					if (!inst.needs?.includes(payload.provider)) continue;
-					try {
-						inst.onData?.(payload.provider, payload);
-					} catch (err) {
-						console.error(`[MMM-Studio] data for ${id}:`, err);
-					}
-				}
+				this.receive(payload);
 			}
 		},
 
@@ -114,7 +146,7 @@
 			MirrorTheme.applyTheme(this.stage, theme);
 
 			const slots = StudioCore.resolveSlots(this.settings);
-			const key = JSON.stringify([this.currentLayout(), slots, this.settings.restyle]);
+			const key = JSON.stringify([this.currentLayout(), slots, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
 			if (key !== this.layoutKey) {
 				this.layoutKey = key;
 				this.buildLayout(slots);
@@ -140,7 +172,7 @@
 			this.size = layout.size;
 
 			const numbers = StudioCore.sectionNumbers(this.settings);
-			const needed = new Set();
+			const needed = new Set(); // server sources to poll
 			for (const slot of layout.slots) {
 				const el = canvas.querySelector(`[data-slot="${slot.id}"]`);
 				const widget = slots[slot.id];
@@ -151,6 +183,11 @@
 				}
 				const def = widget && StudioWidgets.get(widget);
 				if (!el || !def) continue; // empty slot, or a widget that isn't built yet
+				const bound = {};
+				for (const shape of StudioCore.WIDGETS[widget]?.needs || []) {
+					const id = StudioCore.boundSource(this.settings, slot.id, shape, this.sources);
+					if (id) bound[shape] = id;
+				}
 				try {
 					this.instances[slot.id] = def.create({
 						el,
@@ -162,20 +199,21 @@
 						locale: this.config.locale,
 						settings: () => this.settings,
 						theme: () => this.theme(),
-						data: (provider) => this.feeds[provider]
+						// the latest data of the source bound to this slot for a shape
+						data: (shape) => this.feeds[bound[shape]]
 					}) || {};
 					const inst = this.instances[slot.id];
-					inst.needs = StudioCore.WIDGETS[widget]?.needs || [];
-					for (const p of inst.needs) {
-						needed.add(p);
-						if (this.feeds[p]) inst.onData?.(p, this.feeds[p]); // data already here
+					inst.bound = bound;
+					for (const [shape, id] of Object.entries(bound)) {
+						if (!id.startsWith("mm:")) needed.add(id);
+						if (this.feeds[id]) inst.onData?.(shape, this.feeds[id]); // data already here
 					}
 				} catch (err) {
 					console.error(`[MMM-Studio] widget ${widget} in ${slot.id}:`, err);
 					el.replaceChildren();
 				}
 			}
-			if (needed.size) this.sendSocketNotification("STUDIO_NEED", { providers: [...needed] });
+			if (needed.size) this.sendSocketNotification("STUDIO_NEED", { sources: [...needed] });
 		},
 
 		/*
@@ -254,7 +292,8 @@
 			attach();
 			return {
 				attach,
-				destroy () {
+				// an arrow function: `this` must stay the module, not this returned object
+				destroy: () => {
 					observer?.disconnect();
 					el.classList.remove("is-hosting");
 					if (!wrapper) return;
@@ -350,6 +389,14 @@
 			this.canvas.style.width = `${matches ? vw / k : w}px`;
 			this.canvas.style.height = `${matches ? vh / k : h}px`;
 			this.canvas.style.transform = `scale(${k})`;
+			// widgets that drop what doesn't fit measure again at the new size
+			for (const inst of Object.values(this.instances)) {
+				try {
+					inst.fit?.();
+				} catch (err) {
+					console.error("[MMM-Studio] fit:", err);
+				}
+			}
 		}
 	});
 }());

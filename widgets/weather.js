@@ -14,12 +14,13 @@ StudioWidgets.register("weather", {
 				ctx.el.innerHTML = `<div class="mmw-weather"><div class="mmp-section label">${title}</div><div class="mmw-empty label">${error ? "Weather unavailable" : "Loading…"}</div></div>`;
 				return;
 			}
-			const temps = data.bars.map((b) => b.temp);
-			const min = Math.min(...temps);
-			const span = Math.max(1, Math.max(...temps) - min);
+			// MagicMirror's own weather may have no hourly data: no bars then
+			const temps = (data.bars || []).map((b) => b.temp);
+			const min = temps.length ? Math.min(...temps) : 0;
+			const span = temps.length ? Math.max(1, Math.max(...temps) - min) : 1;
 			// bar heights in the design's range: 46–111 px portrait, 32–82 px landscape
 			const [lo, hi] = land ? [32, 82] : [46, 111];
-			const bars = data.bars.map((b, i) => `
+			const bars = (data.bars || []).map((b, i) => `
 				<div class="${i === 0 ? "now" : ""}${b.rain ? " rain" : ""}">
 					${land ? "" : `<span class="t">${b.temp}°</span>`}
 					<div class="bar" style="height:${Math.round(lo + ((b.temp - min) / span) * (hi - lo))}px"></div>
@@ -27,11 +28,12 @@ StudioWidgets.register("weather", {
 				</div>`).join("");
 			const rain = data.rain
 				? (data.rain.now ? `Rain now${data.rain.chance != null ? ` — ${data.rain.chance}%` : ""}` : `Rain from ${data.rain.at}${data.rain.chance != null ? ` — ${data.rain.chance}%` : ""}`)
-				: "No rain in the next 12 h";
+				: data.hours && data.hours.length ? "No rain in the next 12 h" : "";
 			const words = esc(data.text).split(" ");
 			const cond = words.length > 1 ? `${words[0]}<br>${words.slice(1).join(" ")}` : words[0];
 			const stale = error ? " <span class=\"mmw-stale\">· stale</span>" : "";
-			const label = `H ${String(data.high).padStart(2, "0")}° / L ${String(data.low).padStart(2, "0")}°`;
+			const deg = (v) => (v == null ? "—" : `${String(v).padStart(2, "0")}°`);
+			const label = `H ${deg(data.high)} / L ${deg(data.low)}`;
 
 			ctx.el.innerHTML = land
 				? `
@@ -55,7 +57,7 @@ StudioWidgets.register("weather", {
 						<div class="mmp-temp head var">${data.temp}°</div>
 						<div class="mmw-weather-text">
 							<div class="mmp-cond">${cond}</div>
-							<div class="mmp-small label">${label}<br>Feels ${String(data.feels).padStart(2, "0")}°</div>
+							<div class="mmp-small label">${label}<br>Feels ${deg(data.feels)}</div>
 						</div>
 					</div>
 					<div class="mmp-bars" role="img" aria-label="Next 12 hours">${bars}</div>

@@ -184,3 +184,15 @@
 .mms-hosted.mms-fluid > .module-content { height: 100%; }
 /* in portrait a column grows with its content, so give such a module a set height */
 .mms-portrait .mmp-two > .mms-slot.is-hosting .mms-host-body:has(> .mms-fluid) { flex: none; height: 400px; }
+
+/* ---------- agenda ---------- */
+.mmw-agenda { display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0; }
+.mmw-agenda-list { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
+/* in portrait the column grows with its content: the agenda gets the weather's height, not more */
+.mms-portrait .mmw-agenda-list { flex: none; max-height: 392px; }
+.mmw-agenda-date { font-size: 14px; color: var(--mm-muted); }
+.mmw-agenda-row { display: grid; grid-template-columns: 86px minmax(0, 1fr); align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px solid var(--mm-line); }
+.mmw-agenda-time { font-size: 14px; color: var(--mm-muted); white-space: nowrap; }
+.mmw-agenda-title { font-family: var(--mm-font-display); font-size: 24px; font-weight: 500; letter-spacing: -.015em; line-height: 1.1; color: var(--mm-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mmw-agenda-row.is-now .mmw-agenda-time { color: var(--mm-accent); }
+.mms-landscape .mmw-agenda-title { font-size: 20px; }

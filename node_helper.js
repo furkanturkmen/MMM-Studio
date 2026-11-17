@@ -8,7 +8,12 @@
  * - JSON API for the phone settings page on MagicMirror's own express server:
  *     GET  /MMM-Studio/api/settings
  *     POST /MMM-Studio/api/settings   { settings, pin? }  (partial: only the keys given change)
+ *     GET  /MMM-Studio/api/sources          source types, shapes, configured sources (secrets masked)
+ *     POST /MMM-Studio/api/sources          { sources, pin? }  (the whole list)
+ *     POST /MMM-Studio/api/sources/test     { source, pin? }   fetch once, for trying a source before saving
  *   LAN only through MagicMirror's ipWhitelist; optional settingsPin.
+ * - Data: the sources in config/studio-sources.json (lib/source-store.js), each
+ *   polled while some screen draws it.
  * - The phone settings page at /MMM-Studio/settings (public/settings.*).
  */
 const crypto = require("node:crypto");
@@ -18,15 +23,20 @@ const express = require("express");
 const NodeHelper = require("node_helper");
 const Log = require("logger");
 const StudioCore = require("./lib/studio-core.js");
-const PROVIDERS = require("./providers");
+const Shapes = require("./lib/shapes.js");
+const { SourceStore, publicTypes } = require("./lib/source-store.js");
 
 module.exports = NodeHelper.create({
 	start () {
 		const root = global.root_path || path.resolve(__dirname, "..", "..");
 		this.file = path.join(root, "config", "studio-settings.json");
 		this.settings = null;
-		this.providerData = {}; // provider -> { data, at } and/or { error }
-		this.pollers = {}; // provider -> interval timer
+		this.store = new SourceStore(
+			path.join(root, "config", "studio-sources.json"),
+			() => this.moduleConfig(),
+			(msg) => this.sendSocketNotification("STUDIO_DATA", msg),
+			Log
+		);
 		this.registerApi();
 	},
 
@@ -71,39 +81,23 @@ module.exports = NodeHelper.create({
 		if (notification === "STUDIO_HELLO") {
 			this.ensureLoaded(payload?.initial);
 			this.sendSocketNotification("STUDIO_SETTINGS", this.settings);
+			this.sendSocketNotification("STUDIO_SOURCES", this.sourceList());
 		} else if (notification === "STUDIO_NEED") {
-			for (const name of payload?.providers || []) this.startProvider(name);
+			for (const id of payload?.sources || []) this.store.start(id);
 		} else if (notification === "STUDIO_SAVE") {
 			// from the touch panel on the mirror itself
 			this.update(payload);
 		}
 	},
 
-	/*
-	 * Providers run while any screen needs them, shared between screens. A screen
-	 * that asks for one that already runs gets the latest data straight away.
-	 */
-	startProvider (name) {
-		const provider = PROVIDERS[name];
-		if (!provider) return;
-		if (this.pollers[name]) {
-			if (this.providerData[name]) this.sendSocketNotification("STUDIO_DATA", { provider: name, ...this.providerData[name] });
-			return;
-		}
-		const run = async () => {
-			try {
-				this.providerData[name] = { data: await provider.fetch(StudioCore.dataOptions(this.moduleConfig())), at: Date.now() };
-			} catch (err) {
-				Log.warn(`${name}: ${err.message}`);
-				// keep showing the last good data, flagged as stale, and try again soon
-				// instead of waiting a whole interval (a 503 is often gone in a minute)
-				this.providerData[name] = { ...this.providerData[name], error: err.message };
-				if (provider.interval > 60000) setTimeout(run, 60000);
-			}
-			this.sendSocketNotification("STUDIO_DATA", { provider: name, ...this.providerData[name] });
+	/* Every source a widget can draw: the configured ones plus MagicMirror's own modules ("mm:calendar"). */
+	sourceList () {
+		// status: whether the last fetch failed (only for sources some screen uses)
+		const status = (id) => {
+			const l = this.store.latest[id];
+			return l ? { ok: !l.error, error: l.error || "" } : null;
 		};
-		this.pollers[name] = setInterval(run, provider.interval);
-		run();
+		return [...this.store.publicList().map((x) => ({ ...x, status: status(x.id) })), ...Shapes.moduleSources(global.config?.modules)];
 	},
 
 	/*
@@ -165,6 +159,31 @@ module.exports = NodeHelper.create({
 				Log.error(`save failed: ${err.message}`);
 				res.status(500).json({ error: "Could not save settings" });
 			}
+		});
+
+		api.get("/sources", (req, res) => {
+			res.set("Cache-Control", "no-store");
+			res.json({ types: publicTypes(), shapes: Shapes.SHAPES, sources: this.sourceList() });
+		});
+
+		api.post("/sources", (req, res) => {
+			if (!this.pinOk(req.body?.pin)) return res.status(403).json({ error: "Wrong PIN" });
+			if (!Array.isArray(req.body?.sources)) return res.status(400).json({ error: "Expected { sources: [...] }" });
+			try {
+				this.store.save(req.body.sources);
+				const list = this.sourceList();
+				this.sendSocketNotification("STUDIO_SOURCES", list);
+				res.json({ sources: list });
+			} catch (err) {
+				Log.error(`saving sources failed: ${err.message}`);
+				res.status(500).json({ error: "Could not save sources" });
+			}
+		});
+
+		api.post("/sources/test", async (req, res) => {
+			if (!this.pinOk(req.body?.pin)) return res.status(403).json({ error: "Wrong PIN" });
+			const result = await this.store.test(req.body?.source);
+			res.json(result);
 		});
 
 		this.expressApp.use(`/${this.name}/api`, api);

@@ -14,7 +14,7 @@ The handoff's five presets (Acid, Signal, Editorial, Electric, Couture) are the 
 ## Decisions (agreed)
 
 - **Scope comes from the handoff only.** Poster is the one visual style. No Glass or other styles.
-- **Layout model: slot layouts.** Each layout defines named slots (for example `clock`, `bottom-left`, `strip-1`). The user chooses which widget fills each slot. Free drag-and-resize is out of scope.
+- **Layout model: slot layouts (phases 1–4), moving to a snap grid (v2).** Each layout defines named slots; the user chooses which widget fills each. v2 replaces the fixed slots with tiles on a snap grid that can be moved and resized on the mirror itself (see "v2" below).
 - **The engine places its own widgets and any MagicMirror module.** An existing or third-party module goes into a slot when its `.module` wrapper is moved into the engine's grid. It is restyled through MagicMirror's own CSS variables (`--color-text`, `--font-primary`, …) mapped onto the `--mm-*` tokens.
 - **Settings UIs: both,** as in the handoff: the phone page (`Settings.dc.html`) and the touch panel (`TouchSettings.dc.html`), plus a **Layout** tab (slot → widget). They stay in sync through node_helper.
 - **This repo holds only the engine and its built-in widgets.** Modules tied to one person's services stay separate repos. The engine places them like any other module.
@@ -49,8 +49,39 @@ The handoff's five presets (Acid, Signal, Editorial, Electric, Couture) are the 
 - **Studio-aware modules:** a module that sets `studioAware: true` is not scaled. It gets `STUDIO_HOSTED { identifier, name, kind, layout }` (and `STUDIO_RELEASED`), fills the slot, and draws itself in the theme. MMM-Homelab and MMM-ProClubs do this ("Poster mode", three densities by slot height: s < 190 px ≤ m < 340 px ≤ l). A module can only fill one slot; a second assignment stays empty. A layout forced against the screen's orientation is letterboxed again instead of stretched.
 - **Restyle layer + skins: done.** `css/restyle.css` redraws any placed module in the theme (fonts, three text tones, hairlines, flat; icon fonts and media untouched); `css/skins.css` tunes MagicMirror's clock, calendar, weather (current + forecast; three days in a cell), newsfeed and compliments, sized per slot kind. Per-slot `restyle` setting (default on), switch at the top of the slot sheet (hidden for studioAware modules, detected server-side). Restyled modules take the slot's width; when too tall they are scaled and widened by the same factor. Every instance of a module is placeable (`module:<name>:2`). The sheet shows where a module is now; picking it moves it (the old slot is emptied). Tested on a separate instance (:8092) with all five default modules, Couture portrait and Acid landscape, restyle on and off.
 - Providers retry a failed fetch after a minute instead of waiting a full interval.
-- Still open in phase 2: agenda (no calendar yet) and transit (no stop chosen). Their slots stay empty.
+- Still open in phase 2: transit (no stop chosen); its slot stays empty. The agenda exists since v2 step 1.
 - Known: `-webkit-text-stroke` shows overlapping contours of variable fonts (outlined minutes in Acid, the greeting in Electric). Same in the design; fix later (for example a static instance of the font for outlined text).
+
+## v2: data first, then tiles and editing on the mirror (agreed 2026-11-18)
+
+The user wants to edit on the mirror itself, not only on the phone: resize tiles (a tile shows more when bigger), place any module anywhere, plus per-tile style, an on-screen theme panel, add/remove tiles, and pages. Decisions:
+
+- **Input:** mouse now (any browser showing the mirror), the same code works by touch later. The phone page stays.
+- **Layout:** a snap grid (like phone home-screen widgets): tiles snap to cells and resize by whole cells.
+- **Sizes:** size classes (small / medium / large / wide), like iOS widgets: a smaller tile shows less, not smaller text.
+- **Data first.** Size classes only work for tiles we draw, so the mirror fetches the data itself and draws it. Every source delivers one **shape** (`lib/shapes.js`); a widget draws a shape, so it works with any source of it.
+- **Third-party modules: "Show as" per tile.** *Original* (as the module draws it, scaled), *In theme* (restyle layer), or *Native* (drawn by the mirror from the module's data: read from its broadcasts, or fetched by our own source). Native is offered only where possible. `studioAware` stays as an option for other module authors; MMM-Homelab and MMM-ProClubs move to sources + native widgets over time.
+
+Build order:
+
+1. **Data layer** (sources, shapes, reading MagicMirror modules' data). **Done**, see below.
+2. Snap grid and tile model; existing settings migrated.
+3. Size classes for every widget.
+4. Edit mode on the mirror: move, resize, add, remove.
+5. Per-tile style and the theme panel on screen.
+6. Pages.
+7. Extras the user picks from: stacks, conditional tiles, alerts, schedules, edit lock, undo, export/import.
+
+### Step 1 — data layer: done
+
+- `sources/`: one file per source type: `open-meteo` (weather, now + 12 h + 7 days), `ics` (calendar link, repeats expanded with node-ical), `rss`, `uptime-kuma`, `host` (this server), `jellyfin`, `qbittorrent`, `arr` (Sonarr + Radarr), `json` (one number from any JSON address, with history). Each declares its shape, interval and fields.
+- `lib/source-store.js`: the configured sources in `config/studio-sources.json` (mode 600). Until that file exists, a starting set comes from `config.js` and the environment. Secret fields leave the server only as `__saved__`; sending that back keeps the stored value. A field may be `env:NAME`; defaults for keys are env references, so `.env` keeps working. Sources poll only while a screen uses them, keep the last good data on errors and retry after a minute.
+- MagicMirror's own **calendar, newsfeed and weather** are read from their broadcasts (`CALENDAR_EVENTS`, `NEWS_FEED`, `WEATHER_UPDATED`) as `mm:<module>` sources, in the browser.
+- Widgets declare the shapes they draw (`needs`); `settings.bind` picks the source per slot and shape, else the first source of that shape.
+- New **agenda** widget (events, half column): by day, all-day and timed, drops rows that don't fit.
+- Phone page **09 — Data**: list with status, add (pick a type, fill in, **Test**, Add), edit, delete (tap twice). Saved straight away. The slot sheet shows "… from" when a shape has several sources.
+- API: `GET /api/sources`, `POST /api/sources` (whole list, PIN), `POST /api/sources/test`.
+- Tested on :8092: every type fetches real data (Jellyfin playing, Sonarr/Radarr, Uptime Kuma, NOS, Google holiday calendar), the agenda draws the holidays from MagicMirror's calendar module, secret round trip, phone add/test flow, no console errors.
 
 ## Settled
 
@@ -60,6 +91,7 @@ The handoff's five presets (Acid, Signal, Editorial, Electric, Couture) are the 
 
 ## Open questions
 
-- Calendar ICS link for the agenda widget, or leave it empty for now.
+- Which calendar the user wants on the agenda (a calendar link added under 09 — Data), or MagicMirror's calendar module.
+- Which extras of v2 step 7 to build.
 - What fills the transit slot: a stop (OVapi), or another widget.
 - Whether the engine should switch the user's `config.js` over once it works. Ask first; never edit `config.js` without asking.

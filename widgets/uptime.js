@@ -1,8 +1,8 @@
 /*
  * Services (cell): how many monitors are up, in the big number style of the
- * design's "Home" cell, with the host's load and memory. When something is
+ * design's "Home" cell, with the server's load and memory. When something is
  * down, the number turns to the accent colour and names it.
- * Data: providers/uptime.js (an Uptime Kuma status page).
+ * Data: a services source (Uptime Kuma) and a host source (this server).
  */
 StudioWidgets.register("uptime", {
 	create (ctx) {
@@ -18,24 +18,26 @@ StudioWidgets.register("uptime", {
 		const $ = (sel) => ctx.el.querySelector(sel);
 		const root = $(".mmw-uptime");
 
-		const show = ({ data, error }) => {
+		const show = () => {
+			const { data, error } = ctx.data("services") || {};
+			const host = ctx.data("host")?.data;
+			const side = $("[data-side]");
 			if (!data) {
 				$("[data-big]").textContent = "—";
-				$("[data-side]").textContent = error ? "Unavailable" : "";
+				side.textContent = error ? "Unavailable" : "";
 				return;
 			}
 			const down = data.down.length;
 			root.classList.toggle("is-alert", down > 0);
 			$("[data-big]").textContent = down ? `${down} down` : `${data.up}/${data.total}`;
-			const side = $("[data-side]");
 			if (down) {
 				side.textContent = data.down.slice(0, 2).join(", ") + (down > 2 ? ` +${down - 2}` : "");
 			} else {
-				side.innerHTML = `Up<span class="detail"><br>Load ${data.load.toFixed(1)} · RAM ${Math.round(data.memUsed * 100)}%</span>`;
+				side.innerHTML = host ? `Up<span class="detail"><br>Load ${host.load.toFixed(1)} · RAM ${Math.round(host.memUsed * 100)}%</span>` : "Up";
 			}
 		};
 
-		show(ctx.data("uptime") || {});
-		return { onData: (_, payload) => show(payload) };
+		show();
+		return { onData: show };
 	}
 });

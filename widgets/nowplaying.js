@@ -1,6 +1,6 @@
 /*
  * Now playing (cell): what Jellyfin is playing, a progress bar that moves
- * every second between polls, and EQ bars while it plays. Data: providers/jellyfin.js.
+ * every second between polls, and EQ bars while it plays. Data: a media source (Jellyfin).
  */
 StudioWidgets.register("nowplaying", {
 	create (ctx) {
@@ -48,7 +48,7 @@ StudioWidgets.register("nowplaying", {
 			$("[data-time]").textContent = item.paused ? "Paused" : fmt(pos);
 		};
 
-		show(ctx.data("jellyfin") || {});
+		show(ctx.data("media") || {});
 		return { onData: (_, payload) => show(payload), tick: update };
 	}
 });

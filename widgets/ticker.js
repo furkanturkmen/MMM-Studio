@@ -15,10 +15,10 @@ StudioWidgets.register("ticker", {
 			const out = [];
 			const w = ctx.data("weather")?.data;
 			if (w?.rain) out.push(w.rain.now ? "Rain right now — take an umbrella" : `Rain from ${w.rain.at} — take an umbrella`);
-			else if (w) out.push(`${w.text}, ${w.temp}° — high of ${w.high}° today`);
-			const up = ctx.data("uptime")?.data;
+			else if (w && w.temp != null) out.push(w.high != null ? `${w.text}, ${w.temp}° — high of ${w.high}° today` : `${w.text}, ${w.temp}°`);
+			const up = ctx.data("services")?.data;
 			if (up?.down.length) out.push(`Down: ${up.down.join(", ")}`);
-			for (const h of ctx.data("news")?.data?.headlines || []) out.push({ soft: h });
+			for (const h of ctx.data("headlines")?.data?.items || []) out.push({ soft: h.title });
 			return out;
 		};
 
