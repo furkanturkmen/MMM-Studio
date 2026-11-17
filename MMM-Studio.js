@@ -201,9 +201,12 @@
 			let wrapper = null;
 			let home = null;
 			let observer = null;
+			// A module that sets `studioAware: true` draws itself for the slot (it gets
+			// STUDIO_HOSTED with the slot's kind and layout) and is not scaled.
+			const aware = mod.studioAware === true;
 
 			const fit = () => {
-				if (!wrapper) return;
+				if (!wrapper || aware) return;
 				wrapper.style.transform = "none";
 				const w = wrapper.offsetWidth;
 				const h = wrapper.offsetHeight;
@@ -223,6 +226,10 @@
 				home = { parent: wrapper.parentNode, next: wrapper.nextSibling };
 				body.appendChild(wrapper);
 				wrapper.classList.add("mms-hosted");
+				if (aware) {
+					wrapper.classList.add("mms-fluid");
+					this.sendNotification("STUDIO_HOSTED", { identifier: mod.identifier, name, kind: slot.kind, layout });
+				}
 				observer = new ResizeObserver(fit);
 				observer.observe(wrapper);
 				observer.observe(body);
@@ -236,8 +243,9 @@
 					observer?.disconnect();
 					el.classList.remove("is-hosting");
 					if (!wrapper) return;
-					wrapper.classList.remove("mms-hosted");
+					wrapper.classList.remove("mms-hosted", "mms-fluid");
 					wrapper.style.transform = "";
+					if (aware) this.sendNotification("STUDIO_RELEASED", { identifier: mod.identifier, name });
 					// back where MagicMirror put it (under the full-screen stage)
 					if (home?.parent?.isConnected) home.parent.insertBefore(wrapper, home.next?.parentNode === home.parent ? home.next : null);
 				}
@@ -313,6 +321,7 @@
 		 * the layout is scaled so that size fits in both directions, then stretched
 		 * to the screen's proportions. The extra room goes to the flexible parts
 		 * (the reflection zone, the columns), so nothing is cut off or overlaps.
+		 * Only a layout forced against the screen's orientation is letterboxed.
 		 */
 		fit () {
 			if (!this.canvas || !this.size) return;
@@ -320,8 +329,11 @@
 			const vw = window.innerWidth;
 			const vh = window.innerHeight;
 			const k = Math.min(vw / w, vh / h);
-			this.canvas.style.width = `${vw / k}px`;
-			this.canvas.style.height = `${vh / k}px`;
+			// A layout forced against the screen's orientation keeps its own proportions
+			// (with bars); stretching landscape down a tall screen would just look broken.
+			const matches = (h >= w) === this.screenIsPortrait();
+			this.canvas.style.width = `${matches ? vw / k : w}px`;
+			this.canvas.style.height = `${matches ? vh / k : h}px`;
 			this.canvas.style.transform = `scale(${k})`;
 		}
 	});

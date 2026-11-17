@@ -177,3 +177,9 @@
 }
 .mms-hosted { transform-origin: top left; width: max-content; max-width: none; margin: 0 !important; }
 .mms-hosted > .module-header { display: none; } /* the slot label replaces it */
+
+/* a module that draws itself for the slot (studioAware) fills it instead of being scaled */
+.mms-hosted.mms-fluid { width: 100%; height: 100%; transform: none; }
+.mms-hosted.mms-fluid > .module-content { height: 100%; }
+/* in portrait a column grows with its content, so give such a module a set height */
+.mms-portrait .mmp-two > .mms-slot.is-hosting .mms-host-body:has(> .mms-fluid) { flex: none; height: 400px; }
