@@ -100,6 +100,52 @@ module.exports = NodeHelper.create({
 		return m ? (m[1].match(/[a-z]+/g) || []) : [];
 	},
 
+	/*
+	 * Every module on this MagicMirror, for the phone page's Modules section:
+	 * MagicMirror's own and the installed ones, whether config.js uses them,
+	 * and what MMM-Studio can do with each (place it, redraw it, read its data).
+	 */
+	modulesInfo () {
+		const root = global.root_path || path.resolve(__dirname, "..", "..");
+		const list = (dir) => {
+			try {
+				return fs.readdirSync(dir, { withFileTypes: true })
+					.filter((d) => d.isDirectory() && fs.existsSync(path.join(dir, d.name, `${d.name}.js`)))
+					.map((d) => d.name);
+			} catch {
+				return [];
+			}
+		};
+		const description = (dir, name) => {
+			try {
+				return JSON.parse(fs.readFileSync(path.join(dir, name, "package.json"), "utf8")).description || "";
+			} catch {
+				return "";
+			}
+		};
+		const cfg = (global.config?.modules || []).filter((m) => m && m.module && !m.disabled);
+		const builtIn = list(path.join(root, "defaultmodules"));
+		const installed = list(path.join(root, "modules")).filter((n) => !builtIn.includes(n));
+		return [...builtIn.map((n) => [n, true]), ...installed.map((n) => [n, false])]
+			.filter(([name]) => name !== this.name)
+			.map(([name, isBuiltIn]) => {
+				const t = Shapes.MODULE_SOURCES[name];
+				const offers = [
+					...(t ? [{ shape: t.shape, how: "read" }] : []),
+					...this.provides(name).filter((x) => Shapes.SHAPES[x]).map((shape) => ({ shape, how: "handed" }))
+				];
+				return {
+					name,
+					builtIn: isBuiltIn,
+					description: isBuiltIn ? "" : description(path.join(root, "modules"), name),
+					instances: cfg.filter((m) => m.module === name).map((m) => ({ position: m.position || "", header: m.header || "" })),
+					placeable: !StudioCore.NOT_PLACEABLE.includes(name),
+					aware: /studioAware\s*:\s*true/.test(this.moduleSource(name)),
+					offers
+				};
+			});
+	},
+
 	/* Every source a widget can draw: translated MagicMirror modules and modules that provide data. */
 	sourceList () {
 		return Shapes.moduleSources(global.config?.modules, (name) => this.provides(name));
@@ -158,7 +204,7 @@ module.exports = NodeHelper.create({
 
 		api.get("/sources", (req, res) => {
 			res.set("Cache-Control", "no-store");
-			res.json({ shapes: Shapes.SHAPES, sources: this.sourceList() });
+			res.json({ shapes: Shapes.SHAPES, sources: this.sourceList(), modules: this.modulesInfo() });
 		});
 
 		this.expressApp.use(`/${this.name}/api`, api);

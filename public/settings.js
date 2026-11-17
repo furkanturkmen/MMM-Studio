@@ -113,7 +113,7 @@
 
 		const scrollY = window.scrollY;
 		const focused = document.activeElement?.id;
-		app.innerHTML = [header(), preview(), presets(s), colors(s), fonts(s), labels(s), type(s, theme), style(s), display(s), layout(s), dataCard(), applyBar()].join("");
+		app.innerHTML = [header(), preview(), presets(s), colors(s), fonts(s), labels(s), type(s, theme), style(s), display(s), layout(s), modulesCard(), applyBar()].join("");
 		paintPreview(theme);
 		window.scrollTo(0, scrollY);
 		if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
@@ -542,20 +542,76 @@
 		if (endDrag()) suppressClick = true;
 	});
 
-	/* ---------- 09 — Data: which module feeds what (read only) ---------- */
+	/* ---------- 09 — Modules: what each module can show and fetch, and how ---------- */
 
-	function dataCard () {
-		if (!data) return "";
-		const byModule = {};
-		for (const x of data.sources) (byModule[x.module] = byModule[x.module] || []).push(x);
-		const rows = Object.entries(byModule).map(([mod, list]) => `
-			<div class="src">
-				<span class="src-top"><span class="src-name">${esc(mod)}</span><span class="src-shape">${list[0].type === "translated" ? "MagicMirror" : "module"}</span></span>
-				<span class="src-desc">${list.map((x) => esc(data.shapes[x.shape]?.label || x.shape)).join(" · ")}</span>
-			</div>`).join("");
-		return card("09 — Data", `
-			<p class="hint">The mirror draws data that other modules fetch. These modules in config.js offer data; add a module there to get more.</p>
-			<div class="srcs">${rows || "<p class=\"hint\">No module offers data yet.</p>"}</div>`);
+	// MagicMirror's own modules have no description of their own
+	const BUILT_IN = {
+		alert: "Shows pop-up notices sent by other modules",
+		calendar: "Shows appointments from calendar links",
+		clock: "Shows the time and date",
+		compliments: "Shows a changing line of text",
+		helloworld: "Shows a line of text (an example module)",
+		newsfeed: "Shows headlines from news feeds",
+		updatenotification: "Says when an update is available",
+		weather: "Shows current weather or a forecast"
+	};
+
+	function modulesCard () {
+		if (!data || !data.modules) return "";
+		const slots = C.resolveSlots(state);
+		// shape -> the built-in widgets that draw it
+		const drawnBy = (shape) => Object.values(catalog.widgets).filter((w) => !w.module && (w.needs || []).includes(shape)).map((w) => w.label);
+		const placedIn = (name) => Object.entries(slots)
+			.filter(([, w]) => w && new RegExp(`^module:${name}(:\d+)?$`).test(w))
+			.map(([id]) => (SLOT_NAMES[id] || [id])[0]);
+		const fact = (label, value) => `<div class="mod-fact"><dt>${label}</dt><dd>${value}</dd></div>`;
+
+		const one = (m) => {
+			const used = m.instances.length > 0;
+			const shown = m.instances.filter((i) => i.position);
+			const desc = m.builtIn ? BUILT_IN[m.name] || "" : m.description;
+			const facts = [];
+			// fetches
+			if (m.offers.length) {
+				facts.push(fact("Data", m.offers.map((o) => `${esc(data.shapes[o.shape]?.label || o.shape)} <span class="mod-how">${o.how === "read" ? "MMM-Studio reads it" : "the module hands it over"}</span>`).join("<br>")));
+			} else {
+				facts.push(fact("Data", "<span class=\"mod-no\">Doesn't share its data</span>"));
+			}
+			// show as
+			if (!m.placeable) {
+				facts.push(fact("Show as", "<span class=\"mod-no\">Can't go in a tile (it shows notices)</span>"));
+			} else {
+				const ways = [];
+				if (m.aware) ways.push("Draws itself in the theme");
+				else ways.push("Original", "In theme");
+				const native = [...new Set(m.offers.flatMap((o) => drawnBy(o.shape)))];
+				if (native.length) ways.push(`Native: ${native.map(esc).join(", ")}`);
+				facts.push(fact("Show as", ways.join(" · ")));
+			}
+			// where
+			if (used) {
+				const where = placedIn(m.name);
+				const parts = [];
+				if (where.length) parts.push(`In a tile: ${where.map(esc).join(", ")}`);
+				else if (shown.length) parts.push("Not in a tile");
+				if (shown.length < m.instances.length) parts.push(`${m.instances.length - shown.length} without a position (only fetches)`);
+				facts.push(fact("Now", `${m.instances.length > 1 ? `${m.instances.length}× in config.js · ` : ""}${parts.join(" · ") || "In config.js"}`));
+			} else {
+				facts.push(fact("Now", "<span class=\"mod-no\">Installed, not in config.js. Add it there to use it.</span>"));
+			}
+			return `
+				<div class="mod${used ? "" : " is-unused"}">
+					<div class="mod-top"><span class="mod-name">${esc(m.name)}</span><span class="mod-tag">${m.builtIn ? "MagicMirror" : "Installed"}</span></div>
+					${desc ? `<p class="mod-desc">${esc(desc)}</p>` : ""}
+					<dl class="mod-facts">${facts.join("")}</dl>
+				</div>`;
+		};
+		const inUse = data.modules.filter((m) => m.instances.length);
+		const unused = data.modules.filter((m) => !m.instances.length);
+		return card("09 — Modules", `
+			<p class="hint">Every module on this mirror. <b>Original</b>: as the module draws itself. <b>In theme</b>: redrawn in the mirror's fonts and colours. <b>Native</b>: MMM-Studio draws the module's data in its own widgets.</p>
+			<div class="mods">${inUse.map(one).join("")}</div>
+			${unused.length ? `<span class="mods-sub">Installed, not in use</span><div class="mods">${unused.map(one).join("")}</div>` : ""}`);
 	}
 
 	function applyBar () {

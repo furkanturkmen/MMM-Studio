@@ -53,7 +53,7 @@ Widgets draw a kind of data (a **shape**), not one particular service:
 | services, host | Services | MMM-Homelab (Uptime Kuma, the server) |
 | transfers, upcoming | (widgets to come) | MMM-Homelab (qBittorrent, Sonarr & Radarr) |
 
-A module only fetching data doesn't need a `position`. The phone page lists under **09 — Data** which module offers what. When a shape has more than one source, choose one in the slot's sheet ("Weather from …").
+A module only fetching data doesn't need a `position`. The phone page lists under **09 — Modules** every module on the mirror: what it fetches, and whether it can be shown as itself (Original), redrawn in the theme (In theme) or drawn by MMM-Studio (Native). When a shape has more than one source, choose one in the slot's sheet ("Weather from …").
 
 ### For module authors: hand your data to MMM-Studio
 
@@ -105,7 +105,7 @@ The page uses a small JSON API, which you can also call yourself:
 
 - `GET /MMM-Studio/api/settings`
 - `POST /MMM-Studio/api/settings` with `{ "settings": { … }, "pin": "…" }`. Only the keys you send change.
-- `GET /MMM-Studio/api/sources`: the shapes, and which module offers which.
+- `GET /MMM-Studio/api/sources`: the shapes, which module offers which data, and every module on the mirror with what MMM-Studio can do with it.
 
 ## Credits
 

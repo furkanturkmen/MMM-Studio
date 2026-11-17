@@ -213,13 +213,21 @@ body.has-sheet { overflow: hidden; }
 	.track, .knob, .slot, .sheet, .sheet-scrim { transition: none; }
 }
 
-/* ---------- 09 — Data ---------- */
-.srcs { display: flex; flex-direction: column; }
-.src { display: flex; flex-direction: column; gap: 3px; padding: 12px 0; border-top: 1px solid var(--ui-border); }
-.src-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.src-name { font-size: 16px; font-weight: 500; }
-.src-shape { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--ui-muted); white-space: nowrap; }
-.src-desc { font-size: 13px; color: var(--ui-muted); }
+/* ---------- 09 — Modules ---------- */
+.mods { display: flex; flex-direction: column; }
+.mods-sub { margin-top: 6px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--ui-muted); }
+.mod { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid var(--ui-border); }
+.mod.is-unused .mod-name { color: var(--ui-text-2); }
+.mod-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.mod-name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.mod-tag { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--ui-muted); white-space: nowrap; }
+.mod-desc { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ui-text-2); }
+.mod-facts { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 0; }
+.mod-fact { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; font-size: 14px; line-height: 1.4; }
+.mod-fact dt { color: var(--ui-muted); }
+.mod-fact dd { margin: 0; }
+.mod-how { color: var(--ui-muted); }
+.mod-no { color: var(--ui-muted); }
 .sheet-bind { margin-bottom: 14px; }
 .seg-wrap { flex-wrap: wrap; }
 .seg-wrap button { flex: 1 1 40%; padding: 0 10px; }
