@@ -254,40 +254,234 @@
 			</section>`;
 	}
 
-	function layout (s) {
-		const slots = C.resolveSlots(s);
-		const map = slotMap(s.layout === "landscape" ? "landscape" : "portrait", slots);
-		const rows = catalog.layouts.portrait.slots.map((slot) => {
-			const fits = Object.entries(catalog.widgets).filter(([, w]) => w.kinds.includes(slot.kind));
-			const options = [`<option value=""${slots[slot.id] ? "" : " selected"}>Empty</option>`]
-				.concat(fits.map(([id, w]) => `<option value="${id}"${slots[slot.id] === id ? " selected" : ""}>${esc(w.label)}</option>`)).join("");
-			const [name, sub] = SLOT_NAMES[slot.id] || [slot.id, ""];
-			return `
-				<div class="slot-row">
-					<label for="slot-${slot.id}">${name}<small>${sub}</small></label>
-					<select id="slot-${slot.id}" data-act="slot" data-slot="${slot.id}">${options}</select>
-				</div>`;
-		}).join("");
-		return card("08 — Layout",
-			segment("Orientation", "layout", [["auto", "Auto"], ["portrait", "Portrait"], ["landscape", "Landscape"]], s.layout)
-			+ `<p class="hint">Auto follows the screen: portrait when it is taller than wide.</p>`
-			+ map
-			+ `<div class="slots">${rows}</div>`);
+	/* ---------- 08 — Layout: the map is the editor ---------- */
+
+	// where each slot sits in the map, per layout (CSS grid areas)
+	const MAP = {
+		portrait: {
+			cols: 6,
+			rows: "44px 56px 96px 60px 52px 44px 44px",
+			areas: ["header header header header header header", "hero hero hero hero hero hero", "el zone zone zone zone er", "hl hl hl hr hr hr", "c1 c1 c2 c2 c3 c3", "band band band band band band", "footer footer footer footer footer footer"]
+		},
+		// 16 columns: left 5, edges 2 each, a slim zone, right 6, so cells and edges stay tappable on a phone
+		landscape: {
+			cols: 16,
+			rows: "44px 64px 96px 44px 44px",
+			areas: [
+				"header header header header header header header header header header header header header header header header",
+				"hero hero hero hero hero el el zone er er hr hr hr hr hr hr",
+				"hl hl hl hl hl el el zone er er c1 c1 c2 c2 c3 c3",
+				"band band band band band band band band band band band band band band band band",
+				"footer footer footer footer footer footer footer footer footer footer footer footer footer footer footer footer"
+			]
+		}
+	};
+	const AREA = { header: "header", hero: "hero", "edge-left": "el", "edge-right": "er", "half-left": "hl", "half-right": "hr", "cell-1": "c1", "cell-2": "c2", "cell-3": "c3", band: "band", footer: "footer" };
+
+	function slotKind (id) {
+		return catalog.layouts.portrait.slots.find((x) => x.id === id)?.kind;
 	}
 
-	/* A small schematic of where each slot sits, with the widget in it. */
-	function slotMap (kind, slots) {
-		const short = { header: "header", hero: "hero", "edge-left": "el", "edge-right": "er", "half-left": "hl", "half-right": "hr", "cell-1": "c1", "cell-2": "c2", "cell-3": "c3", band: "band", footer: "footer" };
-		const areas = kind === "landscape"
-			? ["header header header header header header header header header", "hero hero hero el zone er hr hr hr", "hl hl hl el zone er c1 c2 c3", "band band band band band band band band band", "footer footer footer footer footer footer footer footer footer"]
-			: ["header header header header header header", "hero hero hero hero hero hero", "el zone zone zone zone er", "hl hl hl hr hr hr", "c1 c1 c2 c2 c3 c3", "band band band band band band", "footer footer footer footer footer footer"];
-		const cols = kind === "landscape" ? 9 : 6;
-		const cells = Object.entries(short).map(([id, area]) => {
-			const w = slots[id] && catalog.widgets[slots[id]];
-			return `<div class="${w ? "filled" : ""}" style="grid-area:${area}">${w ? esc(w.label) : "—"}</div>`;
-		}).join("");
-		return `<div class="slot-map" aria-hidden="true" style="grid-template-columns:repeat(${cols},1fr);grid-template-areas:${areas.map((a) => `'${a}'`).join(" ")}">${cells}<div class="zone" style="grid-area:zone">mirror</div></div>`;
+	function fits (widget, kind) {
+		return !widget || Boolean(catalog.widgets[widget]?.kinds.includes(kind));
 	}
+
+	function layout (s) {
+		const slots = C.resolveSlots(s);
+		const which = s.layout === "landscape" ? "landscape" : "portrait";
+		const m = MAP[which];
+		const cells = Object.keys(AREA).map((id) => {
+			const w = slots[id] && catalog.widgets[slots[id]];
+			const name = (SLOT_NAMES[id] || [id])[0];
+			return `<button type="button" class="slot${w ? " filled" : ""}" data-slot="${id}" style="grid-area:${AREA[id]}"
+				aria-label="${esc(name)}: ${w ? esc(w.label) : "empty"}. Tap to change, hold and drag to swap.">
+				<span class="slot-w">${w ? esc(w.label) : "+"}</span>
+			</button>`;
+		}).join("");
+		const areas = m.areas.map((a) => `'${a}'`).join(" ");
+		return card("08 — Layout",
+			segment("Orientation", "layout", [["auto", "Auto"], ["portrait", "Portrait"], ["landscape", "Landscape"]], s.layout)
+			+ `<p class="hint">Tap a slot to choose what goes there. Hold one and drag it onto another to swap them.${s.layout === "auto" ? " Auto follows the screen; the map shows portrait." : ""}</p>`
+			+ `<div class="slot-map is-${which}" id="slot-map" style="grid-template-columns:repeat(${m.cols},minmax(0,1fr));grid-template-rows:${m.rows};grid-template-areas:${areas}">
+				${cells}<div class="zone" style="grid-area:zone" aria-hidden="true">mirror</div>
+			</div>`);
+	}
+
+	/* ---------- the picker sheet ---------- */
+
+	let sheet = null;
+
+	function openSheet (slotId) {
+		closeSheet();
+		const kind = slotKind(slotId);
+		const current = C.resolveSlots(state)[slotId];
+		const [name, sub] = SLOT_NAMES[slotId] || [slotId, ""];
+		const options = Object.entries(catalog.widgets).filter(([, w]) => w.kinds.includes(kind));
+		const item = (id, label, desc) => `
+			<button type="button" class="pick" data-pick="${id}" aria-pressed="${current === id}">
+				<span class="pick-name">${esc(label)}</span>
+				<span class="pick-desc">${esc(desc)}</span>
+			</button>`;
+		sheet = document.createElement("div");
+		sheet.className = "sheet-wrap";
+		sheet.innerHTML = `
+			<div class="sheet-scrim" data-close></div>
+			<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+				<div class="sheet-handle" aria-hidden="true"></div>
+				<div class="sheet-head">
+					<div><h2 id="sheet-title">${esc(name)}</h2><span class="hint">${esc(sub)}</span></div>
+					<button type="button" class="sheet-close" data-close aria-label="Close">✕</button>
+				</div>
+				<div class="picks">
+					${options.map(([id, w]) => item(id, w.label, w.desc || "")).join("")}
+					${item("", "Empty", "Leave this spot black")}
+				</div>
+			</div>`;
+		document.body.appendChild(sheet);
+		document.body.classList.add("has-sheet");
+		requestAnimationFrame(() => sheet && sheet.classList.add("is-open"));
+		(sheet.querySelector(".pick[aria-pressed=true]") || sheet.querySelector(".pick")).focus({ preventScroll: true });
+
+		sheet.addEventListener("click", (e) => {
+			if (e.target.closest("[data-close]")) return closeSheet(slotId);
+			const pick = e.target.closest("[data-pick]");
+			if (!pick) return;
+			closeSheet(slotId);
+			change("slots", { [slotId]: pick.dataset.pick });
+			flash(slotId);
+		});
+	}
+
+	function closeSheet (returnTo) {
+		if (!sheet) return;
+		const old = sheet;
+		sheet = null;
+		old.classList.remove("is-open");
+		document.body.classList.remove("has-sheet");
+		setTimeout(() => old.remove(), 250);
+		if (returnTo) document.querySelector(`.slot[data-slot="${returnTo}"]`)?.focus({ preventScroll: true });
+	}
+
+	document.addEventListener("keydown", (e) => {
+		if (e.key === "Escape" && sheet) closeSheet();
+	});
+
+	/* a short highlight on slots that just changed */
+	function flash (...ids) {
+		requestAnimationFrame(() => ids.forEach((id) => {
+			const el = document.querySelector(`.slot[data-slot="${id}"]`);
+			if (!el) return;
+			el.classList.add("is-changed");
+			setTimeout(() => el.classList.remove("is-changed"), 700);
+		}));
+	}
+
+	/* ---------- hold and drag to swap ---------- */
+
+	const HOLD_MS = 350;
+	const SLOP = 8; // px a finger may move before the hold counts as a scroll
+	let drag = null; // { from, el, ghost, over, timer, x, y, active, mouse }
+	let suppressClick = false;
+
+	function slotAt (x, y) {
+		const el = document.elementFromPoint(x, y);
+		return el && el.closest ? el.closest(".slot") : null;
+	}
+
+	function startHold (slotEl, x, y) {
+		cancelDrag();
+		drag = { from: slotEl.dataset.slot, el: slotEl, x, y, active: false };
+		drag.timer = setTimeout(beginDrag, HOLD_MS);
+	}
+
+	function beginDrag () {
+		if (!drag) return;
+		drag.active = true;
+		drag.el.classList.add("is-lifted");
+		const ghost = drag.el.cloneNode(true);
+		ghost.className = "slot filled ghost";
+		ghost.removeAttribute("style");
+		ghost.style.width = `${Math.min(160, drag.el.offsetWidth)}px`;
+		document.body.appendChild(ghost);
+		drag.ghost = ghost;
+		moveGhost(drag.x, drag.y);
+		if (navigator.vibrate) navigator.vibrate(10);
+	}
+
+	function moveGhost (x, y) {
+		if (!drag || !drag.ghost) return;
+		drag.ghost.style.transform = `translate(${x - drag.ghost.offsetWidth / 2}px, ${y - 56}px)`;
+		document.querySelectorAll(".slot.is-target, .slot.is-blocked").forEach((el) => el.classList.remove("is-target", "is-blocked"));
+		drag.over = null;
+		const over = slotAt(x, y);
+		const id = over && over.dataset.slot;
+		if (id && id !== drag.from) {
+			const slots = C.resolveSlots(state);
+			const ok = fits(slots[drag.from], slotKind(id)) && fits(slots[id], slotKind(drag.from));
+			over.classList.add(ok ? "is-target" : "is-blocked");
+			if (ok) drag.over = id;
+		}
+	}
+
+	/* Ends a drag; returns true when it was a real drag (so it isn't also a tap). */
+	function endDrag () {
+		if (!drag) return false;
+		const { active, from, over } = drag;
+		cancelDrag();
+		if (active && over) {
+			const slots = C.resolveSlots(state);
+			change("slots", { [from]: slots[over], [over]: slots[from] });
+			flash(from, over);
+		}
+		return active;
+	}
+
+	function cancelDrag () {
+		if (!drag) return;
+		clearTimeout(drag.timer);
+		if (drag.ghost) drag.ghost.remove();
+		if (drag.el) drag.el.classList.remove("is-lifted");
+		document.querySelectorAll(".slot.is-target, .slot.is-blocked").forEach((el) => el.classList.remove("is-target", "is-blocked"));
+		drag = null;
+	}
+
+	// touch: holding still starts the drag; moving first is a normal scroll
+	app.addEventListener("touchstart", (e) => {
+		const el = e.target.closest(".slot");
+		if (el && e.touches.length === 1) startHold(el, e.touches[0].clientX, e.touches[0].clientY);
+	}, { passive: true });
+	app.addEventListener("touchmove", (e) => {
+		if (!drag) return;
+		const t = e.touches[0];
+		if (!drag.active) {
+			if (Math.hypot(t.clientX - drag.x, t.clientY - drag.y) > SLOP) cancelDrag();
+			return;
+		}
+		e.preventDefault(); // dragging: keep the page still
+		moveGhost(t.clientX, t.clientY);
+	}, { passive: false });
+	app.addEventListener("touchend", (e) => {
+		if (endDrag()) e.preventDefault(); // a finished drag is not a tap
+	});
+	app.addEventListener("touchcancel", cancelDrag);
+	app.addEventListener("contextmenu", (e) => {
+		if (e.target.closest(".slot")) e.preventDefault(); // no long-press menu on slots
+	});
+
+	// mouse: dragging starts as soon as it moves
+	app.addEventListener("mousedown", (e) => {
+		const el = e.target.closest(".slot");
+		if (el && e.button === 0) drag = { from: el.dataset.slot, el, x: e.clientX, y: e.clientY, active: false, mouse: true };
+	});
+	window.addEventListener("mousemove", (e) => {
+		if (!drag || !drag.mouse) return;
+		if (!drag.active && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > SLOP) beginDrag();
+		if (drag && drag.active) moveGhost(e.clientX, e.clientY);
+	});
+	window.addEventListener("mouseup", () => {
+		if (!drag || !drag.mouse) return;
+		if (endDrag()) suppressClick = true;
+	});
 
 	function applyBar () {
 		let dot = "";
@@ -314,6 +508,11 @@
 	/* ---------- events (delegated) ---------- */
 
 	app.addEventListener("click", (e) => {
+		const slot = e.target.closest(".slot");
+		if (slot) {
+			if (suppressClick) { suppressClick = false; return; }
+			return openSheet(slot.dataset.slot);
+		}
 		const el = e.target.closest("[data-act]");
 		if (!el || el.tagName === "INPUT" || el.tagName === "SELECT") return;
 		const act = el.dataset.act;
@@ -347,8 +546,7 @@
 
 	app.addEventListener("change", (e) => {
 		const el = e.target;
-		if (el.dataset.act === "slot") change("slots", { [el.dataset.slot]: el.value });
-		else if (["weight", "width", "scale", "color"].includes(el.dataset.act)) render();
+		if (["weight", "width", "scale", "color"].includes(el.dataset.act)) render();
 	});
 
 	/* ---------- start ---------- */
