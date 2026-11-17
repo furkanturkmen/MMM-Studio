@@ -71,7 +71,8 @@
 .mms-restyle .weather .large.light {
 	font-weight: var(--mm-head-weight) !important;
 	font-variation-settings: 'opsz' 96, 'wdth' var(--mm-wdth);
-	letter-spacing: -.06em;
+	/* not the poster's tight tracking: a decimal point would vanish (3.2° read as 32°) */
+	letter-spacing: 0;
 	line-height: .85;
 	color: var(--mm-ink) !important;
 }
