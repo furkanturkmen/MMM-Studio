@@ -148,3 +148,32 @@
 @media (prefers-reduced-motion: reduce) {
 	.mmp-eq i, .mmp-marquee-run { animation: none; }
 }
+
+/* ---------- a MagicMirror module placed in a slot ---------- */
+.mms-host {
+	/* MagicMirror's own variables, pointed at the theme, so modules that use them follow the preset */
+	--color-text: var(--mm-soft);
+	--color-text-bright: var(--mm-ink);
+	--color-text-dimmed: var(--mm-muted);
+	--font-primary: var(--mm-font-display);
+	--font-secondary: var(--mm-font-label);
+
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-width: 0;
+}
+.mms-host-label { font-size: 15px; }
+.mmp-strip .mms-host-label, [data-slot="band"] .mms-host-label { font-size: 14px; letter-spacing: .02em; }
+[data-slot="band"] .mms-host { flex-direction: row; align-items: center; gap: 24px; }
+.mms-host-body {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+	font-family: var(--font-primary), sans-serif;
+	color: var(--color-text);
+}
+.mms-hosted { transform-origin: top left; width: max-content; max-width: none; margin: 0 !important; }
+.mms-hosted > .module-header { display: none; } /* the slot label replaces it */

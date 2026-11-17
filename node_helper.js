@@ -48,7 +48,7 @@ module.exports = NodeHelper.create({
 			this.settings = StudioCore.sanitize(JSON.parse(fs.readFileSync(this.file, "utf8")));
 			return;
 		} catch (err) {
-			if (err.code !== "ENOENT") Log.warn(`[MMM-Studio] ignoring unreadable ${this.file}: ${err.message}`);
+			if (err.code !== "ENOENT") Log.warn(`ignoring unreadable ${this.file}: ${err.message}`);
 		}
 		this.settings = StudioCore.sanitize(initial || this.initialFromConfig(this.moduleConfig()));
 	},
@@ -94,9 +94,11 @@ module.exports = NodeHelper.create({
 			try {
 				this.providerData[name] = { data: await provider.fetch(StudioCore.dataOptions(this.moduleConfig())), at: Date.now() };
 			} catch (err) {
-				Log.warn(`[MMM-Studio] ${name}: ${err.message}`);
-				// keep showing the last good data, flagged as stale
+				Log.warn(`${name}: ${err.message}`);
+				// keep showing the last good data, flagged as stale, and try again soon
+				// instead of waiting a whole interval (a 503 is often gone in a minute)
 				this.providerData[name] = { ...this.providerData[name], error: err.message };
+				if (provider.interval > 60000) setTimeout(run, 60000);
 			}
 			this.sendSocketNotification("STUDIO_DATA", { provider: name, ...this.providerData[name] });
 		};
@@ -123,7 +125,8 @@ module.exports = NodeHelper.create({
 				settings: this.settings,
 				pinRequired: Boolean(this.moduleConfig().settingsPin),
 				layouts: Object.fromEntries(Object.entries(StudioCore.LAYOUTS).map(([id, l]) => [id, { label: l.label, slots: l.slots, defaults: l.defaults }])),
-				widgets: StudioCore.WIDGETS
+				// built-in widgets plus the other modules in config.js that can be placed in a slot
+				widgets: { ...StudioCore.WIDGETS, ...StudioCore.placeableModules(global.config?.modules) }
 			});
 		});
 
@@ -135,7 +138,7 @@ module.exports = NodeHelper.create({
 				// a partial update only changes what it names; the rest stays as it is
 				res.json({ settings: this.update({ ...this.settings, ...req.body.settings }), savedAt: new Date().toISOString() });
 			} catch (err) {
-				Log.error(`[MMM-Studio] save failed: ${err.message}`);
+				Log.error(`save failed: ${err.message}`);
 				res.status(500).json({ error: "Could not save settings" });
 			}
 		});

@@ -68,7 +68,11 @@
 		},
 
 		notificationReceived (notification) {
-			if (notification === "DOM_OBJECTS_CREATED") this.fit();
+			if (notification === "DOM_OBJECTS_CREATED") {
+				// other modules' elements exist now: move any placed ones into their slots
+				for (const inst of Object.values(this.instances)) inst.attach?.();
+				this.fit();
+			}
 		},
 
 		socketNotificationReceived (notification, payload) {
@@ -140,6 +144,10 @@
 			for (const slot of layout.slots) {
 				const el = canvas.querySelector(`[data-slot="${slot.id}"]`);
 				const widget = slots[slot.id];
+				if (el && widget && widget.startsWith("module:")) {
+					this.instances[slot.id] = this.hostModule(el, slot, widget.slice(7), numbers[slot.id] || "", name);
+					continue;
+				}
 				const def = widget && StudioWidgets.get(widget);
 				if (!el || !def) continue; // empty slot, or a widget that isn't built yet
 				try {
@@ -167,6 +175,68 @@
 				}
 			}
 			if (needed.size) this.sendSocketNotification("STUDIO_NEED", { providers: [...needed] });
+		},
+
+		/*
+		 * Place another MagicMirror module in a slot: its own element is moved in
+		 * (MagicMirror keeps updating it there), scaled down to fit, and given a
+		 * numbered label like the built-in widgets. destroy() puts it back.
+		 */
+		hostModule (el, slot, name, number, layout) {
+			const mod = MM.getModules().find((m) => m.name === name && m !== this);
+			el.innerHTML = "<div class=\"mms-host\"><div class=\"mms-host-label label\"></div><div class=\"mms-host-body\"></div></div>";
+			const body = el.querySelector(".mms-host-body");
+			const title = mod?.data.header || name.replace(/^MMM-/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
+			el.querySelector(".mms-host-label").textContent = `${number ? `${number} — ` : ""}${title}`;
+			if (!mod) {
+				body.innerHTML = `<span class="label">${name} is not in config.js</span>`;
+				return {};
+			}
+
+			// columns grow with their content, so they get a ceiling; cells and the band are fixed
+			const maxHeight = slot.kind === "half" ? (layout === "landscape" ? 300 : 460) : null;
+			let wrapper = null;
+			let home = null;
+			let observer = null;
+
+			const fit = () => {
+				if (!wrapper) return;
+				wrapper.style.transform = "none";
+				const w = wrapper.offsetWidth;
+				const h = wrapper.offsetHeight;
+				if (!w || !h) return;
+				const room = maxHeight ?? body.clientHeight;
+				const k = Math.min(1, body.clientWidth / w, room / h);
+				wrapper.style.transform = `scale(${k})`;
+				if (maxHeight) body.style.height = `${Math.ceil(h * k)}px`;
+			};
+
+			const attach = () => {
+				if (wrapper) return;
+				const found = document.getElementById(mod.identifier);
+				if (!found) return; // not created yet; DOM_OBJECTS_CREATED calls attach again
+				wrapper = found;
+				home = { parent: wrapper.parentNode, next: wrapper.nextSibling };
+				body.appendChild(wrapper);
+				wrapper.classList.add("mms-hosted");
+				observer = new ResizeObserver(fit);
+				observer.observe(wrapper);
+				observer.observe(body);
+				fit();
+			};
+
+			attach();
+			return {
+				attach,
+				destroy () {
+					observer?.disconnect();
+					if (!wrapper) return;
+					wrapper.classList.remove("mms-hosted");
+					wrapper.style.transform = "";
+					// back where MagicMirror put it (under the full-screen stage)
+					if (home?.parent?.isConnected) home.parent.insertBefore(wrapper, home.next?.parentNode === home.parent ? home.next : null);
+				}
+			};
 		},
 
 		/* The DOM skeleton of each layout. Slots are empty elements widgets draw into. */
