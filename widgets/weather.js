@@ -1,6 +1,7 @@
 /*
  * Weather (half): temperature, condition, high/low/feels, a 12-hour bar chart
- * with rainy hours hatched, and when rain starts. Data: providers/weather.js.
+ * with rainy hours hatched, and when rain starts. Data: a weather source, e.g.
+ * MagicMirror's weather module (the chart needs one with type "hourly").
  * Landscape draws the compact version from PosterLandscape.dc.html.
  */
 StudioWidgets.register("weather", {
@@ -47,7 +48,7 @@ StudioWidgets.register("weather", {
 								<div class="mmp-small label">${label}</div>
 							</div>
 						</div>
-						<div class="mmp-bars" role="img" aria-label="Next 12 hours">${bars}</div>
+						${bars ? `<div class="mmp-bars" role="img" aria-label="Next 12 hours">${bars}</div>` : ""}
 					</div>
 				</div>`
 				: `
@@ -60,8 +61,8 @@ StudioWidgets.register("weather", {
 							<div class="mmp-small label">${label}<br>Feels ${deg(data.feels)}</div>
 						</div>
 					</div>
-					<div class="mmp-bars" role="img" aria-label="Next 12 hours">${bars}</div>
-					<div class="mmp-rainkey label"><i></i><span>${rain}</span></div>
+					${bars ? `<div class="mmp-bars" role="img" aria-label="Next 12 hours">${bars}</div>` : ""}
+					${rain ? `<div class="mmp-rainkey label"><i></i><span>${rain}</span></div>` : ""}
 				</div>`;
 		};
 

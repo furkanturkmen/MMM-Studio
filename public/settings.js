@@ -542,179 +542,20 @@
 		if (endDrag()) suppressClick = true;
 	});
 
-	/* ---------- 09 — Data: where the widgets' information comes from ---------- */
-
-	function summary (shape, d) {
-		if (!d) return "";
-		switch (shape) {
-			case "weather": return `${d.temp}° · ${d.text}`;
-			case "events": return `${d.events.length} event${d.events.length === 1 ? "" : "s"} coming`;
-			case "headlines": return `${d.items.length} headlines`;
-			case "services": return `${d.up} of ${d.total} up`;
-			case "host": return `load ${d.load.toFixed(1)} · memory ${Math.round(d.memUsed * 100)}%`;
-			case "media": return d.playing ? `playing ${d.playing.title}` : "nothing playing";
-			case "transfers": return `${d.active.length} downloading`;
-			case "upcoming": return `${d.items.length} coming`;
-			case "metric": return `${d.value}${d.unit ? ` ${d.unit}` : ""}`;
-			default: return "works";
-		}
-	}
+	/* ---------- 09 — Data: which module feeds what (read only) ---------- */
 
 	function dataCard () {
 		if (!data) return "";
-		const rows = data.sources.map((x) => {
-			const type = x.type === "module" ? "From the MagicMirror module" : data.types[x.type]?.label || x.type;
-			const bad = x.missing?.length ? `missing ${x.missing.join(", ")}` : x.status?.error ? x.status.error : "";
-			return `<button type="button" class="src" data-src="${esc(x.id)}" ${x.type === "module" ? "disabled" : ""}>
-				<span class="src-top"><span class="src-name">${esc(x.label)}</span><span class="src-shape">${esc(data.shapes[x.shape]?.label || x.shape)}</span></span>
-				<span class="src-desc">${esc(type)}${bad ? ` · <span class="src-bad">${esc(bad)}</span>` : ""}</span>
-			</button>`;
-		}).join("");
+		const byModule = {};
+		for (const x of data.sources) (byModule[x.module] = byModule[x.module] || []).push(x);
+		const rows = Object.entries(byModule).map(([mod, list]) => `
+			<div class="src">
+				<span class="src-top"><span class="src-name">${esc(mod)}</span><span class="src-shape">${list[0].type === "translated" ? "MagicMirror" : "module"}</span></span>
+				<span class="src-desc">${list.map((x) => esc(data.shapes[x.shape]?.label || x.shape)).join(" · ")}</span>
+			</div>`).join("");
 		return card("09 — Data", `
-			<p class="hint">Where the widgets get their information. Changes here are saved straight away.</p>
-			<div class="srcs">${rows}</div>
-			<button type="button" class="btn btn-ghost src-add" data-src-add>+ Add a source</button>`);
-	}
-
-	const pinValue = () => {
-		const el = document.getElementById("pin");
-		if (el && el.value) return el.value;
-		try { return sessionStorage.getItem("studio-pin") || ""; } catch { return ""; }
-	};
-
-	async function post (url, body) {
-		const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, pin: pinValue() }) });
-		const out = await res.json().catch(() => ({}));
-		if (!res.ok) throw new Error(out.error || `Error ${res.status}`);
-		return out;
-	}
-
-	const slug = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 28) || "source";
-	function uniqueId (base) {
-		const taken = new Set(data.sources.map((x) => x.id));
-		let id = slug(base);
-		for (let n = 2; taken.has(id); n++) id = `${slug(base).slice(0, 26)}-${n}`;
-		return id;
-	}
-
-	function openSheetWith (title, sub, body, onClick) {
-		closeSheet();
-		sheet = document.createElement("div");
-		sheet.className = "sheet-wrap";
-		sheet.innerHTML = `
-			<div class="sheet-scrim" data-close></div>
-			<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-				<div class="sheet-handle" aria-hidden="true"></div>
-				<div class="sheet-head">
-					<div><h2 id="sheet-title">${esc(title)}</h2><span class="hint">${esc(sub)}</span></div>
-					<button type="button" class="sheet-close" data-close aria-label="Close">✕</button>
-				</div>
-				${body}
-			</div>`;
-		document.body.appendChild(sheet);
-		document.body.classList.add("has-sheet");
-		requestAnimationFrame(() => sheet && sheet.classList.add("is-open"));
-		sheet.addEventListener("click", (e) => {
-			if (e.target.closest("[data-close]")) return closeSheet();
-			onClick(e);
-		});
-	}
-
-	/* Step 1 of adding: pick a type. */
-	function openTypePicker () {
-		const picks = Object.entries(data.types).map(([id, t]) => `
-			<button type="button" class="pick" data-type="${esc(id)}">
-				<span class="pick-name">${esc(t.label)}</span>
-				<span class="pick-desc">${esc(t.desc)} · ${esc(data.shapes[t.shape]?.label || t.shape)}</span>
-			</button>`).join("");
-		openSheetWith("Add a source", "What kind of information?", `<div class="picks">${picks}</div>`, (e) => {
-			const t = e.target.closest("[data-type]");
-			if (t) openSourceSheet(null, t.dataset.type);
-		});
-	}
-
-	/* Edit (or, with no id, add) a source: its fields, Test, Save, Delete. */
-	function openSourceSheet (id, newType) {
-		const src = id ? data.sources.find((x) => x.id === id) : { id: null, type: newType, label: data.types[newType].label, options: {} };
-		const type = data.types[src.type];
-		const field = (key, f) => {
-			const v = src.options[key];
-			const ph = f.default !== undefined ? String(f.default) : "";
-			const hint = [f.hint, ph.startsWith("env:") ? `Empty uses ${ph.slice(4)} from the server's environment` : ""].filter(Boolean).join(". ");
-			let input;
-			if (f.type === "list") input = `<textarea id="f-${key}" rows="3" data-field="${key}">${esc((v || []).join("\n"))}</textarea>`;
-			else if (f.type === "number") input = `<input id="f-${key}" type="number" inputmode="decimal" step="any" data-field="${key}" value="${v ?? ""}" placeholder="${esc(ph)}">`;
-			else if (f.type === "secret") input = `<input id="f-${key}" type="password" autocomplete="off" data-field="${key}" value="${esc(v ?? "")}" placeholder="${v ? "saved" : ph.startsWith("env:") ? "" : esc(ph)}">`;
-			else input = `<input id="f-${key}" type="${f.type === "url" ? "url" : "text"}" autocomplete="off" data-field="${key}" value="${esc(v ?? "")}" placeholder="${ph.startsWith("env:") ? "" : esc(ph)}">`;
-			return `<label class="field" for="f-${key}"><span>${esc(f.label)}${f.required && !ph ? " *" : ""}</span>${input}${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</label>`;
-		};
-		const body = `
-			<div class="form">
-				<label class="field" for="f-label"><span>Name</span><input id="f-label" type="text" data-label value="${esc(src.label)}"></label>
-				${Object.entries(type.fields).map(([k, f]) => field(k, f)).join("")}
-				<p class="hint form-result" id="src-result" aria-live="polite"></p>
-				<div class="actions">
-					${id ? "<button type=\"button\" class=\"btn btn-ghost\" data-delete>Delete</button>" : ""}
-					<button type="button" class="btn btn-ghost" data-test>Test</button>
-					<button type="button" class="btn btn-primary" data-save>${id ? "Save" : "Add"}</button>
-				</div>
-			</div>`;
-		const read = () => {
-			const options = {};
-			for (const el of sheet.querySelectorAll("[data-field]")) {
-				const f = type.fields[el.dataset.field];
-				if (el.value.trim() === "") continue;
-				options[el.dataset.field] = f.type === "list" ? el.value.split("\n").map((x) => x.trim()).filter(Boolean) : f.type === "number" ? Number(el.value) : el.value.trim();
-			}
-			const label = sheet.querySelector("[data-label]").value.trim() || type.label;
-			return { id: id || uniqueId(label), type: src.type, label, options };
-		};
-		const say = (text, bad) => {
-			const el = sheet.querySelector("#src-result");
-			el.textContent = text;
-			el.classList.toggle("is-bad", Boolean(bad));
-		};
-		const serverList = () => data.sources.filter((x) => x.type !== "module").map(({ id: i, type: t, label, options }) => ({ id: i, type: t, label, options }));
-		let armed = false;
-		openSheetWith(id ? src.label : `New: ${type.label}`, data.shapes[type.shape]?.label || "", body, async (e) => {
-			if (e.target.closest("[data-test]")) {
-				say("Testing…");
-				try {
-					const r = await post(`${SRC_API}/test`, { source: read() });
-					say(r.error ? `Didn't work: ${r.error}` : `Works · ${summary(type.shape, r.data)}`, r.error);
-				} catch (err) {
-					say(err.message, true);
-				}
-			} else if (e.target.closest("[data-save]")) {
-				const next = read();
-				const list = serverList();
-				const i = list.findIndex((x) => x.id === next.id);
-				if (i === -1) list.push(next);
-				else list[i] = next;
-				try {
-					data.sources = (await post(SRC_API, { sources: list })).sources;
-					closeSheet();
-					render();
-				} catch (err) {
-					say(err.message, true);
-				}
-			} else if (e.target.closest("[data-delete]")) {
-				const btn = e.target.closest("[data-delete]");
-				if (!armed) {
-					// a second tap deletes; no browser dialog
-					armed = true;
-					btn.textContent = "Tap again to delete";
-					return;
-				}
-				try {
-					data.sources = (await post(SRC_API, { sources: serverList().filter((x) => x.id !== id) })).sources;
-					closeSheet();
-					render();
-				} catch (err) {
-					say(err.message, true);
-				}
-			}
-		});
+			<p class="hint">The mirror draws data that other modules fetch. These modules in config.js offer data; add a module there to get more.</p>
+			<div class="srcs">${rows || "<p class=\"hint\">No module offers data yet.</p>"}</div>`);
 	}
 
 	function applyBar () {
@@ -742,9 +583,6 @@
 	/* ---------- events (delegated) ---------- */
 
 	app.addEventListener("click", (e) => {
-		const src = e.target.closest("[data-src]");
-		if (src) return openSourceSheet(src.dataset.src);
-		if (e.target.closest("[data-src-add]")) return openTypePicker();
 		const slot = e.target.closest(".slot");
 		if (slot) {
 			if (suppressClick) { suppressClick = false; return; }

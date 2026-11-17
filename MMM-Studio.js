@@ -7,10 +7,10 @@
  * node_helper (saved to config/studio-settings.json) and arrive here over the
  * socket, so the mirror, the phone page and the touch panel stay in sync.
  *
- * Data: widgets draw shapes of data (lib/shapes.js). The server polls the
- * configured sources and sends STUDIO_DATA per source; MagicMirror's own
- * calendar, newsfeed and weather are read from their broadcasts here
- * ("mm:<module>" sources). Each slot is bound to one source per shape.
+ * Data: MMM-Studio fetches nothing. Widgets draw shapes of data (lib/shapes.js)
+ * that other modules broadcast: MagicMirror's calendar, newsfeed and weather
+ * (translated here), and modules that send STUDIO_PROVIDE. Each slot is bound
+ * to one source per shape.
  */
 (function () {
 	Module.register("MMM-Studio", {
@@ -82,9 +82,27 @@
 				this.fit();
 				return;
 			}
-			// MagicMirror's own modules sharing their data: keep it as an "mm:<module>" source
 			const name = sender?.name;
-			const src = name && StudioShapes.MODULE_SOURCES[name];
+			if (!name || sender === this) return;
+
+			// a module speaking our language: { shape, data }
+			if (notification === StudioShapes.PROVIDE) {
+				const shape = payload?.shape;
+				if (!StudioShapes.SHAPES[shape] || !payload.data || typeof payload.data !== "object") return;
+				const id = StudioShapes.providerId(name, shape);
+				// not declared in studioProvides (or the list came later): add it now
+				if (!this.sources.some((x) => x.id === id)) {
+					this.sources = this.sources.concat(StudioShapes.providerSource(name, shape));
+					this.feeds[id] = { source: id, shape, data: payload.data, at: Date.now() };
+					this.render();
+					return;
+				}
+				this.receive({ source: id, shape, data: payload.data, at: Date.now() });
+				return;
+			}
+
+			// MagicMirror's own modules broadcasting their data anyway: translate it
+			const src = StudioShapes.MODULE_SOURCES[name];
 			if (!src || src.notification !== notification) return;
 			const id = `mm:${name}`;
 			let data;
@@ -117,10 +135,11 @@
 				this.settings = StudioCore.sanitize(payload);
 				this.render();
 			} else if (notification === "STUDIO_SOURCES") {
-				this.sources = Array.isArray(payload) ? payload : [];
+				// what config.js offers, plus anything a module provided without declaring it
+				const list = Array.isArray(payload) ? payload : [];
+				const extra = this.sources.filter((x) => !list.some((y) => y.id === x.id));
+				this.sources = list.concat(extra);
 				this.render(); // bindings may point elsewhere now
-			} else if (notification === "STUDIO_DATA") {
-				this.receive(payload);
 			}
 		},
 
@@ -172,7 +191,6 @@
 			this.size = layout.size;
 
 			const numbers = StudioCore.sectionNumbers(this.settings);
-			const needed = new Set(); // server sources to poll
 			for (const slot of layout.slots) {
 				const el = canvas.querySelector(`[data-slot="${slot.id}"]`);
 				const widget = slots[slot.id];
@@ -205,7 +223,6 @@
 					const inst = this.instances[slot.id];
 					inst.bound = bound;
 					for (const [shape, id] of Object.entries(bound)) {
-						if (!id.startsWith("mm:")) needed.add(id);
 						if (this.feeds[id]) inst.onData?.(shape, this.feeds[id]); // data already here
 					}
 				} catch (err) {
@@ -213,7 +230,6 @@
 					el.replaceChildren();
 				}
 			}
-			if (needed.size) this.sendSocketNotification("STUDIO_NEED", { sources: [...needed] });
 		},
 
 		/*

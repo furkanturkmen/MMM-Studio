@@ -59,8 +59,11 @@ The user wants to edit on the mirror itself, not only on the phone: resize tiles
 - **Input:** mouse now (any browser showing the mirror), the same code works by touch later. The phone page stays.
 - **Layout:** a snap grid (like phone home-screen widgets): tiles snap to cells and resize by whole cells.
 - **Sizes:** size classes (small / medium / large / wide), like iOS widgets: a smaller tile shows less, not smaller text.
-- **Data first.** Size classes only work for tiles we draw, so the mirror fetches the data itself and draws it. Every source delivers one **shape** (`lib/shapes.js`); a widget draws a shape, so it works with any source of it.
-- **Third-party modules: "Show as" per tile.** *Original* (as the module draws it, scaled), *In theme* (restyle layer), or *Native* (drawn by the mirror from the module's data: read from its broadcasts, or fetched by our own source). Native is offered only where possible. `studioAware` stays as an option for other module authors; MMM-Homelab and MMM-ProClubs move to sources + native widgets over time.
+- **Data first, and MMM-Studio fetches nothing** (decided 2026-11-18, replacing the built-in sources of the first attempt). MMM-Studio only draws: layout, styling, editing. Other modules fetch, MMM-Studio draws their data. Every piece of data has a **shape** (`lib/shapes.js`); a widget draws a shape, so it works with any module that offers it.
+  - MagicMirror's own weather, calendar and newsfeed are read through **translators** (their broadcasts `WEATHER_UPDATED`, `CALENDAR_EVENTS`, `NEWS_FEED`).
+  - Other modules speak MMM-Studio's language: `studioProvides: [shapes]` and `sendNotification("STUDIO_PROVIDE", { shape, data })`. MMM-Homelab does this for services, host, media, transfers, upcoming. A data-only module needs no position.
+  - Homelab services (Jellyfin, qBittorrent, Sonarr/Radarr, Uptime Kuma) belong in modules, never in MMM-Studio.
+- **Third-party modules: "Show as" per tile.** *Original* (as the module draws it, scaled), *In theme* (restyle layer), or *Native* (drawn by MMM-Studio from the module's data, possible when there is a translator or the module provides data). `studioAware` stays as an option for module authors.
 
 Build order:
 
@@ -74,14 +77,14 @@ Build order:
 
 ### Step 1 — data layer: done
 
-- `sources/`: one file per source type: `open-meteo` (weather, now + 12 h + 7 days), `ics` (calendar link, repeats expanded with node-ical), `rss`, `uptime-kuma`, `host` (this server), `jellyfin`, `qbittorrent`, `arr` (Sonarr + Radarr), `json` (one number from any JSON address, with history). Each declares its shape, interval and fields.
-- `lib/source-store.js`: the configured sources in `config/studio-sources.json` (mode 600). Until that file exists, a starting set comes from `config.js` and the environment. Secret fields leave the server only as `__saved__`; sending that back keeps the stored value. A field may be `env:NAME`; defaults for keys are env references, so `.env` keeps working. Sources poll only while a screen uses them, keep the last good data on errors and retry after a minute.
-- MagicMirror's own **calendar, newsfeed and weather** are read from their broadcasts (`CALENDAR_EVENTS`, `NEWS_FEED`, `WEATHER_UPDATED`) as `mm:<module>` sources, in the browser.
-- Widgets declare the shapes they draw (`needs`); `settings.bind` picks the source per slot and shape, else the first source of that shape.
-- New **agenda** widget (events, half column): by day, all-day and timed, drops rows that don't fit.
-- Phone page **09 — Data**: list with status, add (pick a type, fill in, **Test**, Add), edit, delete (tap twice). Saved straight away. The slot sheet shows "… from" when a shape has several sources.
-- API: `GET /api/sources`, `POST /api/sources` (whole list, PIN), `POST /api/sources/test`.
-- Tested on :8092: every type fetches real data (Jellyfin playing, Sonarr/Radarr, Uptime Kuma, NOS, Google holiday calendar), the agenda draws the holidays from MagicMirror's calendar module, secret round trip, phone add/test flow, no console errors.
+- `lib/shapes.js`: the shapes and their fields; translators for MagicMirror's weather, calendar and newsfeed; the `STUDIO_PROVIDE` contract; source ids `mm:calendar`, `mm:mmm-homelab.media`.
+- node_helper lists which module offers what (translators for modules in `config.js`, plus `studioProvides` read from each module's file): `GET /MMM-Studio/api/sources`, socket `STUDIO_SOURCES`. A module that provides without declaring is added when its data arrives.
+- Widgets declare the shapes they draw (`needs`); `settings.bind` picks the source per slot and shape, else the first one.
+- New **agenda** widget (events, half column). Weather draws without the chart when the module has no hourly data.
+- Phone page **09 — Data** lists the modules and what they offer; the slot sheet shows "… from" when a shape has several sources.
+- MMM-Homelab hands over services, host, media, transfers and upcoming (never its demo data).
+- A first attempt built fetching into MMM-Studio (sources/ for Open-Meteo, iCal, RSS, Uptime Kuma, Jellyfin, …); removed the same day at the user's request.
+- Tested on :8092: weather and agenda from MagicMirror's modules, now playing and services from MMM-Homelab, no console errors.
 
 ## Settled
 
@@ -91,7 +94,8 @@ Build order:
 
 ## Open questions
 
-- Which calendar the user wants on the agenda (a calendar link added under 09 — Data), or MagicMirror's calendar module.
+- Which calendar the user wants on the agenda (a calendar link in MagicMirror's calendar module).
+- Widgets for downloads (transfers) and coming soon (upcoming).
 - Which extras of v2 step 7 to build.
 - What fills the transit slot: a stop (OVapi), or another widget.
 - Whether the engine should switch the user's `config.js` over once it works. Ask first; never edit `config.js` without asking.

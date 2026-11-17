@@ -215,27 +215,11 @@ body.has-sheet { overflow: hidden; }
 
 /* ---------- 09 — Data ---------- */
 .srcs { display: flex; flex-direction: column; }
-.src { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 12px 0; border: 0; border-top: 1px solid var(--ui-border); background: transparent; text-align: left; }
-.src:disabled { color: inherit; cursor: default; }
+.src { display: flex; flex-direction: column; gap: 3px; padding: 12px 0; border-top: 1px solid var(--ui-border); }
 .src-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .src-name { font-size: 16px; font-weight: 500; }
 .src-shape { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--ui-muted); white-space: nowrap; }
 .src-desc { font-size: 13px; color: var(--ui-muted); }
-.src-bad { color: var(--ui-bad); }
-.src-add { width: 100%; }
-
-.form { display: flex; flex-direction: column; gap: 14px; }
-.field { display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
-.field input, .field textarea {
-	width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 12px;
-	border: 1px solid var(--ui-border-3); background: var(--ui-sunk); color: var(--ui-text);
-	font: inherit; font-size: 16px; /* 16px: no zoom on focus in iOS */
-}
-.field textarea { resize: vertical; line-height: 1.4; }
-.form-result:empty { display: none; }
-.form-result { color: var(--ui-text-2); }
-.form-result.is-bad { color: var(--ui-bad); }
-
 .sheet-bind { margin-bottom: 14px; }
 .seg-wrap { flex-wrap: wrap; }
 .seg-wrap button { flex: 1 1 40%; padding: 0 10px; }
