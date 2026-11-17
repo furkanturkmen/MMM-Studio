@@ -10,12 +10,15 @@
 	const C = window.StudioCore;
 	const API = "/MMM-Studio/api/settings";
 	const SRC_API = "/MMM-Studio/api/sources";
+	const MOD_API = "/MMM-Studio/api/modules";
 	const app = document.getElementById("app");
 
 	let server = null; // settings as saved on the mirror
 	let state = null; // settings being edited here
 	let catalog = null; // { layouts, widgets, pinRequired }
-	let data = null; // { types, shapes, sources } — sources are saved straight away, not with Apply
+	let data = null; // { shapes, sources, modules }
+	let modcfg = null; // { allowed, editable, reason, positions, entries, self, modules: { name: { builtIn, defaults } } }
+	let restarting = false;
 	let dirty = false;
 	let online = true;
 	let appliedAt = "";
@@ -44,12 +47,14 @@
 	/* ---------- server ---------- */
 
 	async function load () {
-		const before = JSON.stringify([server, online, data]);
+		if (restarting) return;
+		const before = JSON.stringify([server, online, data, modcfg && modcfg.entries]);
 		try {
-			const [res, srcRes] = await Promise.all([fetch(API, { cache: "no-store" }), fetch(SRC_API, { cache: "no-store" })]);
+			const [res, srcRes, modRes] = await Promise.all([API, SRC_API, MOD_API].map((u) => fetch(u, { cache: "no-store" })));
 			if (!res.ok) throw new Error(res.status);
 			const body = await res.json();
 			if (srcRes.ok) data = await srcRes.json();
+			if (modRes.ok) modcfg = await modRes.json();
 			catalog = { layouts: body.layouts, widgets: body.widgets, pinRequired: body.pinRequired };
 			server = C.sanitize(body.settings);
 			if (!dirty) state = clone(server);
@@ -58,7 +63,7 @@
 			online = false;
 		}
 		// only redraw when something changed (a redraw would close an open picker)
-		if (JSON.stringify([server, online, data]) !== before || !app.querySelector(".card")) render();
+		if (JSON.stringify([server, online, data, modcfg && modcfg.entries]) !== before || !app.querySelector(".card")) render();
 	}
 
 	async function apply () {
@@ -599,19 +604,281 @@
 			} else {
 				facts.push(fact("Now", "<span class=\"mod-no\">Installed, not in config.js. Add it there to use it.</span>"));
 			}
+			let actions = "";
+			if (modcfg && modcfg.editable) {
+				const entries = modcfg.entries.map((e, i) => [e, i]).filter(([e]) => e.module === m.name);
+				actions = entries.length
+					? entries.map(([e, i], n) => `<button type="button" class="btn btn-ghost mod-btn" data-entry="${i}">Settings${entries.length > 1 ? ` · ${esc(e.header || (e.position ? e.position.replace(/_/g, " ") : `#${n + 1}`))}` : ""}</button>`).join("")
+					: `<button type="button" class="btn btn-ghost mod-btn" data-add-module="${esc(m.name)}">Add to mirror</button>`;
+				actions = `<div class="mod-actions">${actions}</div>`;
+			}
 			return `
 				<div class="mod${used ? "" : " is-unused"}">
 					<div class="mod-top"><span class="mod-name">${esc(m.name)}</span><span class="mod-tag">${m.builtIn ? "MagicMirror" : "Installed"}</span></div>
 					${desc ? `<p class="mod-desc">${esc(desc)}</p>` : ""}
 					<dl class="mod-facts">${facts.join("")}</dl>
+					${actions}
 				</div>`;
 		};
 		const inUse = data.modules.filter((m) => m.instances.length);
 		const unused = data.modules.filter((m) => !m.instances.length);
 		return card("09 — Modules", `
 			<p class="hint">Every module on this mirror. <b>Original</b>: as the module draws itself. <b>In theme</b>: redrawn in the mirror's fonts and colours. <b>Native</b>: MMM-Studio draws the module's data in its own widgets.</p>
+			${modcfg && !modcfg.editable ? `<p class="hint">Changing modules' settings here is off: ${esc(modcfg.reason)}.</p>` : ""}
 			<div class="mods">${inUse.map(one).join("")}</div>
 			${unused.length ? `<span class="mods-sub">Installed, not in use</span><div class="mods">${unused.map(one).join("")}</div>` : ""}`);
+	}
+
+	/* ---------- a module's settings (rewrites config.js, then MagicMirror restarts) ---------- */
+
+	const PROVIDERS = ["openmeteo", "openweathermap", "yr", "smhi", "buienradar", "weathergov", "envcanada", "ukmetofficedatahub", "weatherbit", "weatherapi", "weatherflow", "pirateweather", "fmi"];
+	// hand-made fields for MagicMirror's own modules; everything else is under "All settings"
+	const SPECS = {
+		weather: [
+			{ key: "weatherProvider", label: "Weather service", type: "select", options: PROVIDERS.map((x) => [x, x]) },
+			{ key: "type", label: "Shows", type: "select", options: [["current", "Now"], ["forecast", "Next days"], ["hourly", "Next hours"]] },
+			{ key: "lat", label: "Latitude", type: "number" },
+			{ key: "lon", label: "Longitude", type: "number" },
+			{ key: "location", label: "Place name", type: "text" },
+			{ key: "units", label: "Units", type: "select", options: [["metric", "°C, km/h"], ["imperial", "°F, mph"]] },
+			{ key: "apiKey", label: "API key", type: "text", hint: "Only for services that need one (not Open-Meteo)" }
+		],
+		calendar: [
+			{ key: "calendars", label: "Calendars", type: "list", item: [["name", "Name"], ["url", "Link (iCal / .ics)"], ["symbol", "Icon"]], hint: "Google Calendar: settings → your calendar → Secret address in iCal format" },
+			{ key: "maximumEntries", label: "How many appointments", type: "number" },
+			{ key: "maximumNumberOfDays", label: "Days ahead", type: "number" }
+		],
+		newsfeed: [
+			{ key: "feeds", label: "News feeds", type: "list", item: [["title", "Name"], ["url", "Feed address (RSS)"]] },
+			{ key: "showSourceTitle", label: "Show the source", type: "bool" },
+			{ key: "showPublishDate", label: "Show when published", type: "bool" }
+		],
+		clock: [
+			{ key: "displayType", label: "Clock", type: "select", options: [["digital", "Digital"], ["analog", "Analog"], ["both", "Both"]] },
+			{ key: "displaySeconds", label: "Seconds", type: "bool" },
+			{ key: "showDate", label: "Date", type: "bool" },
+			{ key: "showWeek", label: "Week number", type: "bool" }
+		],
+		compliments: [
+			{ key: "compliments", label: "Texts per time of day", type: "json" }
+		]
+	};
+
+	const pinValue = () => {
+		const el = document.getElementById("pin");
+		if (el && el.value) return el.value;
+		try { return sessionStorage.getItem("studio-pin") || ""; } catch { return ""; }
+	};
+
+	function openSheetWith (title, sub, body, onClick) {
+		closeSheet();
+		sheet = document.createElement("div");
+		sheet.className = "sheet-wrap";
+		sheet.innerHTML = `
+			<div class="sheet-scrim" data-close></div>
+			<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+				<div class="sheet-handle" aria-hidden="true"></div>
+				<div class="sheet-head">
+					<div><h2 id="sheet-title">${esc(title)}</h2><span class="hint">${esc(sub)}</span></div>
+					<button type="button" class="sheet-close" data-close aria-label="Close">✕</button>
+				</div>
+				${body}
+			</div>`;
+		document.body.appendChild(sheet);
+		document.body.classList.add("has-sheet");
+		requestAnimationFrame(() => sheet && sheet.classList.add("is-open"));
+		sheet.addEventListener("click", (e) => {
+			if (e.target.closest("[data-close]") && !restarting) return closeSheet();
+			onClick(e);
+		});
+	}
+
+	// a field's type from its default (or current) value
+	const typeOf = (v) => (typeof v === "boolean" ? "bool" : typeof v === "number" ? "number" : v !== null && typeof v === "object" ? "json" : "text");
+	const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+	function fieldHtml (f, value, def) {
+		const id = `mf-${f.key}`;
+		const label = esc(f.label || f.key);
+		const hint = f.hint ? `<span class="hint">${esc(f.hint)}</span>` : "";
+		const attrs = `id="${id}" data-mf="${esc(f.key)}" data-type="${f.type}"`;
+		if (f.type === "bool") {
+			const on = Boolean(value ?? def);
+			return `<button type="button" class="switch" role="switch" aria-checked="${on}" ${attrs}>
+				<span class="switch-text"><span>${label}</span>${f.hint ? `<span>${esc(f.hint)}</span>` : ""}</span>
+				<span class="track" aria-hidden="true"><span class="knob"></span></span></button>`;
+		}
+		if (f.type === "select") {
+			const cur = value ?? def;
+			const opts = f.options.map(([v, t]) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("");
+			const extra = cur !== undefined && cur !== null && !f.options.some(([v]) => String(v) === String(cur)) ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : "";
+			return `<label class="field" for="${id}"><span>${label}</span><select ${attrs}>${extra}${opts}</select>${hint}</label>`;
+		}
+		if (f.type === "list") {
+			const rows = (Array.isArray(value) ? value : Array.isArray(def) ? def : []).map((item) => listRow(f, item)).join("");
+			return `<div class="field"><span>${label}</span><div class="mf-list" ${attrs}>${rows}</div>
+				<button type="button" class="btn btn-ghost mf-add" data-list-add="${esc(f.key)}">+ Add</button>${hint}</div>`;
+		}
+		if (f.type === "json") {
+			const v = value !== undefined ? value : def;
+			return `<label class="field" for="${id}"><span>${label}</span><textarea rows="5" spellcheck="false" ${attrs}>${esc(JSON.stringify(v ?? null, null, 2))}</textarea>${hint || "<span class=\"hint\">In JSON</span>"}</label>`;
+		}
+		const ph = def !== undefined && def !== null && def !== "" ? String(def) : "";
+		return `<label class="field" for="${id}"><span>${label}</span><input type="${f.type === "number" ? "number" : "text"}" ${f.type === "number" ? "inputmode=\"decimal\" step=\"any\"" : "autocomplete=\"off\""} ${attrs} value="${esc(value ?? "")}" placeholder="${esc(ph)}">${hint}</label>`;
+	}
+
+	function listRow (f, item = {}) {
+		return `<div class="mf-row">${f.item.map(([k, t]) => `<input type="text" autocomplete="off" data-item="${esc(k)}" placeholder="${esc(t)}" aria-label="${esc(t)}" value="${esc(item[k] ?? "")}">`).join("")}
+			<button type="button" class="mf-del" data-list-del aria-label="Remove">✕</button></div>`;
+	}
+
+	/* Edit config.js entry `index`, or add `newName` (index null). */
+	function openEntrySheet (index, newName) {
+		const entry = index === null ? { module: newName } : clone(modcfg.entries[index]);
+		const name = entry.module;
+		const info = modcfg.modules[name] || { defaults: {} };
+		const defs = info.defaults || {};
+		const cfg = entry.config || {};
+		const spec = info.builtIn && SPECS[name] ? SPECS[name] : [];
+		const specKeys = new Set(spec.map((f) => f.key));
+		const rest = [...new Set([...Object.keys(defs), ...Object.keys(cfg)])].filter((k) => !specKeys.has(k)).sort();
+		const fields = [...spec.map((f) => ({ ...f, main: true })), ...rest.map((k) => ({ key: k, type: typeOf(defs[k] ?? cfg[k]) }))];
+
+		const posOpts = [["", "None: runs in the background (only fetches)"], ...modcfg.positions.map((x) => [x, x.replace(/_/g, " ")])];
+		const body = `
+			<div class="form">
+				${fieldHtml({ key: "__position", label: "Position", type: "select", options: posOpts, hint: "Where MagicMirror puts it. In MMM-Studio's tiles you place it on the layout map." }, entry.position ?? "")}
+				${fieldHtml({ key: "__header", label: "Title above it", type: "text" }, entry.header)}
+				${spec.length ? spec.map((f) => fieldHtml(f, cfg[f.key], defs[f.key])).join("") : ""}
+				${rest.length ? `<details class="mf-more"${spec.length ? "" : " open"}><summary>All settings (${rest.length})</summary>
+					${rest.map((k) => fieldHtml({ key: k, type: typeOf(defs[k] ?? cfg[k]) }, cfg[k], defs[k])).join("")}</details>` : ""}
+				<p class="hint">Saving rewrites config.js (a backup is kept) and restarts MagicMirror: the mirror is black for a few seconds.</p>
+				<p class="hint form-result" id="mf-result" aria-live="polite"></p>
+				<div class="actions">
+					${index !== null && name !== modcfg.self ? "<button type=\"button\" class=\"btn btn-ghost\" data-remove>Remove</button>" : ""}
+					<button type="button" class="btn btn-primary" data-save>${index === null ? "Add and restart" : "Save and restart"}</button>
+				</div>
+			</div>`;
+
+		const say = (text, bad) => {
+			const el = sheet.querySelector("#mf-result");
+			el.textContent = text;
+			el.classList.toggle("is-bad", Boolean(bad));
+		};
+
+		/* The form back into a config.js entry; only changed settings are written. */
+		const readEntry = () => {
+			const out = { ...entry };
+			delete out.position;
+			delete out.header;
+			const pos = sheet.querySelector('[data-mf="__position"]').value;
+			if (pos) out.position = pos;
+			const head = sheet.querySelector('[data-mf="__header"]').value.trim();
+			if (head) out.header = head;
+			const next = { ...cfg };
+			for (const f of fields) {
+				const el = sheet.querySelector(`[data-mf="${CSS.escape(f.key)}"]`);
+				if (!el) continue;
+				let v;
+				if (f.type === "bool") v = el.getAttribute("aria-checked") === "true";
+				else if (f.type === "number") v = el.value.trim() === "" ? undefined : Number(el.value);
+				else if (f.type === "list") {
+					v = [...el.querySelectorAll(".mf-row")].map((row) => {
+						const item = {};
+						row.querySelectorAll("[data-item]").forEach((i) => { if (i.value.trim()) item[i.dataset.item] = i.value.trim(); });
+						return item;
+					}).filter((item) => Object.keys(item).length);
+				} else if (f.type === "json") {
+					try {
+						v = JSON.parse(el.value);
+					} catch {
+						throw new Error(`${f.label || f.key}: not valid JSON`);
+					}
+				} else v = el.value.trim() === "" ? undefined : el.value;
+				if (f.type === "number" && v !== undefined && !Number.isFinite(v)) throw new Error(`${f.label || f.key}: not a number`);
+				// a value equal to the module's default isn't written, unless it was there already
+				if (v === undefined || (same(v, defs[f.key]) && !(f.key in cfg))) delete next[f.key];
+				else next[f.key] = v;
+			}
+			if (Object.keys(next).length) out.config = next;
+			else delete out.config;
+			return out;
+		};
+
+		const send = async (entries) => {
+			try {
+				const res = await fetch(MOD_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ modules: entries, pin: pinValue() }) });
+				const out = await res.json().catch(() => ({}));
+				if (!res.ok) throw new Error(out.error || `Error ${res.status}`);
+				waitForRestart();
+			} catch (err) {
+				say(err.message === "Failed to fetch" ? "Can't reach the mirror" : err.message, true);
+			}
+		};
+
+		let armed = false;
+		openSheetWith(name, index === null ? "Add to config.js" : entry.header || (entry.position ? entry.position.replace(/_/g, " ") : "In the background"), body, (e) => {
+			const sw = e.target.closest(".switch[data-mf]");
+			if (sw) return sw.setAttribute("aria-checked", String(sw.getAttribute("aria-checked") !== "true"));
+			const add = e.target.closest("[data-list-add]");
+			if (add) {
+				const f = fields.find((x) => x.key === add.dataset.listAdd);
+				sheet.querySelector(`.mf-list[data-mf="${CSS.escape(f.key)}"]`).insertAdjacentHTML("beforeend", listRow(f));
+				return;
+			}
+			const del = e.target.closest("[data-list-del]");
+			if (del) return del.closest(".mf-row").remove();
+			if (e.target.closest("[data-save]")) {
+				let next;
+				try {
+					next = readEntry();
+				} catch (err) {
+					return say(err.message, true);
+				}
+				const entries = clone(modcfg.entries);
+				if (index === null) entries.push(next);
+				else entries[index] = next;
+				say("Saving…");
+				return send(entries);
+			}
+			const rm = e.target.closest("[data-remove]");
+			if (rm) {
+				if (!armed) {
+					armed = true;
+					rm.textContent = "Tap again to remove";
+					return;
+				}
+				say("Removing…");
+				return send(modcfg.entries.filter((_, i) => i !== index));
+			}
+		});
+	}
+
+	/* MagicMirror restarts after config.js changed: wait until it answers again. */
+	function waitForRestart () {
+		restarting = true;
+		if (sheet) {
+			sheet.querySelector(".sheet").innerHTML = `<div class="restart"><span class="dot warn"></span><h2>Restarting the mirror…</h2>
+				<p class="hint">config.js is saved. MagicMirror starts again with the new settings; this takes a few seconds.</p></div>`;
+		}
+		const started = Date.now();
+		const poll = async () => {
+			try {
+				const res = await fetch(API, { cache: "no-store" });
+				if (res.ok && Date.now() - started > 3000) {
+					restarting = false;
+					closeSheet();
+					return load();
+				}
+			} catch { /* still down */ }
+			if (Date.now() - started > 120000) {
+				restarting = false;
+				if (sheet) sheet.querySelector(".restart h2").textContent = "The mirror didn't come back";
+				return;
+			}
+			setTimeout(poll, 1500);
+		};
+		setTimeout(poll, 2500);
 	}
 
 	function applyBar () {
@@ -639,6 +906,10 @@
 	/* ---------- events (delegated) ---------- */
 
 	app.addEventListener("click", (e) => {
+		const ent = e.target.closest("[data-entry]");
+		if (ent) return openEntrySheet(Number(ent.dataset.entry));
+		const addMod = e.target.closest("[data-add-module]");
+		if (addMod) return openEntrySheet(null, addMod.dataset.addModule);
 		const slot = e.target.closest(".slot");
 		if (slot) {
 			if (suppressClick) { suppressClick = false; return; }

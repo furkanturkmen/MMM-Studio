@@ -231,3 +231,31 @@ body.has-sheet { overflow: hidden; }
 .sheet-bind { margin-bottom: 14px; }
 .seg-wrap { flex-wrap: wrap; }
 .seg-wrap button { flex: 1 1 40%; padding: 0 10px; }
+.mod-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.mod-btn { height: 44px; padding: 0 16px; font-size: 15px; }
+
+/* ---------- a module's settings ---------- */
+.form { display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.field input, .field textarea, .field select, .mf-row input {
+	width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 12px;
+	border: 1px solid var(--ui-border-3); background: var(--ui-sunk); color: var(--ui-text);
+	font: inherit; font-size: 16px; /* 16px: no zoom on focus in iOS */
+}
+.field textarea { resize: vertical; line-height: 1.4; font-family: ui-monospace, monospace; font-size: 14px; }
+.field select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ui-muted) 50%), linear-gradient(-45deg, transparent 50%, var(--ui-muted) 50%); background-position: right 20px center, right 14px center; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
+.form .switch { border-top: 0; padding-top: 0; }
+.mf-list { display: flex; flex-direction: column; gap: 10px; }
+.mf-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; padding: 10px; border-radius: 14px; border: 1px solid var(--ui-border-2); }
+.mf-row input { grid-column: 1; min-height: 44px; padding: 10px 12px; }
+.mf-del { grid-column: 2; grid-row: 1; width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--ui-border-3); background: transparent; }
+.mf-add { height: 44px; }
+.mf-more { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; border-top: 1px solid var(--ui-border); }
+.mf-more > summary { min-height: 44px; display: flex; align-items: center; font-size: 15px; color: var(--ui-text-2); cursor: pointer; }
+.mf-more[open] > summary { margin-bottom: 8px; }
+.mf-more > .field, .mf-more > .switch { margin-bottom: 14px; }
+.form-result:empty { display: none; }
+.form-result { color: var(--ui-text-2); }
+.form-result.is-bad { color: var(--ui-bad); }
+.restart { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px 4px 32px; }
+.restart h2 { margin: 0; font-family: var(--ui-display); font-size: 24px; letter-spacing: -.02em; }

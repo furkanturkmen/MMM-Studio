@@ -9,6 +9,10 @@
  *     GET  /MMM-Studio/api/settings
  *     POST /MMM-Studio/api/settings   { settings, pin? }  (partial: only the keys given change)
  *     GET  /MMM-Studio/api/sources   shapes, and which module offers which (lib/shapes.js)
+ *     GET  /MMM-Studio/api/modules   config.js's modules list, positions, installed modules and their defaults
+ *     POST /MMM-Studio/api/modules   { modules, pin? }  rewrite config.js's modules (backup kept), then restart
+ *       Only with allowConfigEdit: true in MMM-Studio's config; MagicMirror must run under
+ *       something that starts it again (Docker restart policy, pm2, systemd).
  *   LAN only through MagicMirror's ipWhitelist; optional settingsPin.
  * - MMM-Studio fetches no data: other modules do, and the mirror reads their
  *   broadcasts in the browser. Here we only list which module offers what.
@@ -22,6 +26,7 @@ const NodeHelper = require("node_helper");
 const Log = require("logger");
 const StudioCore = require("./lib/studio-core.js");
 const Shapes = require("./lib/shapes.js");
+const ConfigFile = require("./lib/config-file.js");
 
 module.exports = NodeHelper.create({
 	start () {
@@ -105,7 +110,8 @@ module.exports = NodeHelper.create({
 	 * MagicMirror's own and the installed ones, whether config.js uses them,
 	 * and what MMM-Studio can do with each (place it, redraw it, read its data).
 	 */
-	modulesInfo () {
+	/* Module folders: MagicMirror's own, and the installed ones. */
+	installedModules () {
 		const root = global.root_path || path.resolve(__dirname, "..", "..");
 		const list = (dir) => {
 			try {
@@ -116,6 +122,21 @@ module.exports = NodeHelper.create({
 				return [];
 			}
 		};
+		const builtIn = list(path.join(root, "defaultmodules"));
+		const installed = list(path.join(root, "modules")).filter((n) => !builtIn.includes(n));
+		const file = (name) => path.join(root, builtIn.includes(name) ? "defaultmodules" : "modules", name, `${name}.js`);
+		return { builtIn, installed, file };
+	},
+
+	/* A module's defaults (cached: module files don't change while running). */
+	defaultsOf (name) {
+		this.defaultsCache ??= {};
+		if (!(name in this.defaultsCache)) this.defaultsCache[name] = ConfigFile.moduleDefaults(this.installedModules().file(name));
+		return this.defaultsCache[name];
+	},
+
+	modulesInfo () {
+		const root = global.root_path || path.resolve(__dirname, "..", "..");
 		const description = (dir, name) => {
 			try {
 				return JSON.parse(fs.readFileSync(path.join(dir, name, "package.json"), "utf8")).description || "";
@@ -124,8 +145,7 @@ module.exports = NodeHelper.create({
 			}
 		};
 		const cfg = (global.config?.modules || []).filter((m) => m && m.module && !m.disabled);
-		const builtIn = list(path.join(root, "defaultmodules"));
-		const installed = list(path.join(root, "modules")).filter((n) => !builtIn.includes(n));
+		const { builtIn, installed } = this.installedModules();
 		return [...builtIn.map((n) => [n, true]), ...installed.map((n) => [n, false])]
 			.filter(([name]) => name !== this.name)
 			.map(([name, isBuiltIn]) => {
@@ -205,6 +225,46 @@ module.exports = NodeHelper.create({
 		api.get("/sources", (req, res) => {
 			res.set("Cache-Control", "no-store");
 			res.json({ shapes: Shapes.SHAPES, sources: this.sourceList(), modules: this.modulesInfo() });
+		});
+
+		// editing other modules' settings in config.js
+		api.get("/modules", (req, res) => {
+			res.set("Cache-Control", "no-store");
+			const allowed = Boolean(this.moduleConfig().allowConfigEdit);
+			let current;
+			try {
+				current = ConfigFile.read();
+			} catch (err) {
+				return res.json({ allowed, editable: false, reason: `config.js can't be read: ${err.message}` });
+			}
+			const { builtIn, installed } = this.installedModules();
+			const all = [...builtIn, ...installed].filter((n) => n !== this.name);
+			res.json({
+				allowed,
+				editable: allowed && current.editable,
+				reason: !allowed ? "Switch it on with allowConfigEdit: true in MMM-Studio's config" : current.editable ? "" : "config.js contains code (functions or regular expressions), so it can't be rewritten safely",
+				positions: ConfigFile.POSITIONS,
+				entries: current.config.modules,
+				self: this.name,
+				modules: Object.fromEntries(all.map((n) => [n, { builtIn: builtIn.includes(n), defaults: this.defaultsOf(n) }]))
+			});
+		});
+
+		api.post("/modules", (req, res) => {
+			if (!this.moduleConfig().allowConfigEdit) return res.status(403).json({ error: "Editing config.js is switched off (allowConfigEdit)" });
+			if (!this.pinOk(req.body?.pin)) return res.status(403).json({ error: "Wrong PIN" });
+			const { builtIn, installed } = this.installedModules();
+			let backup;
+			try {
+				backup = ConfigFile.writeModules(req.body?.modules, { installed: [...builtIn, ...installed], self: this.name });
+			} catch (err) {
+				return res.status(400).json({ error: err.message });
+			}
+			Log.info(`config.js rewritten from the phone page (backup ${path.basename(backup)}); restarting`);
+			res.json({ ok: true, backup: path.basename(backup), restarting: true });
+			// screens reload once the server is back
+			this.sendSocketNotification("STUDIO_RESTARTING", {});
+			setTimeout(() => process.exit(0), 1000);
 		});
 
 		this.expressApp.use(`/${this.name}/api`, api);

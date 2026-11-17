@@ -71,6 +71,14 @@ Module.register("MMM-Foo", {
 
 The shapes and their fields are listed at the top of `lib/shapes.js`. A module that doesn't do this can still be placed in a slot (as itself, or redrawn in the theme), but not drawn natively.
 
+## Editing other modules from the phone page
+
+With `allowConfigEdit: true` in MMM-Studio's config, **09 — Modules** gets a **Settings** button per module and **Add to mirror** for installed modules that aren't in `config.js` yet. MagicMirror's own modules get hand-made forms (weather place and service, calendar links, news feeds, clock options); every other module gets a form built from its own default settings.
+
+Saving rewrites `config.js` and restarts MagicMirror; every open screen reloads once it is back. Before each write the old file is kept as `config.js.studio-<time>` (the last 10). The rewrite keeps `${VAR}` placeholders but not comments or formatting. A `config.js` that holds code (functions, regular expressions) is never rewritten.
+
+MagicMirror must run under something that starts it again when it exits: a Docker restart policy (`unless-stopped`), pm2 or systemd. The option is off by default.
+
 ## Slots
 
 | Slot | Kind | Default |

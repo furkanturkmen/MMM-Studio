@@ -86,6 +86,12 @@ Build order:
 - A first attempt built fetching into MMM-Studio (sources/ for Open-Meteo, iCal, RSS, Uptime Kuma, Jellyfin, …); removed the same day at the user's request.
 - Tested on :8092: weather and agenda from MagicMirror's modules, now playing and services from MMM-Homelab, no console errors.
 
+### Modules page and editing modules (2026-11-18)
+
+- **09 — Modules** on the phone page: every module on the mirror (MagicMirror's own and installed), what data it offers and how (read by a translator, or handed over), how it can be shown (Original, In theme, Native with which widgets), and where it is now.
+- With `allowConfigEdit: true`: a Settings form per `config.js` entry (position, title, hand-made fields for weather, calendar, newsfeed, clock, compliments; "All settings" built from the module's defaults, read by running its file in a sandbox), Add to mirror, Remove (two taps). `lib/config-file.js` evaluates config.js without filling in `${VARS}`, refuses files with code, writes plain data, keeps 10 backups, never lets MMM-Studio be removed. Then the server exits and the restart policy starts it again; screens reload when it answers.
+- On :8092 only for now (allowConfigEdit set there, restart policy set to unless-stopped). Tested: add helloworld → restart → present; remove → restart → gone.
+
 ## Settled
 
 - **Orientation:** the mirror is portrait; `auto` follows the screen, so landscape screens (desktop browsers) get the landscape layout.

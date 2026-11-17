@@ -17,6 +17,7 @@
 		defaults: {
 			touch: false,           // show the touch panel button (phase 5)
 			settingsPin: "",        // the phone page asks for this before saving
+			allowConfigEdit: false, // let the phone page edit other modules' settings in config.js (restarts MagicMirror)
 			title: "Mirror/OS — Vol.01",
 			locale: "en-GB",
 			lat: 52.3676,           // Amsterdam
@@ -134,6 +135,12 @@
 			if (notification === "STUDIO_SETTINGS") {
 				this.settings = StudioCore.sanitize(payload);
 				this.render();
+			} else if (notification === "STUDIO_RESTARTING") {
+				// config.js changed: reload once the server is back, so every module starts with its new settings
+				const wait = () => fetch("/MMM-Studio/api/settings", { cache: "no-store" })
+					.then((r) => (r.ok ? window.location.reload() : setTimeout(wait, 2000)))
+					.catch(() => setTimeout(wait, 2000));
+				setTimeout(wait, 4000);
 			} else if (notification === "STUDIO_SOURCES") {
 				// what config.js offers, plus anything a module provided without declaring it
 				const list = Array.isArray(payload) ? payload : [];
