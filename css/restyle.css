@@ -1,0 +1,57 @@
+/*
+ * restyle.css — redraws any MagicMirror module placed in a slot in the theme.
+ *
+ * It overrides the module's own fonts, colours, backgrounds and borders
+ * (hence !important). Icon fonts, images, SVG, canvas and video are left
+ * alone. Modules that draw themselves (studioAware) never get this, and it can
+ * be switched off per slot on the phone page when a module looks wrong in it.
+ * css/skins.css fine-tunes MagicMirror's own modules on top of this.
+ */
+
+.mms-restyle .mms-hosted {
+	color: var(--mm-soft);
+	font-family: var(--mm-font-display);
+	font-variant-numeric: tabular-nums;
+}
+
+/* everything except icons and media: theme font, inherited colour, flat */
+.mms-restyle .mms-hosted :not(i, svg, svg *, img, video, canvas, iframe, .fa, .fas, .far, .fab, [class*="fa-"], .wi, [class*="wi-"]) {
+	font-family: var(--mm-font-display) !important;
+	color: inherit !important;
+	background-color: transparent !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	border-color: var(--mm-line) !important;
+	border-radius: var(--mm-bar-radius) !important;
+}
+
+/* icons keep their font but follow the text colour */
+.mms-restyle .mms-hosted :is(i, .fa, .fas, .far, .fab, [class*="fa-"], .wi, [class*="wi-"]) {
+	color: inherit !important;
+	text-shadow: none !important;
+}
+
+/* MagicMirror's emphasis classes onto the theme's three text tones */
+.mms-restyle .mms-hosted :is(.bright, b, strong, h1, h2, h3, h4, .title) { color: var(--mm-ink) !important; }
+.mms-restyle .mms-hosted :is(.dimmed, small, .xsmall, .light.small) { color: var(--mm-muted) !important; }
+
+/* small print and table headers read as Poster labels */
+.mms-restyle .mms-hosted :is(.xsmall, th, caption, .module-header) {
+	font-family: var(--mm-font-label) !important;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+}
+
+/* big numbers in the display weight and width, tight like the rest of the poster */
+.mms-restyle .mms-hosted :is(.large, .xlarge) {
+	font-weight: var(--mm-head-weight) !important;
+	font-variation-settings: 'opsz' 96, 'wdth' var(--mm-wdth);
+	letter-spacing: -.03em;
+	line-height: .95;
+}
+
+/* tables: hairlines between rows, like the agenda rows in the design */
+.mms-restyle .mms-hosted table { border-collapse: collapse; }
+.mms-restyle .mms-hosted tr + tr > td { border-top: 1px solid var(--mm-line) !important; }

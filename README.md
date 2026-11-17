@@ -63,7 +63,9 @@ Each widget fits certain kinds of slot. MagicMirror modules fit columns, cells a
 
 ### Placing other modules
 
-Add the module to `config.js` as usual, with any `position`. Then pick it for a slot on the phone page, or set it in `slots` as `"module:<name>"`. MMM-Studio moves the module's own element into the slot. MagicMirror keeps updating it there. MagicMirror's text and font variables are pointed at the theme, so modules that use them follow your preset. If a module is too big for its slot, it is scaled down to fit. A module can fill only one slot.
+Add the module to `config.js` as usual, with any `position`. Then pick it for a slot on the phone page, or set it in `slots` as `"module:<name>"` (the second instance of the same module is `"module:<name>:2"`, and so on). MMM-Studio moves the module's own element into the slot, and MagicMirror keeps updating it there. A module can fill only one slot.
+
+**Restyle.** By default a placed module is redrawn in the theme: display and label fonts, the theme's text colours, hairlines, no backgrounds or shadows. Icons, images and charts are left alone. MagicMirror's own clock, calendar, weather, newsfeed and compliments have hand-made skins on top of that. If a module looks wrong restyled, switch **Restyle in the theme** off for its slot on the phone page (`restyle: { "<slot>": false }`); it then keeps its own look. A module that is too tall for its slot is scaled down to fit.
 
 **Module authors:** set `studioAware: true` on your module to draw for the slot instead of being scaled. You then get the notification `STUDIO_HOSTED` with `{ identifier, name, kind, layout }` when placed, and `STUDIO_RELEASED` when taken out. Draw with the theme's CSS variables (`--mm-ink`, `--mm-muted`, `--mm-line`, `--mm-accent`, `--mm-font-display`, `--mm-font-label`, …).
 

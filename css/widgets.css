@@ -176,7 +176,8 @@
 	color: var(--color-text);
 }
 .mms-hosted { transform-origin: top left; width: max-content; max-width: none; margin: 0 !important; }
-.mms-hosted > .module-header { display: none; } /* the slot label replaces it */
+.mms-hosted > .module-header { display: none !important; } /* the slot label replaces it (MagicMirror sets it visible inline) */
+.mms-restyle .mms-hosted { width: 100%; } /* restyled modules take the slot's width; fit() widens them if it has to scale */
 
 /* a module that draws itself for the slot (studioAware) fills it instead of being scaled */
 .mms-hosted.mms-fluid { width: 100%; height: 100%; transform: none; }

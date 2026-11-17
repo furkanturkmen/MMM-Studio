@@ -194,6 +194,8 @@ body.has-sheet { overflow: hidden; }
 .pick-name { font-size: 17px; font-weight: 500; }
 .pick-desc { font-size: 13px; color: var(--ui-muted); }
 .pick[data-pick=""] .pick-name { color: var(--ui-muted); }
+.sheet-switch { margin: -4px 0 12px; border-top: 0; padding-top: 0; }
+.pick-where { color: var(--ui-warn); }
 
 /* apply bar, kept in view at the bottom */
 .apply { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); gap: 12px; box-shadow: 0 -12px 24px rgba(0, 0, 0, .55); }

@@ -37,7 +37,7 @@
 		},
 
 		getStyles () {
-			return [this.file("css/fonts.css"), this.file("css/studio.css"), this.file("css/widgets.css")];
+			return [this.file("css/fonts.css"), this.file("css/studio.css"), this.file("css/widgets.css"), this.file("css/restyle.css"), this.file("css/skins.css")];
 		},
 
 		start () {
@@ -114,7 +114,7 @@
 			MirrorTheme.applyTheme(this.stage, theme);
 
 			const slots = StudioCore.resolveSlots(this.settings);
-			const key = JSON.stringify([this.currentLayout(), slots]);
+			const key = JSON.stringify([this.currentLayout(), slots, this.settings.restyle]);
 			if (key !== this.layoutKey) {
 				this.layoutKey = key;
 				this.buildLayout(slots);
@@ -145,7 +145,8 @@
 				const el = canvas.querySelector(`[data-slot="${slot.id}"]`);
 				const widget = slots[slot.id];
 				if (el && widget && widget.startsWith("module:")) {
-					this.instances[slot.id] = this.hostModule(el, slot, widget.slice(7), numbers[slot.id] || "", name);
+					const [, modName, nth] = /^module:([^:]+)(?::(\d+))?$/.exec(widget);
+					this.instances[slot.id] = this.hostModule(el, slot, modName, Number(nth || 1), numbers[slot.id] || "", name);
 					continue;
 				}
 				const def = widget && StudioWidgets.get(widget);
@@ -182,9 +183,10 @@
 		 * (MagicMirror keeps updating it there), scaled down to fit, and given a
 		 * numbered label like the built-in widgets. destroy() puts it back.
 		 */
-		hostModule (el, slot, name, number, layout) {
-			const mod = MM.getModules().find((m) => m.name === name && m !== this);
+		hostModule (el, slot, name, nth, number, layout) {
+			const mod = MM.getModules().filter((m) => m.name === name && m !== this)[nth - 1];
 			el.innerHTML = "<div class=\"mms-host\"><div class=\"mms-host-label label\"></div><div class=\"mms-host-body\"></div></div>";
+			el.firstElementChild.dataset.kind = slot.kind; // skins size things per kind of slot
 			const body = el.querySelector(".mms-host-body");
 			const title = mod?.data.header || name.replace(/^MMM-/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
 			el.querySelector(".mms-host-label").textContent = `${number ? `${number} — ` : ""}${title}`;
@@ -204,16 +206,29 @@
 			// A module that sets `studioAware: true` draws itself for the slot (it gets
 			// STUDIO_HOSTED with the slot's kind and layout) and is not scaled.
 			const aware = mod.studioAware === true;
+			// Everything else is redrawn in the theme by css/restyle.css (+ skins), unless switched off.
+			el.firstElementChild.classList.toggle("mms-restyle", !aware && StudioCore.restyled(this.settings, slot.id));
 
 			const fit = () => {
 				if (!wrapper || aware) return;
-				wrapper.style.transform = "none";
-				const w = wrapper.offsetWidth;
-				const h = wrapper.offsetHeight;
-				if (!w || !h) return;
+				const fluid = el.firstElementChild.classList.contains("mms-restyle");
 				const room = maxHeight ?? body.clientHeight;
-				if (room <= 0 || body.clientWidth <= 0) return; // not laid out yet; the observer calls again
-				const k = Math.min(1, body.clientWidth / w, room / h);
+				const bw = body.clientWidth;
+				if (room <= 0 || bw <= 0) return; // not laid out yet; the observer calls again
+				wrapper.style.transform = "none";
+				wrapper.style.width = "";
+				let w = wrapper.offsetWidth;
+				let h = wrapper.offsetHeight;
+				if (!w || !h) return;
+				let k = Math.min(1, bw / w, room / h);
+				if (fluid && k < 1) {
+					// A restyled module fills the slot's width. Too tall? Scale it, and widen it by
+					// the same factor so it still fills the width (text then wraps less, too).
+					wrapper.style.width = `${bw / k}px`;
+					h = wrapper.offsetHeight;
+					w = wrapper.offsetWidth;
+					k = Math.min(1, bw / w, room / h);
+				}
 				wrapper.style.transform = `scale(${k})`;
 				if (maxHeight) body.style.height = `${Math.ceil(h * k)}px`;
 			};

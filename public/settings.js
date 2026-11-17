@@ -317,10 +317,20 @@
 		const current = C.resolveSlots(state)[slotId];
 		const [name, sub] = SLOT_NAMES[slotId] || [slotId, ""];
 		const options = Object.entries(catalog.widgets).filter(([, w]) => w.kinds.includes(kind));
-		const item = (id, label, desc) => `
+		// a module can fill one slot: say where it is now, since picking it moves it here
+		const all = C.resolveSlots(state);
+		const where = {};
+		const fromSlot = {};
+		for (const [sid, w] of Object.entries(all)) {
+			if (w && w.startsWith("module:") && sid !== slotId) {
+				where[w] = (SLOT_NAMES[sid] || [sid])[0];
+				fromSlot[w] = sid;
+			}
+		}
+		const item = (id, label, desc, elsewhere) => `
 			<button type="button" class="pick" data-pick="${id}" aria-pressed="${current === id}">
 				<span class="pick-name">${esc(label)}</span>
-				<span class="pick-desc">${esc(desc)}</span>
+				<span class="pick-desc">${esc(desc)}${elsewhere ? ` · <span class="pick-where">now in ${esc(elsewhere)}, moves here</span>` : ""}</span>
 			</button>`;
 		sheet = document.createElement("div");
 		sheet.className = "sheet-wrap";
@@ -332,8 +342,9 @@
 					<div><h2 id="sheet-title">${esc(name)}</h2><span class="hint">${esc(sub)}</span></div>
 					<button type="button" class="sheet-close" data-close aria-label="Close">✕</button>
 				</div>
+				${restyleSwitch(slotId, current)}
 				<div class="picks">
-					${options.map(([id, w]) => item(id, w.label, w.desc || "")).join("")}
+					${options.map(([id, w]) => item(id, w.label, w.desc || "", where[id])).join("")}
 					${item("", "Empty", "Leave this spot black")}
 				</div>
 			</div>`;
@@ -344,12 +355,35 @@
 
 		sheet.addEventListener("click", (e) => {
 			if (e.target.closest("[data-close]")) return closeSheet(slotId);
+			const sw = e.target.closest("[data-restyle]");
+			if (sw) {
+				// stays open: flip, show the new state, mark unsaved
+				const on = sw.getAttribute("aria-checked") !== "true";
+				sw.setAttribute("aria-checked", String(on));
+				change("restyle", { [slotId]: on });
+				return;
+			}
 			const pick = e.target.closest("[data-pick]");
 			if (!pick) return;
 			closeSheet(slotId);
-			change("slots", { [slotId]: pick.dataset.pick });
-			flash(slotId);
+			const w = pick.dataset.pick;
+			// a module moves: empty the slot it came from, so this slot gets it
+			const from = fromSlot[w];
+			change("slots", from ? { [slotId]: w, [from]: "" } : { [slotId]: w });
+			flash(...(from ? [slotId, from] : [slotId]));
 		});
+	}
+
+	/* For a module that doesn't draw itself: redraw it in the theme, or leave its own look. */
+	function restyleSwitch (slotId, current) {
+		const w = current && catalog.widgets[current];
+		if (!w || !w.module || w.aware) return "";
+		const on = C.restyled(state, slotId);
+		return `
+			<button type="button" class="switch sheet-switch" role="switch" aria-checked="${on}" data-restyle>
+				<span class="switch-text"><span>Restyle in the theme</span><span>Redraws ${esc(w.label)} in the mirror's fonts and colours. Switch off if it looks wrong.</span></span>
+				<span class="track" aria-hidden="true"><span class="knob"></span></span>
+			</button>`;
 	}
 
 	function closeSheet (returnTo) {

@@ -106,6 +106,30 @@ module.exports = NodeHelper.create({
 		run();
 	},
 
+	/*
+	 * Placeable modules, each marked `aware` when it draws itself for a slot
+	 * (studioAware: true in its code), so the phone page knows the restyle
+	 * switch doesn't apply to it. Read once per module.
+	 */
+	placeable () {
+		const list = StudioCore.placeableModules(global.config?.modules);
+		this.awareCache ??= {};
+		const root = global.root_path || path.resolve(__dirname, "..", "..");
+		for (const entry of Object.values(list)) {
+			const name = entry.module;
+			if (!(name in this.awareCache)) {
+				const file = [path.join(root, "modules", name, `${name}.js`), path.join(root, "defaultmodules", name, `${name}.js`)].find((f) => fs.existsSync(f));
+				try {
+					this.awareCache[name] = Boolean(file) && /studioAware\s*:\s*true/.test(fs.readFileSync(file, "utf8"));
+				} catch {
+					this.awareCache[name] = false;
+				}
+			}
+			entry.aware = this.awareCache[name];
+		}
+		return list;
+	},
+
 	pinOk (given) {
 		const pin = String(this.moduleConfig().settingsPin || "");
 		if (!pin) return true;
@@ -126,7 +150,7 @@ module.exports = NodeHelper.create({
 				pinRequired: Boolean(this.moduleConfig().settingsPin),
 				layouts: Object.fromEntries(Object.entries(StudioCore.LAYOUTS).map(([id, l]) => [id, { label: l.label, slots: l.slots, defaults: l.defaults }])),
 				// built-in widgets plus the other modules in config.js that can be placed in a slot
-				widgets: { ...StudioCore.WIDGETS, ...StudioCore.placeableModules(global.config?.modules) }
+				widgets: { ...StudioCore.WIDGETS, ...this.placeable() }
 			});
 		});
 
