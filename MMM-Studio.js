@@ -193,8 +193,11 @@
 				return {};
 			}
 
-			// columns grow with their content, so they get a ceiling; cells and the band are fixed
-			const maxHeight = slot.kind === "half" ? (layout === "landscape" ? 300 : 460) : null;
+			// In portrait a column grows with its content, so it gets a ceiling. Everywhere else the
+			// slot has a fixed size (cells, the band) or takes what is left in its column (landscape),
+			// and the module is fitted into exactly that.
+			const maxHeight = slot.kind === "half" && layout === "portrait" ? 460 : null;
+			el.classList.add("is-hosting");
 			let wrapper = null;
 			let home = null;
 			let observer = null;
@@ -206,6 +209,7 @@
 				const h = wrapper.offsetHeight;
 				if (!w || !h) return;
 				const room = maxHeight ?? body.clientHeight;
+				if (room <= 0 || body.clientWidth <= 0) return; // not laid out yet; the observer calls again
 				const k = Math.min(1, body.clientWidth / w, room / h);
 				wrapper.style.transform = `scale(${k})`;
 				if (maxHeight) body.style.height = `${Math.ceil(h * k)}px`;
@@ -230,6 +234,7 @@
 				attach,
 				destroy () {
 					observer?.disconnect();
+					el.classList.remove("is-hosting");
 					if (!wrapper) return;
 					wrapper.classList.remove("mms-hosted");
 					wrapper.style.transform = "";
