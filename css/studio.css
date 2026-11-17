@@ -120,6 +120,9 @@
 /* a module placed in a landscape column takes the room left in that column (and no more) */
 .mms-landscape .mmp-col > .mms-slot.is-hosting { flex: 1 1 0; min-height: 0; overflow: hidden; }
 .mms-landscape .mmp-col:has(> .mms-slot.is-hosting) > .mmp-spacer { display: none; }
+/* so does the agenda, which drops the rows that don't fit */
+.mms-landscape .mmp-col > .mms-slot:has(> .mmw-agenda) { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.mms-landscape .mmp-col:has(> .mms-slot > .mmw-agenda) > .mmp-spacer { display: none; }
 
 .mms-landscape [data-slot="half-left"] { padding-top: 16px; border-top: 1px solid var(--mm-line); opacity: var(--mm-dim); transition: opacity .6s ease; }
 

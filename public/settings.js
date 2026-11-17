@@ -826,8 +826,9 @@
 			return out;
 		};
 
+		// only these slots change: the server replaces the whole slots object, so send it merged
 		const saveSlots = async (slots) => {
-			const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings: { slots }, pin: pinValue() }) });
+			const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings: { slots: { ...server.slots, ...slots } }, pin: pinValue() }) });
 			const out = await res.json().catch(() => ({}));
 			if (!res.ok) throw new Error(out.error || `Error ${res.status}`);
 			server = C.sanitize(out.settings);
