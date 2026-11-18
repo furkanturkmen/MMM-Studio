@@ -73,22 +73,30 @@
 .mms-line[data-slot="footer"] { padding-top: 14px; }
 .mms-landscape .mms-line[data-slot="footer"] { padding-top: 12px; }
 
-.mms-grid { position: relative; flex: 1; min-height: 0; display: grid; }
+/* every tile has the same inset (so content doesn't jump when a tile moves); the grid reaches out by
+   that inset, so content in the first and last column still lines up with the spec line */
+.mms-grid { position: relative; flex: 1; min-height: 0; display: grid; margin: 0 -24px; }
 
 /* every tile: Poster hairlines between sections, content inset from them */
-.mms-tile { overflow: hidden; padding: 18px 24px 20px; border-top: 1px solid var(--mm-line); opacity: var(--mm-dim); transition: opacity .6s ease; }
+.mms-tile { overflow: hidden; padding: 18px 24px 20px; opacity: var(--mm-dim); transition: opacity .6s ease; }
 .mms-tile:not(.is-first) { border-left: 1px solid var(--mm-line); }
-.mms-tile.is-first { padding-left: 0; }
-.mms-tile.is-last { padding-right: 0; }
-.mms-tile.is-top { border-top: 0; }
+/* the rule above a tile, inset at the grid's outer edges so it ends where the spec line does */
+.mms-tile::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--mm-line); pointer-events: none; }
+.mms-tile.is-first::before { left: 24px; }
+.mms-tile.is-last::before { right: 24px; }
+.mms-tile.is-top::before { display: none; }
 .mms-landscape .mms-tile { padding-top: 16px; padding-bottom: 12px; }
 
 /* the frame: the clock, the edges, the mirror zone and the band have no rules of their own */
 .mms-tile[data-kind="hero"], .mms-tile[data-kind="edge"], .mms-tile[data-kind="zone"] { border-color: transparent; }
+.mms-tile:is([data-kind="hero"], [data-kind="edge"], [data-kind="zone"])::before { display: none; }
 .mms-tile[data-draw="hero"] { padding-top: 30px; opacity: 1; } /* night mode dims everything but the clock */
-.mms-tile[data-kind="edge"] { padding: 28px 0; }
-.mms-tile[data-kind="zone"] { padding: 28px 16px; }
-.mms-tile[data-kind="band"] { padding: 0; border-bottom: 1px solid var(--mm-line); }
+.mms-tile[data-kind="edge"] { padding-top: 28px; padding-bottom: 28px; }
+.mms-tile[data-kind="zone"] { padding-top: 28px; padding-bottom: 28px; }
+.mms-tile[data-kind="band"] { padding-top: 0; padding-bottom: 0; }
+.mms-tile[data-kind="band"]::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: var(--mm-line); pointer-events: none; }
+.mms-tile[data-kind="band"].is-first::after { left: 24px; }
+.mms-tile[data-kind="band"].is-last::after { right: 24px; }
 
 /* what a widget draws into; scaled down (from the top left) when its content is bigger than the tile */
 .mms-tile-in { width: 100%; height: 100%; transform-origin: top left; }

@@ -72,7 +72,7 @@
 
 /* the column (the portrait design, 476 wide): bars and the rain line when there is room */
 .mmw-weather:not(.is-compact) { --u: min(calc(100cqw / 476), calc(100cqh / 400)); gap: calc(18 * var(--u)); }
-.mms-tile[data-size="s"] .mmw-weather:not(.is-compact) { --u: min(calc(100cqw / 476), calc(100cqh / 180)); }
+.mms-tile[data-size="s"] .mmw-weather:not(.is-compact) { --u: min(calc(100cqw / 340), calc(100cqh / 180)); }
 .mms-tile[data-size="tall"] .mmw-weather:not(.is-compact) { --u: min(calc(100cqw / 240), calc(100cqh / 330)); }
 .mms-tile[data-size="s"] .mmw-weather :is(.mmp-bars, .mmp-rainkey, .mmw-days),
 .mms-tile[data-size="tall"] .mmw-weather :is(.mmp-bars, .mmp-rainkey, .mmw-days) { display: none; }
