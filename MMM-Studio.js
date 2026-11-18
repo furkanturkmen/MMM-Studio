@@ -82,6 +82,9 @@
 				// other modules' elements exist now: move any placed ones into their slots
 				for (const inst of Object.values(this.instances)) inst.attach?.();
 				this.fit();
+				// let the phone page know how big each module is by itself (and again now and then: content changes)
+				setTimeout(() => this.reportModuleSizes(), 3000);
+				setInterval(() => this.reportModuleSizes(), 60000);
 				return;
 			}
 			const name = sender?.name;
@@ -375,6 +378,8 @@
 				const nw = wrapper.offsetWidth;
 				const nh = wrapper.offsetHeight;
 				if (!nw || !nh) return;
+				this.naturalSizes ??= {};
+				this.naturalSizes[`module:${name}${nth > 1 ? `:${nth}` : ""}`] = [nw, nh];
 				const grow = Math.min(3, bw / nw, room / nh);
 				if (grow >= 1) {
 					wrapper.style.width = `${nw}px`;
@@ -433,6 +438,37 @@
 		},
 
 		/* The DOM skeleton of each layout. Slots are empty elements widgets draw into. */
+		/*
+		 * Each module's own size in design pixels, for the phone page: a tile a module is
+		 * put in starts about that big. Placed modules were measured by their fit(); the
+		 * others are measured where MagicMirror put them (under the stage).
+		 */
+		reportModuleSizes () {
+			const sizes = Object.assign({}, this.naturalSizes);
+			const seen = {};
+			for (const m of MM.getModules()) {
+				if (m === this) continue;
+				const n = (seen[m.name] = (seen[m.name] || 0) + 1);
+				const id = n === 1 ? `module:${m.name}` : `module:${m.name}:${n}`;
+				if (sizes[id]) continue;
+				const el = document.getElementById(m.identifier);
+				const content = el?.querySelector(".module-content");
+				if (!content || !content.offsetWidth) continue;
+				// its content's own width (not the width of the region it sits in), capped at the grid's width
+				const before = content.style.width;
+				content.style.width = "max-content";
+				const w = Math.min(content.offsetWidth, StudioCore.LAYOUTS[this.currentLayout()].area[0]);
+				content.style.width = `${w}px`;
+				const h = content.offsetHeight;
+				content.style.width = before;
+				if (w && h) sizes[id] = [w, h];
+			}
+			const key = JSON.stringify(sizes);
+			if (key === this.sizesSent) return;
+			this.sizesSent = key;
+			this.sendSocketNotification("STUDIO_MODULE_SIZES", sizes);
+		},
+
 		/* The canvas: grid lines, the spec line, the tile grid, the footer. */
 		template (layoutName, tiles) {
 			const l = StudioCore.LAYOUTS[layoutName];

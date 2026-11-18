@@ -79,6 +79,12 @@ module.exports = NodeHelper.create({
 			this.ensureLoaded(payload?.initial);
 			this.sendSocketNotification("STUDIO_SETTINGS", this.settings);
 			this.sendSocketNotification("STUDIO_SOURCES", this.sourceList());
+		} else if (notification === "STUDIO_MODULE_SIZES") {
+			// how big each module is by itself, measured on the mirror: [w, h] in design pixels
+			this.moduleSizes = {};
+			for (const [id, wh] of Object.entries(payload || {})) {
+				if (/^module:[A-Za-z0-9_-]{1,64}(:\d+)?$/.test(id) && Array.isArray(wh) && wh.every((n) => Number.isFinite(n) && n > 0 && n < 5000)) this.moduleSizes[id] = wh.map(Math.round);
+			}
 		} else if (notification === "STUDIO_SAVE") {
 			// from the touch panel on the mirror itself
 			this.update(payload);
@@ -205,7 +211,9 @@ module.exports = NodeHelper.create({
 				pinRequired: Boolean(this.moduleConfig().settingsPin),
 				layouts: Object.fromEntries(Object.entries(StudioCore.LAYOUTS).map(([id, l]) => [id, { label: l.label, cols: l.cols, rows: l.rows, area: l.area, tiles: l.tiles }])),
 				// built-in widgets plus the other modules in config.js that can be placed in a slot
-				widgets: { ...StudioCore.WIDGETS, ...this.placeable() }
+				widgets: { ...StudioCore.WIDGETS, ...this.placeable() },
+				// each module's own size, so a tile it is put in can start about that big
+				moduleSizes: this.moduleSizes || {}
 			});
 		});
 

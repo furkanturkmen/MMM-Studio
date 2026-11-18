@@ -55,7 +55,7 @@
 			const body = await res.json();
 			if (srcRes.ok) data = await srcRes.json();
 			if (modRes.ok) modcfg = await modRes.json();
-			catalog = { layouts: body.layouts, widgets: body.widgets, pinRequired: body.pinRequired };
+			catalog = { layouts: body.layouts, widgets: body.widgets, pinRequired: body.pinRequired, moduleSizes: body.moduleSizes || {} };
 			server = C.sanitize(body.settings);
 			if (!dirty) state = clone(server);
 			online = true;
@@ -279,8 +279,34 @@
 	/* Put something in a tile, in whichever mode the layout is in. */
 	function place (view, tileId, content) {
 		const patch = C.placeContent(state, view, tileId, content);
-		if (patch.slots) change("slots", patch.slots);
-		else change("tiles", patch.tiles);
+		if (patch.slots) return change("slots", patch.slots);
+		// a module in a custom tile: the tile starts about as big as the module is by itself
+		const natural = content && catalog.moduleSizes[content];
+		if (natural) {
+			const g = catalog.layouts[view];
+			const cell = [g.area[0] / g.cols, g.area[1] / g.rows];
+			// the tile's padding and the module's label take some room too
+			const want = { w: Math.max(1, Math.ceil((natural[0] + 48) / cell[0])), h: Math.max(1, Math.ceil((natural[1] + 70) / cell[1])) };
+			const tiles = patch.tiles[view];
+			const t = tiles.find((x) => x.id === tileId);
+			const solid = tiles.filter((x) => x.id !== tileId && x.content && x.content !== "zone");
+			// as near that size as fits from where the tile is (shrinking first in width, then height)
+			for (let w = Math.min(want.w, g.cols - t.x); w >= 1; w--) {
+				let done = false;
+				for (let h = Math.min(want.h, g.rows - t.y); h >= 1; h--) {
+					const next = { ...t, w, h };
+					if (C.tileFits(next, solid, view)) {
+						const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+						// empty tiles (and the mirror zone) it now covers make room
+						patch.tiles[view] = tiles.map((x) => (x.id === tileId ? next : x)).filter((x) => x.id === tileId || (x.content && x.content !== "zone") || !overlap(x, next));
+						done = true;
+						break;
+					}
+				}
+				if (done) break;
+			}
+		}
+		change("tiles", patch.tiles);
 	}
 	const contentLabel = (c) => (c ? (catalog.widgets[c] ? catalog.widgets[c].label.replace(/ \(MagicMirror\)$/, "") : c.replace(/^module:/, "")) : "");
 	function tileName (t) {
