@@ -18,6 +18,11 @@
 	color: var(--ed-text);
 }
 
+/* while editing, the mirror makes room for the toolbar (top) and the panel (right) instead of hiding under them */
+body.mms-editing .mms-stage { top: 76px; right: 372px; transition: none; }
+/* ... and what MagicMirror shows in its own regions (modules not in a tile) stays out of that room */
+body.mms-editing .region:not(.fullscreen) { visibility: hidden; }
+
 /* the settings button top right: only while the mouse moves */
 .mms-edit-btn {
 	position: fixed; top: 16px; right: 16px; z-index: 1000;

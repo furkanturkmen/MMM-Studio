@@ -626,8 +626,9 @@
 		fit () {
 			if (!this.canvas || !this.size) return;
 			const [w, h] = this.size;
-			const vw = window.innerWidth;
-			const vh = window.innerHeight;
+			// the stage's own size: the whole screen, or less while editing (room for the toolbar and panel)
+			const vw = this.stage.clientWidth || window.innerWidth;
+			const vh = this.stage.clientHeight || window.innerHeight;
 			const k = Math.min(vw / w, vh / h);
 			// A layout forced against the screen's orientation keeps its own proportions
 			// (with bars); stretching landscape down a tall screen would just look broken.
