@@ -394,6 +394,7 @@
 				</div>
 				${restyleSwitch(tileId, current)}
 				${bindPicker(tileId, current)}
+				${current ? tileStyleBlock(tileId) : ""}
 				<div class="picks">
 					${made.map(([id, w]) => item(id, w.label, w.desc || "", where[id])).join("")}
 					${item("", "Empty", "Leave this tile black")}
@@ -406,6 +407,12 @@
 		document.body.classList.add("has-sheet");
 		requestAnimationFrame(() => sheet && sheet.classList.add("is-open"));
 		(sheet.querySelector(".pick[aria-pressed=true]") || sheet.querySelector(".pick")).focus({ preventScroll: true });
+		// the tile's own accent colour: chosen with the colour picker
+		sheet.addEventListener("change", (e) => {
+			if (!e.target.matches("[data-taccent]")) return;
+			change("tileStyle", { [tileId]: { accent: e.target.value } });
+			sheet.querySelector("[data-tile-style]").outerHTML = tileStyleBlock(tileId);
+		});
 
 		let armed = false;
 		sheet.addEventListener("click", (e) => {
@@ -415,6 +422,20 @@
 				// stays open, like the restyle switch
 				b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
 				change("bind", { [tileId]: { [b.dataset.shape]: b.dataset.bind } });
+				return;
+			}
+			const ts = e.target.closest("[data-tstyle]");
+			if (ts) {
+				const key = ts.dataset.tstyle;
+				const on = ts.getAttribute("aria-checked") !== "true";
+				// stored only when it differs from the default (title and lines on, not dimmed)
+				change("tileStyle", { [tileId]: { [key]: key === "dim" ? (on ? true : null) : (on ? null : false) } });
+				sheet.querySelector("[data-tile-style]").outerHTML = tileStyleBlock(tileId);
+				return;
+			}
+			if (e.target.closest("[data-taccent-reset]")) {
+				change("tileStyle", { [tileId]: { accent: null } });
+				sheet.querySelector("[data-tile-style]").outerHTML = tileStyleBlock(tileId);
 				return;
 			}
 			const sa = e.target.closest("[data-show-as]");
@@ -463,6 +484,30 @@
 				<div class="seg">${opt("original", "Original")}${opt("theme", "In theme")}${opt("native", "Native", !native)}</div>
 				<span class="hint">${hint}${native ? "" : " Native isn't possible: this module doesn't share its data."}</span>
 			</div>`;
+	}
+
+	/* A tile's own look on top of the theme: title, lines, dimmed, its own accent (as in the mirror's editor). */
+	function tileStyleBlock (tileId) {
+		const st = (state.tileStyle || {})[tileId] || {};
+		const accent = st.accent || T.resolveTheme(state, "phonePreview").settings.accent;
+		const sw = (key, label, hint, on) => `
+			<button type="button" class="switch" role="switch" aria-checked="${on}" data-tstyle="${key}">
+				<span class="switch-text"><span>${label}</span><span>${hint}</span></span>
+				<span class="track" aria-hidden="true"><span class="knob"></span></span>
+			</button>`;
+		return `<div class="tile-style" data-tile-style>
+			<span class="mods-sub">Style</span>
+			${sw("label", "Title", "Its section title, like “01 — Weather”", st.label !== false)}
+			${sw("rules", "Lines", "The hairlines around it", st.rules !== false)}
+			${sw("dim", "Dimmed", "Quieter, for things in the background", st.dim === true)}
+			<label class="color-row" for="t-accent">
+				<span class="chip" style="background:${accent}"></span>
+				<span class="name">Accent${st.accent ? "" : " (the theme's)"}</span>
+				<span class="hex">${accent.toUpperCase()}</span>
+				<input id="t-accent" type="color" value="${accent}" data-taccent>
+			</label>
+			${st.accent ? "<button type=\"button\" class=\"btn btn-ghost\" data-taccent-reset>Use the theme's accent</button>" : ""}
+		</div>`;
 	}
 
 	/* For a widget whose data can come from more than one source: which one. */
