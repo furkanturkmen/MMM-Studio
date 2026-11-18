@@ -68,7 +68,7 @@ The user wants to edit on the mirror itself, not only on the phone: resize tiles
 Build order:
 
 1. **Data layer** (sources, shapes, reading MagicMirror modules' data). **Done**, see below.
-2. Snap grid and tile model; existing settings migrated.
+2. Snap grid and tile model; existing settings migrated. **Done**, see below.
 3. Size classes for every widget.
 4. Edit mode on the mirror: move, resize, add, remove.
 5. Per-tile style and the theme panel on screen.
@@ -91,6 +91,13 @@ Build order:
 - **09 — Modules** on the phone page: every module on the mirror (MagicMirror's own and installed), what data it offers and how (read by a translator, or handed over), how it can be shown (Original, In theme, Native with which widgets), and where it is now.
 - With `allowConfigEdit: true`: a Settings form per `config.js` entry (position, title, hand-made fields for weather, calendar, newsfeed, clock, compliments; "All settings" built from the module's defaults, read by running its file in a sandbox), Add to mirror, Remove (two taps). `lib/config-file.js` evaluates config.js without filling in `${VARS}`, refuses files with code, writes plain data, keeps 10 backups, never lets MMM-Studio be removed. Then the server exits and the restart policy starts it again; screens reload when it answers.
 - On :8092 only for now (allowConfigEdit set there, restart policy set to unless-stopped). Tested: add helloworld → restart → present; remove → restart → gone.
+
+### Step 2 — snap grid: done (2026-11-18)
+
+- `lib/studio-core.js`: `LAYOUTS.<name>.cols/rows/area/tiles` (portrait 6 × 16, landscape 18 × 8), `settings.tiles.<layout>` = `[{ id, x, y, w, h, content }]`, sanitised (whole cells, inside the grid, no overlaps, unique ids, max 40). Without saved tiles a layout is built from the Poster design plus the old `slots` setting, keeping the old slot ids as tile ids, so `bind` and `restyle` (now keyed by tile id) carry over. `tileKind` derives the kind from the tile's size; `drawKind` picks the widget's version (else its own, scaled). New widget `zone` (the mirror zone, a tile like any other).
+- Mirror: spec line and footer stay fixed; tiles in a CSS grid with Poster hairlines; a widget whose content is bigger than its tile is scaled down (ticker, agenda and modules size themselves). Section numbers in reading order; the frame (hero, edges, band) has none.
+- Phone page 08: the tile map: tap = picker (widgets for this size first, others "scaled down to fit"; remove tile), hold-drag = move (drop on a same-size tile = swap), corner = resize, empty spot = add. Landscape map scrolls sideways; on Auto a toggle picks which layout to edit. The server merges `tiles` per layout on save.
+- Tested on :8092 with simulated touch: swap, resize, add + fill a tile, apply → mirror shows it; then the user's settings restored.
 
 ## Settled
 

@@ -79,25 +79,22 @@ Saving rewrites `config.js` and restarts MagicMirror; every open screen reloads 
 
 MagicMirror must run under something that starts it again when it exits: a Docker restart policy (`unless-stopped`), pm2 or systemd. The option is off by default.
 
-## Slots
+## Tiles
 
-| Slot | Kind | Default |
-|---|---|---|
-| `header` | line | spec line |
-| `hero` | hero | clock |
-| `edge-left`, `edge-right` | edge (vertical) | greeting, sun & day |
-| `half-left`, `half-right` | column | weather, agenda |
-| `cell-1`, `cell-2`, `cell-3` | cell | transit*, now playing, services |
-| `band` | band | ticker |
-| `footer` | line | footer |
+Between the spec line at the top and the footer, the screen is a grid: 6 columns × 16 rows in portrait, 18 × 8 in landscape. Everything on it is a **tile** on whole cells. Portrait and landscape each have their own tiles. The first layout is the Poster design: clock, greeting, mirror zone, sun & day, weather, agenda, three cells and the ticker band.
 
-\* not built yet; the slot stays empty.
+On the phone page (**08 — Layout**):
 
-Each widget fits certain kinds of slot. MagicMirror modules fit columns, cells and the band.
+- **tap** a tile to choose what's in it (a widget, a module, or empty), or to remove the tile;
+- **hold and drag** a tile to move it; drop it on a tile of the same size to swap the two;
+- **pull its corner** to resize it;
+- **tap an empty spot** to add a tile.
+
+A tile's size decides how a widget is drawn (as a column, a cell, a band, …). A widget made for another size is scaled down to fit, until widgets get small, medium and large versions. Settings: `tiles: { portrait: [{ id, x, y, w, h, content }], landscape: [...] }`; without saved tiles a layout starts from the Poster design (and from the old `slots` setting, if any).
 
 ### Placing other modules
 
-Add the module to `config.js` as usual, with any `position`. Then pick it for a slot on the phone page, or set it in `slots` as `"module:<name>"` (the second instance of the same module is `"module:<name>:2"`, and so on). MMM-Studio moves the module's own element into the slot, and MagicMirror keeps updating it there. A module can fill only one slot.
+Add the module to `config.js` as usual, with any `position`. Then pick it for a tile on the phone page (as `"module:<name>"`; the second instance of the same module is `"module:<name>:2"`, and so on). MMM-Studio moves the module's own element into the tile, and MagicMirror keeps updating it there. A module can fill only one tile.
 
 **Restyle.** By default a placed module is redrawn in the theme: display and label fonts, the theme's text colours, hairlines, no backgrounds or shadows. Icons, images and charts are left alone. MagicMirror's own clock, calendar, weather, newsfeed and compliments have hand-made skins on top of that. If a module looks wrong restyled, switch **Restyle in the theme** off for its slot on the phone page (`restyle: { "<slot>": false }`); it then keeps its own look. A module that is too tall for its slot is scaled down to fit.
 

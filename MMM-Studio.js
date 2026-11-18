@@ -40,7 +40,8 @@
 				this.file("widgets/agenda.js"),
 				this.file("widgets/nowplaying.js"),
 				this.file("widgets/uptime.js"),
-				this.file("widgets/ticker.js")
+				this.file("widgets/ticker.js"),
+				this.file("widgets/zone.js")
 			];
 		},
 
@@ -124,6 +125,7 @@
 					if (sourceId !== payload.source) continue;
 					try {
 						inst.onData?.(shape, payload);
+						this.fitTile(inst);
 					} catch (err) {
 						console.error(`[MMM-Studio] data for ${id}:`, err);
 					}
@@ -171,18 +173,18 @@
 			const theme = this.theme();
 			MirrorTheme.applyTheme(this.stage, theme);
 
-			const slots = StudioCore.resolveSlots(this.settings);
-			const key = JSON.stringify([this.currentLayout(), slots, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
+			const tiles = StudioCore.resolveTiles(this.settings, this.currentLayout());
+			const key = JSON.stringify([this.currentLayout(), tiles, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
 			if (key !== this.layoutKey) {
 				this.layoutKey = key;
-				this.buildLayout(slots);
+				this.buildLayout(tiles);
 			}
 			for (const inst of Object.values(this.instances)) inst.onSettings?.(this.settings, theme);
 			this.tick();
 			this.fit();
 		},
 
-		buildLayout (slots) {
+		buildLayout (tiles) {
 			for (const inst of Object.values(this.instances)) inst.destroy?.();
 			this.instances = {};
 
@@ -191,52 +193,96 @@
 			const canvas = document.createElement("main");
 			canvas.className = `mmp mms-canvas mms-${name}`;
 			canvas.setAttribute("aria-label", "Mirror");
-			canvas.innerHTML = this.template(name);
+			canvas.innerHTML = this.template(name, tiles);
 			this.layoutName = name;
 			this.stage.replaceChildren(canvas);
 			this.canvas = canvas;
 			this.size = layout.size;
 
-			const numbers = StudioCore.sectionNumbers(this.settings);
-			for (const slot of layout.slots) {
-				const el = canvas.querySelector(`[data-slot="${slot.id}"]`);
-				const widget = slots[slot.id];
-				if (el && widget && widget.startsWith("module:")) {
-					const [, modName, nth] = /^module:([^:]+)(?::(\d+))?$/.exec(widget);
-					this.instances[slot.id] = this.hostModule(el, slot, modName, Number(nth || 1), numbers[slot.id] || "", name);
+			// the frame: spec line and footer
+			for (const [id, widget] of [["header", "header"], ["footer", "footer"]]) {
+				this.createWidget(canvas.querySelector(`[data-slot="${id}"]`), { id, kind: "line" }, widget, "", name);
+			}
+
+			const numbers = StudioCore.tileNumbers(tiles, name);
+			for (const tile of tiles) {
+				const el = canvas.querySelector(`[data-slot="${tile.id}"]`);
+				const content = tile.content;
+				if (!el || !content) continue;
+				const kind = StudioCore.tileKind(tile, name);
+				if (content.startsWith("module:")) {
+					const [, modName, nth] = /^module:([^:]+)(?::(\d+))?$/.exec(content);
+					this.instances[tile.id] = this.hostModule(el, { id: tile.id, kind }, modName, Number(nth || 1), numbers[tile.id] || "", name);
 					continue;
 				}
-				const def = widget && StudioWidgets.get(widget);
-				if (!el || !def) continue; // empty slot, or a widget that isn't built yet
-				const bound = {};
-				for (const shape of StudioCore.WIDGETS[widget]?.needs || []) {
-					const id = StudioCore.boundSource(this.settings, slot.id, shape, this.sources);
-					if (id) bound[shape] = id;
-				}
-				try {
-					this.instances[slot.id] = def.create({
-						el,
-						slot: slot.id,
-						kind: slot.kind,
-						layout: name,
-						number: numbers[slot.id] || "",
-						config: this.config,
-						locale: this.config.locale,
-						settings: () => this.settings,
-						theme: () => this.theme(),
-						// the latest data of the source bound to this slot for a shape
-						data: (shape) => this.feeds[bound[shape]]
-					}) || {};
-					const inst = this.instances[slot.id];
-					inst.bound = bound;
-					for (const [shape, id] of Object.entries(bound)) {
-						if (this.feeds[id]) inst.onData?.(shape, this.feeds[id]); // data already here
-					}
-				} catch (err) {
-					console.error(`[MMM-Studio] widget ${widget} in ${slot.id}:`, err);
-					el.replaceChildren();
-				}
+				this.createWidget(el, { id: tile.id, kind }, content, numbers[tile.id] || "", name);
 			}
+		},
+
+		/*
+		 * A built-in widget in a tile. It is drawn as the tile's kind when it has a
+		 * version for it, else as its own and scaled down to fit (until widgets get
+		 * size classes). Widgets that size themselves (the ticker, the agenda) aren't scaled.
+		 */
+		createWidget (el, tile, widget, number, layoutName) {
+			const def = el && StudioWidgets.get(widget);
+			if (!def) return; // a widget that isn't built yet
+			const kind = tile.kind === "line" ? "line" : StudioCore.drawKind(widget, tile.kind);
+			el.dataset.kind = tile.kind;
+			el.dataset.draw = kind;
+			const inner = document.createElement("div");
+			inner.className = "mms-tile-in";
+			el.replaceChildren(inner);
+			const bound = {};
+			for (const shape of StudioCore.WIDGETS[widget]?.needs || []) {
+				const id = StudioCore.boundSource(this.settings, tile.id, shape, this.sources);
+				if (id) bound[shape] = id;
+			}
+			try {
+				const inst = def.create({
+					el: inner,
+					slot: tile.id,
+					kind,
+					layout: layoutName,
+					number,
+					config: this.config,
+					locale: this.config.locale,
+					settings: () => this.settings,
+					theme: () => this.theme(),
+					// the latest data of the source bound to this tile for a shape
+					data: (shape) => this.feeds[bound[shape]]
+				}) || {};
+				inst.bound = bound;
+				inst.scales = tile.kind !== "line" && !["ticker", "agenda", "zone"].includes(widget);
+				inst.inner = inner;
+				this.instances[tile.id] = inst;
+				for (const [shape, id] of Object.entries(bound)) {
+					if (this.feeds[id]) inst.onData?.(shape, this.feeds[id]); // data already here
+				}
+			} catch (err) {
+				console.error(`[MMM-Studio] widget ${widget} in ${tile.id}:`, err);
+				el.replaceChildren();
+			}
+		},
+
+		/* Scale a widget's content down when it is bigger than its tile. */
+		fitTile (inst) {
+			const inner = inst.inner;
+			const box = inner?.parentElement;
+			if (!inst.scales || !box) return;
+			inner.style.transform = "";
+			inner.style.width = "";
+			inner.style.height = "";
+			const bw = box.clientWidth;
+			const bh = box.clientHeight;
+			if (!bw || !bh) return;
+			const w = Math.max(inner.scrollWidth, inner.offsetWidth);
+			const h = Math.max(inner.scrollHeight, inner.offsetHeight);
+			const k = Math.min(1, bw / w, bh / h);
+			if (k >= 0.995) return;
+			inner.style.width = `${bw / k}px`;
+			inner.style.height = `${bh / k}px`;
+			inner.style.transform = `scale(${k})`;
 		},
 
 		/*
@@ -256,10 +302,8 @@
 				return {};
 			}
 
-			// In portrait a column grows with its content, so it gets a ceiling. Everywhere else the
-			// slot has a fixed size (cells, the band) or takes what is left in its column (landscape),
-			// and the module is fitted into exactly that.
-			const maxHeight = slot.kind === "half" && layout === "portrait" ? 460 : null;
+			// every tile has a fixed size: the module is fitted into exactly that
+			const maxHeight = null;
 			el.classList.add("is-hosting");
 			let wrapper = null;
 			let home = null;
@@ -330,60 +374,31 @@
 		},
 
 		/* The DOM skeleton of each layout. Slots are empty elements widgets draw into. */
-		template (layout) {
-			const slot = (id) => `<div class="mms-slot" data-slot="${id}"></div>`;
-			if (layout === "portrait") {
-				return `
-					<div class="mmp-grid" aria-hidden="true"></div>
-					<div class="mmp-grid" aria-hidden="true"></div>
-					<div class="mmp-grid" aria-hidden="true"></div>
-					${slot("header")}
-					${slot("hero")}
-					<div class="mmp-middle">
-						${slot("edge-left")}
-						<div class="mmp-zone"><span>[ Reflection zone ]</span></div>
-						${slot("edge-right")}
-					</div>
-					<section class="mmp-bottom">
-						<div class="mmp-two">${slot("half-left")}${slot("half-right")}</div>
-						<div class="mmp-strip">${slot("cell-1")}${slot("cell-2")}${slot("cell-3")}</div>
-						${slot("band")}
-						${slot("footer")}
-					</section>`;
-			}
-			if (layout === "landscape") {
-				return `
-					<div class="mmp-grid" aria-hidden="true"></div>
-					<div class="mmp-grid" aria-hidden="true"></div>
-					<div class="mmp-grid" aria-hidden="true"></div>
-					<div class="mmp-grid" aria-hidden="true"></div>
-					<div class="mmp-grid" aria-hidden="true"></div>
-					${slot("header")}
-					<div class="mmp-body">
-						<div class="mmp-col mmp-col-left">
-							${slot("hero")}
-							<div class="mmp-spacer"></div>
-							${slot("half-left")}
-						</div>
-						<div class="mmp-middle">
-							${slot("edge-left")}
-							<div class="mmp-zone"><span>[ Reflection zone ]</span></div>
-							${slot("edge-right")}
-						</div>
-						<div class="mmp-col mmp-col-right">
-							${slot("half-right")}
-							<div class="mmp-spacer"></div>
-							<div class="mmp-strip">${slot("cell-1")}${slot("cell-2")}${slot("cell-3")}</div>
-						</div>
-					</div>
-					${slot("band")}
-					${slot("footer")}`;
-			}
-			return "";
+		/* The canvas: grid lines, the spec line, the tile grid, the footer. */
+		template (layoutName, tiles) {
+			const l = StudioCore.LAYOUTS[layoutName];
+			// a grid line every few columns (the poster's rules), as fractions so they hold when stretched
+			const every = layoutName === "landscape" ? 3 : 2;
+			const lines = [];
+			for (let c = every; c < l.cols; c += every) lines.push(`<div class="mmp-grid" aria-hidden="true" style="--c:${c / l.cols}"></div>`);
+			const tileHtml = tiles.map((t) => {
+				const cls = ["mms-slot", "mms-tile"];
+				if (t.x === 0) cls.push("is-first");
+				if (t.x + t.w === l.cols) cls.push("is-last");
+				if (t.y === 0) cls.push("is-top");
+				return `<div class="${cls.join(" ")}" data-slot="${t.id}" data-kind="${StudioCore.tileKind(t, layoutName)}" style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}"></div>`;
+			}).join("");
+			return `
+				${lines.join("")}
+				<div class="mms-slot mms-line" data-slot="header"></div>
+				<div class="mms-grid" style="grid-template-columns:repeat(${l.cols},minmax(0,1fr));grid-template-rows:repeat(${l.rows},minmax(0,1fr))">${tileHtml}</div>
+				<div class="mms-slot mms-line" data-slot="footer"></div>`;
 		},
 
 		tick () {
 			const now = new Date();
+			// content changes size now and then (a longer date, new data): refit every 10 s
+			if (now.getSeconds() % 10 === 0) for (const inst of Object.values(this.instances)) this.fitTile(inst);
 			for (const [id, inst] of Object.entries(this.instances)) {
 				try {
 					inst.tick?.(now);
@@ -412,10 +427,11 @@
 			this.canvas.style.width = `${matches ? vw / k : w}px`;
 			this.canvas.style.height = `${matches ? vh / k : h}px`;
 			this.canvas.style.transform = `scale(${k})`;
-			// widgets that drop what doesn't fit measure again at the new size
+			// widgets that drop what doesn't fit measure again at the new size; others are scaled to their tile
 			for (const inst of Object.values(this.instances)) {
 				try {
 					inst.fit?.();
+					this.fitTile(inst);
 				} catch (err) {
 					console.error("[MMM-Studio] fit:", err);
 				}

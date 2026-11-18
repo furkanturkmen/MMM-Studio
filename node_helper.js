@@ -203,7 +203,7 @@ module.exports = NodeHelper.create({
 			res.json({
 				settings: this.settings,
 				pinRequired: Boolean(this.moduleConfig().settingsPin),
-				layouts: Object.fromEntries(Object.entries(StudioCore.LAYOUTS).map(([id, l]) => [id, { label: l.label, slots: l.slots, defaults: l.defaults }])),
+				layouts: Object.fromEntries(Object.entries(StudioCore.LAYOUTS).map(([id, l]) => [id, { label: l.label, cols: l.cols, rows: l.rows, area: l.area, tiles: l.tiles }])),
 				// built-in widgets plus the other modules in config.js that can be placed in a slot
 				widgets: { ...StudioCore.WIDGETS, ...this.placeable() }
 			});
@@ -215,7 +215,10 @@ module.exports = NodeHelper.create({
 			try {
 				this.ensureLoaded();
 				// a partial update only changes what it names; the rest stays as it is
-				res.json({ settings: this.update({ ...this.settings, ...req.body.settings }), savedAt: new Date().toISOString() });
+				const next = { ...this.settings, ...req.body.settings };
+				// tiles are per layout: sending one layout's tiles leaves the other's alone
+				if (req.body.settings.tiles && typeof req.body.settings.tiles === "object") next.tiles = { ...this.settings.tiles, ...req.body.settings.tiles };
+				res.json({ settings: this.update(next), savedAt: new Date().toISOString() });
 			} catch (err) {
 				Log.error(`save failed: ${err.message}`);
 				res.status(500).json({ error: "Could not save settings" });

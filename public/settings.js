@@ -262,83 +262,85 @@
 			</section>`;
 	}
 
-	/* ---------- 08 — Layout: the map is the editor ---------- */
+	/* ---------- 08 — Layout: the tile map is the editor ---------- */
 
-	// where each slot sits in the map, per layout (CSS grid areas)
-	const MAP = {
-		portrait: {
-			cols: 6,
-			rows: "44px 56px 96px 60px 52px 44px 44px",
-			areas: ["header header header header header header", "hero hero hero hero hero hero", "el zone zone zone zone er", "hl hl hl hr hr hr", "c1 c1 c2 c2 c3 c3", "band band band band band band", "footer footer footer footer footer footer"]
-		},
-		// 16 columns: left 5, edges 2 each, a slim zone, right 6, so cells and edges stay tappable on a phone
-		landscape: {
-			cols: 16,
-			rows: "44px 64px 96px 44px 44px",
-			areas: [
-				"header header header header header header header header header header header header header header header header",
-				"hero hero hero hero hero el el zone er er hr hr hr hr hr hr",
-				"hl hl hl hl hl el el zone er er c1 c1 c2 c2 c3 c3",
-				"band band band band band band band band band band band band band band band band",
-				"footer footer footer footer footer footer footer footer footer footer footer footer footer footer footer footer"
-			]
-		}
-	};
-	const AREA = { header: "header", hero: "hero", "edge-left": "el", "edge-right": "er", "half-left": "hl", "half-right": "hr", "cell-1": "c1", "cell-2": "c2", "cell-3": "c3", band: "band", footer: "footer" };
+	// Tap a tile to choose what's in it, hold and drag it to move it, pull its corner
+	// to resize it, tap an empty spot to add one. Tiles snap to the grid's cells.
 
-	function slotKind (id) {
-		return catalog.layouts.portrait.slots.find((x) => x.id === id)?.kind;
+	let mapView = "portrait"; // which layout the map edits while the mirror is on Auto
+
+	function viewName () {
+		return state.layout === "landscape" || state.layout === "portrait" ? state.layout : mapView;
 	}
 
-	function fits (widget, kind) {
-		return !widget || Boolean(catalog.widgets[widget]?.kinds.includes(kind));
+	const tilesOf = (view) => clone(C.resolveTiles(state, view));
+	const setTiles = (view, tiles) => change("tiles", { [view]: tiles });
+	const contentLabel = (c) => (c ? (catalog.widgets[c] ? catalog.widgets[c].label.replace(/ \(MagicMirror\)$/, "") : c.replace(/^module:/, "")) : "");
+	function tileName (t) {
+		return SLOT_NAMES[t.id] ? SLOT_NAMES[t.id][0] : "Tile";
 	}
 
 	function layout (s) {
-		const slots = C.resolveSlots(s);
-		const which = s.layout === "landscape" ? "landscape" : "portrait";
-		const m = MAP[which];
-		const cells = Object.keys(AREA).map((id) => {
-			const w = slots[id] && catalog.widgets[slots[id]];
-			const name = (SLOT_NAMES[id] || [id])[0];
-			return `<button type="button" class="slot${w ? " filled" : ""}" data-slot="${id}" style="grid-area:${AREA[id]}"
-				aria-label="${esc(name)}: ${w ? esc(w.label) : "empty"}. Tap to change, hold and drag to swap.">
-				<span class="slot-w">${w ? esc(w.label.replace(/ \(MagicMirror\)$/, "")) : "+"}</span>
-			</button>`;
+		const view = viewName();
+		const g = catalog.layouts[view];
+		const tiles = C.resolveTiles(s, view);
+		// cells as wide as the phone allows; landscape's 18 columns scroll sideways
+		const colW = view === "landscape" ? 26 : 0;
+		const ratio = g.area[1] / g.rows / (g.area[0] / g.cols); // a cell's height / width on the mirror
+		const covered = new Set();
+		for (const t of tiles) for (let x = t.x; x < t.x + t.w; x++) for (let y = t.y; y < t.y + t.h; y++) covered.add(`${x},${y}`);
+		let free = "";
+		for (let y = 0; y < g.rows; y++) {
+			for (let x = 0; x < g.cols; x++) {
+				if (!covered.has(`${x},${y}`)) free += `<button type="button" class="free" data-cell="${x},${y}" style="grid-area:${y + 1} / ${x + 1}" aria-label="Empty spot: tap to add a tile"></button>`;
+			}
+		}
+		const tileHtml = tiles.map((t) => {
+			const label = contentLabel(t.content);
+			return `<div class="tile${t.content ? " filled" : ""}" role="button" tabindex="0" data-tile="${esc(t.id)}"
+				style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}"
+				aria-label="${esc(tileName(t))}, ${t.w} by ${t.h}: ${label ? esc(label) : "empty"}. Tap to change, hold and drag to move.">
+				<span class="tile-w">${label ? esc(label) : "+"}</span>
+				<span class="tile-grip" data-grip aria-hidden="true"></span>
+			</div>`;
 		}).join("");
-		const areas = m.areas.map((a) => `'${a}'`).join(" ");
+		const which = state.layout === "auto"
+			? `<div class="seg map-view" role="group" aria-label="Edit the layout for">
+				<button type="button" data-map-view="portrait" aria-pressed="${view === "portrait"}">Portrait</button>
+				<button type="button" data-map-view="landscape" aria-pressed="${view === "landscape"}">Landscape</button></div>`
+			: "";
 		return card("08 — Layout",
 			segment("Orientation", "layout", [["auto", "Auto"], ["portrait", "Portrait"], ["landscape", "Landscape"]], s.layout)
-			+ `<p class="hint">Tap a slot to choose what goes there. Hold one and drag it onto another to swap them.${s.layout === "auto" ? " Auto follows the screen; the map shows portrait." : ""}</p>`
-			+ `<div class="slot-map is-${which}" id="slot-map" style="grid-template-columns:repeat(${m.cols},minmax(0,1fr));grid-template-rows:${m.rows};grid-template-areas:${areas}">
-				${cells}<div class="zone" style="grid-area:zone" aria-hidden="true">mirror</div>
-			</div>`);
+			+ which
+			+ "<p class=\"hint\">Tap a tile to choose what's in it. Hold and drag to move it, pull its corner to resize it. Tap an empty spot to add a tile.</p>"
+			+ `<div class="map-scroll"><div class="tile-map is-${view}" id="tile-map" data-view="${view}"
+				style="grid-template-columns:repeat(${g.cols},${colW ? `${colW}px` : "minmax(0,1fr)"});--ratio:${ratio.toFixed(3)};--rows:${g.rows};--cols:${g.cols}">
+				${free}${tileHtml}
+			</div></div>`);
 	}
 
-	/* ---------- the picker sheet ---------- */
+	/* ---------- the picker sheet: what goes in a tile ---------- */
 
 	let sheet = null;
 
-	function openSheet (slotId) {
+	function openSheet (tileId) {
 		closeSheet();
-		const kind = slotKind(slotId);
-		const current = C.resolveSlots(state)[slotId];
-		const [name, sub] = SLOT_NAMES[slotId] || [slotId, ""];
-		const options = Object.entries(catalog.widgets).filter(([, w]) => w.kinds.includes(kind));
-		// a module can fill one slot: say where it is now, since picking it moves it here
-		const all = C.resolveSlots(state);
+		const view = viewName();
+		const tiles = tilesOf(view);
+		const tile = tiles.find((t) => t.id === tileId);
+		if (!tile) return;
+		const kind = C.tileKind(tile, view);
+		const current = tile.content;
+		// a module can fill one tile: say where it is now, since picking it moves it here
 		const where = {};
-		const fromSlot = {};
-		for (const [sid, w] of Object.entries(all)) {
-			if (w && w.startsWith("module:") && sid !== slotId) {
-				where[w] = (SLOT_NAMES[sid] || [sid])[0];
-				fromSlot[w] = sid;
-			}
-		}
+		for (const t of tiles) if (t.content && t.content.startsWith("module:") && t.id !== tileId) where[t.content] = t;
+		const entries = Object.entries(catalog.widgets).filter(([, w]) => !w.kinds.includes("line"));
+		const made = entries.filter(([, w]) => w.module || w.kinds.includes(kind));
+		const other = entries.filter(([, w]) => !w.module && !w.kinds.includes(kind));
 		const item = (id, label, desc, elsewhere) => `
 			<button type="button" class="pick" data-pick="${id}" aria-pressed="${current === id}">
 				<span class="pick-name">${esc(label)}</span>
-				<span class="pick-desc">${esc(desc)}${elsewhere ? ` · <span class="pick-where">now in ${esc(elsewhere)}, moves here</span>` : ""}</span>
+				<span class="pick-desc">${esc(desc)}${elsewhere ? ` · <span class="pick-where">now in another tile, moves here</span>` : ""}</span>
 			</button>`;
 		sheet = document.createElement("div");
 		sheet.className = "sheet-wrap";
@@ -347,54 +349,68 @@
 			<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
 				<div class="sheet-handle" aria-hidden="true"></div>
 				<div class="sheet-head">
-					<div><h2 id="sheet-title">${esc(name)}</h2><span class="hint">${esc(sub)}</span></div>
+					<div><h2 id="sheet-title">${esc(tileName(tile))}</h2><span class="hint">${tile.w} × ${tile.h} cells</span></div>
 					<button type="button" class="sheet-close" data-close aria-label="Close">✕</button>
 				</div>
-				${restyleSwitch(slotId, current)}
-				${bindPicker(slotId, current)}
+				${restyleSwitch(tileId, current)}
+				${bindPicker(tileId, current)}
 				<div class="picks">
-					${options.map(([id, w]) => item(id, w.label, w.desc || "", where[id])).join("")}
-					${item("", "Empty", "Leave this spot black")}
+					${made.map(([id, w]) => item(id, w.label, w.desc || "", where[id])).join("")}
+					${item("", "Empty", "Leave this tile black")}
 				</div>
+				${other.length ? `<span class="mods-sub picks-sub">Made for another size: scaled down to fit</span>
+				<div class="picks">${other.map(([id, w]) => item(id, w.label, w.desc || "")).join("")}</div>` : ""}
+				<button type="button" class="btn btn-ghost sheet-remove" data-remove-tile>Remove this tile</button>
 			</div>`;
 		document.body.appendChild(sheet);
 		document.body.classList.add("has-sheet");
 		requestAnimationFrame(() => sheet && sheet.classList.add("is-open"));
 		(sheet.querySelector(".pick[aria-pressed=true]") || sheet.querySelector(".pick")).focus({ preventScroll: true });
 
+		let armed = false;
 		sheet.addEventListener("click", (e) => {
-			if (e.target.closest("[data-close]")) return closeSheet(slotId);
+			if (e.target.closest("[data-close]")) return closeSheet(tileId);
 			const b = e.target.closest("[data-bind]");
 			if (b) {
 				// stays open, like the restyle switch
 				b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-				change("bind", { [slotId]: { [b.dataset.shape]: b.dataset.bind } });
+				change("bind", { [tileId]: { [b.dataset.shape]: b.dataset.bind } });
 				return;
 			}
 			const sw = e.target.closest("[data-restyle]");
 			if (sw) {
-				// stays open: flip, show the new state, mark unsaved
 				const on = sw.getAttribute("aria-checked") !== "true";
 				sw.setAttribute("aria-checked", String(on));
-				change("restyle", { [slotId]: on });
+				change("restyle", { [tileId]: on });
 				return;
+			}
+			const rm = e.target.closest("[data-remove-tile]");
+			if (rm) {
+				if (!armed) {
+					armed = true;
+					rm.textContent = "Tap again to remove";
+					return;
+				}
+				closeSheet();
+				return setTiles(view, tilesOf(view).filter((t) => t.id !== tileId));
 			}
 			const pick = e.target.closest("[data-pick]");
 			if (!pick) return;
-			closeSheet(slotId);
+			closeSheet(tileId);
 			const w = pick.dataset.pick;
-			// a module moves: empty the slot it came from, so this slot gets it
-			const from = fromSlot[w];
-			change("slots", from ? { [slotId]: w, [from]: "" } : { [slotId]: w });
-			flash(...(from ? [slotId, from] : [slotId]));
+			// a module exists once, so it moves: empty the tile it came from (widgets can be on screen twice)
+			const isModule = w.startsWith("module:");
+			const next = tilesOf(view).map((t) => (t.id === tileId ? { ...t, content: w } : isModule && t.content === w ? { ...t, content: "" } : t));
+			setTiles(view, next);
+			flash(tileId);
 		});
 	}
 
 	/* For a module that doesn't draw itself: redraw it in the theme, or leave its own look. */
-	function restyleSwitch (slotId, current) {
+	function restyleSwitch (tileId, current) {
 		const w = current && catalog.widgets[current];
 		if (!w || !w.module || w.aware) return "";
-		const on = C.restyled(state, slotId);
+		const on = C.restyled(state, tileId);
 		return `
 			<button type="button" class="switch sheet-switch" role="switch" aria-checked="${on}" data-restyle>
 				<span class="switch-text"><span>Restyle in the theme</span><span>Redraws ${esc(w.label)} in the mirror's fonts and colours. Switch off if it looks wrong.</span></span>
@@ -403,13 +419,13 @@
 	}
 
 	/* For a widget whose data can come from more than one source: which one. */
-	function bindPicker (slotId, current) {
+	function bindPicker (tileId, current) {
 		const w = current && catalog.widgets[current];
 		if (!w || !w.needs || !data) return "";
 		return w.needs.map((shape) => {
 			const list = data.sources.filter((x) => x.shape === shape);
 			if (list.length < 2) return "";
-			const chosen = C.boundSource(state, slotId, shape, data.sources);
+			const chosen = C.boundSource(state, tileId, shape, data.sources);
 			const name = data.shapes[shape]?.label || shape;
 			return `<div class="seg-block sheet-bind"><span class="seg-label">${esc(name)} from</span>
 				<div class="seg seg-wrap">${list.map((x) => `<button type="button" data-bind="${esc(x.id)}" data-shape="${shape}" aria-pressed="${x.id === chosen}">${esc(x.label)}</button>`).join("")}</div></div>`;
@@ -423,79 +439,124 @@
 		old.classList.remove("is-open");
 		document.body.classList.remove("has-sheet");
 		setTimeout(() => old.remove(), 250);
-		if (returnTo) document.querySelector(`.slot[data-slot="${returnTo}"]`)?.focus({ preventScroll: true });
+		if (returnTo) document.querySelector(`.tile[data-tile="${returnTo}"]`)?.focus({ preventScroll: true });
 	}
 
 	document.addEventListener("keydown", (e) => {
 		if (e.key === "Escape" && sheet) closeSheet();
 	});
 
-	/* a short highlight on slots that just changed */
+	/* a short highlight on tiles that just changed */
 	function flash (...ids) {
 		requestAnimationFrame(() => ids.forEach((id) => {
-			const el = document.querySelector(`.slot[data-slot="${id}"]`);
+			const el = document.querySelector(`.tile[data-tile="${id}"]`);
 			if (!el) return;
 			el.classList.add("is-changed");
 			setTimeout(() => el.classList.remove("is-changed"), 700);
 		}));
 	}
 
-	/* ---------- hold and drag to swap ---------- */
+	/* An empty spot was tapped: a new tile there, as big as fits (up to 2 × 2), then choose its content. */
+	function addTileAt (x, y) {
+		const view = viewName();
+		const tiles = tilesOf(view);
+		const id = C.newTileId(tiles);
+		for (const [w, h] of [[2, 2], [2, 1], [1, 2], [1, 1]]) {
+			const t = { id, x, y, w, h, content: "" };
+			if (C.tileFits(t, tiles, view)) {
+				setTiles(view, tiles.concat(t));
+				flash(id);
+				return openSheet(id);
+			}
+		}
+	}
+
+	/* ---------- moving and resizing ---------- */
 
 	const HOLD_MS = 350;
 	const SLOP = 8; // px a finger may move before the hold counts as a scroll
-	let drag = null; // { from, el, ghost, over, timer, x, y, active, mouse }
-	let suppressClick = false;
+	let drag = null; // { mode: "move"|"resize", id, el, x, y, active, mouse, grab: [dx, dy], ghost, next }
+	// a drag ends with a click on the tile; ignore that one (a time, not a flag, so a later tap still counts)
+	let suppressUntil = 0;
 
-	function slotAt (x, y) {
-		const el = document.elementFromPoint(x, y);
-		return el && el.closest ? el.closest(".slot") : null;
+	/* The grid cell under a point, clamped to the map. */
+	function cellAt (px, py) {
+		const map = document.getElementById("tile-map");
+		const g = catalog.layouts[viewName()];
+		const r = map.getBoundingClientRect();
+		const cx = Math.floor(((px - r.left) / r.width) * g.cols);
+		const cy = Math.floor(((py - r.top) / r.height) * g.rows);
+		return [Math.max(0, Math.min(g.cols - 1, cx)), Math.max(0, Math.min(g.rows - 1, cy))];
 	}
 
-	function startHold (slotEl, x, y) {
+	function startDrag (mode, el, x, y, mouse) {
 		cancelDrag();
-		drag = { from: slotEl.dataset.slot, el: slotEl, x, y, active: false };
-		drag.timer = setTimeout(beginDrag, HOLD_MS);
+		const tile = tilesOf(viewName()).find((t) => t.id === el.dataset.tile);
+		if (!tile) return;
+		const [cx, cy] = cellAt(x, y);
+		drag = { mode, id: tile.id, tile, el, x, y, active: false, mouse, grab: [cx - tile.x, cy - tile.y] };
+		if (mode === "resize") beginDrag();
+		else if (!mouse) drag.timer = setTimeout(beginDrag, HOLD_MS);
 	}
 
 	function beginDrag () {
 		if (!drag) return;
 		drag.active = true;
 		drag.el.classList.add("is-lifted");
-		const ghost = drag.el.cloneNode(true);
-		ghost.className = "slot filled ghost";
-		ghost.removeAttribute("style");
-		ghost.style.width = `${Math.min(160, drag.el.offsetWidth)}px`;
-		document.body.appendChild(ghost);
+		const ghost = document.createElement("div");
+		ghost.className = "tile-ghost";
+		document.getElementById("tile-map").appendChild(ghost);
 		drag.ghost = ghost;
-		moveGhost(drag.x, drag.y);
+		moveDrag(drag.x, drag.y);
 		if (navigator.vibrate) navigator.vibrate(10);
 	}
 
-	function moveGhost (x, y) {
+	function moveDrag (px, py) {
 		if (!drag || !drag.ghost) return;
-		drag.ghost.style.transform = `translate(${x - drag.ghost.offsetWidth / 2}px, ${y - 56}px)`;
-		document.querySelectorAll(".slot.is-target, .slot.is-blocked").forEach((el) => el.classList.remove("is-target", "is-blocked"));
-		drag.over = null;
-		const over = slotAt(x, y);
-		const id = over && over.dataset.slot;
-		if (id && id !== drag.from) {
-			const slots = C.resolveSlots(state);
-			const ok = fits(slots[drag.from], slotKind(id)) && fits(slots[id], slotKind(drag.from));
-			over.classList.add(ok ? "is-target" : "is-blocked");
-			if (ok) drag.over = id;
+		const view = viewName();
+		const g = catalog.layouts[view];
+		const tiles = tilesOf(view);
+		const t = drag.tile;
+		const [cx, cy] = cellAt(px, py);
+		let next;
+		if (drag.mode === "resize") {
+			next = { ...t, w: Math.max(1, Math.min(g.cols - t.x, cx - t.x + 1)), h: Math.max(1, Math.min(g.rows - t.y, cy - t.y + 1)) };
+		} else {
+			next = { ...t, x: Math.max(0, Math.min(g.cols - t.w, cx - drag.grab[0])), y: Math.max(0, Math.min(g.rows - t.h, cy - drag.grab[1])) };
 		}
+		let ok = C.tileFits(next, tiles, view);
+		// held over another tile of the same size: the two swap places (a finger is never cell-exact)
+		drag.swap = null;
+		if (drag.mode === "move") {
+			const overEl = document.elementFromPoint(px, py)?.closest(".tile");
+			const over = overEl && overEl.dataset.tile !== t.id ? tiles.find((o) => o.id === overEl.dataset.tile) : null;
+			if (over && over.w === t.w && over.h === t.h) {
+				next = { ...t, x: over.x, y: over.y };
+				drag.swap = over.id;
+				ok = true;
+			}
+		}
+		drag.next = ok ? next : null;
+		const s = drag.ghost.style;
+		s.gridColumn = `${next.x + 1} / span ${next.w}`;
+		s.gridRow = `${next.y + 1} / span ${next.h}`;
+		drag.ghost.classList.toggle("is-blocked", !ok);
 	}
 
 	/* Ends a drag; returns true when it was a real drag (so it isn't also a tap). */
 	function endDrag () {
 		if (!drag) return false;
-		const { active, from, over } = drag;
+		const { active, next, swap, id, tile } = drag;
 		cancelDrag();
-		if (active && over) {
-			const slots = C.resolveSlots(state);
-			change("slots", { [from]: slots[over], [over]: slots[from] });
-			flash(from, over);
+		if (active && next && (next.x !== tile.x || next.y !== tile.y || next.w !== tile.w || next.h !== tile.h)) {
+			const view = viewName();
+			const tiles = tilesOf(view).map((t) => {
+				if (t.id === id) return next;
+				if (t.id === swap) return { ...t, x: tile.x, y: tile.y };
+				return t;
+			});
+			setTiles(view, tiles);
+			flash(...[id, swap].filter(Boolean));
 		}
 		return active;
 	}
@@ -505,46 +566,54 @@
 		clearTimeout(drag.timer);
 		if (drag.ghost) drag.ghost.remove();
 		if (drag.el) drag.el.classList.remove("is-lifted");
-		document.querySelectorAll(".slot.is-target, .slot.is-blocked").forEach((el) => el.classList.remove("is-target", "is-blocked"));
 		drag = null;
 	}
 
-	// touch: holding still starts the drag; moving first is a normal scroll
+	// touch: holding still starts a move; moving first is a normal scroll. The corner resizes at once.
 	app.addEventListener("touchstart", (e) => {
-		const el = e.target.closest(".slot");
-		if (el && e.touches.length === 1) startHold(el, e.touches[0].clientX, e.touches[0].clientY);
+		const el = e.target.closest(".tile");
+		if (!el || e.touches.length !== 1) return;
+		const t = e.touches[0];
+		startDrag(e.target.closest("[data-grip]") ? "resize" : "move", el, t.clientX, t.clientY, false);
 	}, { passive: true });
 	app.addEventListener("touchmove", (e) => {
-		if (!drag) return;
+		if (!drag || drag.mouse) return;
 		const t = e.touches[0];
 		if (!drag.active) {
 			if (Math.hypot(t.clientX - drag.x, t.clientY - drag.y) > SLOP) cancelDrag();
 			return;
 		}
 		e.preventDefault(); // dragging: keep the page still
-		moveGhost(t.clientX, t.clientY);
+		moveDrag(t.clientX, t.clientY);
 	}, { passive: false });
 	app.addEventListener("touchend", (e) => {
-		if (endDrag()) e.preventDefault(); // a finished drag is not a tap
+		if (endDrag()) {
+			e.preventDefault(); // a finished drag is not a tap
+			suppressUntil = Date.now() + 500;
+		}
 	});
 	app.addEventListener("touchcancel", cancelDrag);
 	app.addEventListener("contextmenu", (e) => {
-		if (e.target.closest(".slot")) e.preventDefault(); // no long-press menu on slots
+		if (e.target.closest(".tile")) e.preventDefault(); // no long-press menu on tiles
 	});
 
-	// mouse: dragging starts as soon as it moves
+	// mouse: a move starts once it moves; the corner resizes
 	app.addEventListener("mousedown", (e) => {
-		const el = e.target.closest(".slot");
-		if (el && e.button === 0) drag = { from: el.dataset.slot, el, x: e.clientX, y: e.clientY, active: false, mouse: true };
+		const el = e.target.closest(".tile");
+		if (el && e.button === 0) {
+			startDrag(e.target.closest("[data-grip]") ? "resize" : "move", el, e.clientX, e.clientY, true);
+			if (drag && drag.mode === "resize") e.preventDefault();
+		}
 	});
 	window.addEventListener("mousemove", (e) => {
 		if (!drag || !drag.mouse) return;
 		if (!drag.active && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > SLOP) beginDrag();
-		if (drag && drag.active) moveGhost(e.clientX, e.clientY);
+		if (drag && drag.active) moveDrag(e.clientX, e.clientY);
 	});
 	window.addEventListener("mouseup", () => {
 		if (!drag || !drag.mouse) return;
-		if (endDrag()) suppressClick = true;
+		if (endDrag()) suppressUntil = Date.now() + 500;
+		else cancelDrag();
 	});
 
 	/* ---------- 09 — Modules: what each module can show and fetch, and how ---------- */
@@ -563,12 +632,13 @@
 
 	function modulesCard () {
 		if (!data || !data.modules) return "";
-		const slots = C.resolveSlots(state);
+		const view = viewName();
+		const tiles = C.resolveTiles(state, view);
 		// shape -> the built-in widgets that draw it
 		const drawnBy = (shape) => Object.values(catalog.widgets).filter((w) => !w.module && (w.needs || []).includes(shape)).map((w) => w.label);
-		const placedIn = (name) => Object.entries(slots)
-			.filter(([, w]) => w && new RegExp(`^module:${name}(:\d+)?$`).test(w))
-			.map(([id]) => (SLOT_NAMES[id] || [id])[0]);
+		const placedIn = (name) => tiles
+			.filter((t) => t.content && new RegExp(`^module:${name}(:\d+)?$`).test(t.content))
+			.map((t) => tileName(t));
 		const fact = (label, value) => `<div class="mod-fact"><dt>${label}</dt><dd>${value}</dd></div>`;
 
 		const one = (m) => {
@@ -748,14 +818,15 @@
 		// The tile's id for this instance: module:<name>, module:<name>:2, ... (every enabled instance counts)
 		const at = index === null ? modcfg.entries.length : index;
 		const nth = 1 + modcfg.entries.slice(0, at).filter((e) => e.module === name && !e.disabled).length;
-		const tileId = nth === 1 ? `module:${name}` : `module:${name}:${nth}`;
-		const slotsNow = C.resolveSlots(state);
-		const currentTile = Object.keys(slotsNow).find((k) => slotsNow[k] === tileId) || "";
-		const moduleSlots = catalog.layouts.portrait.slots.filter((x) => C.MODULE_KINDS.includes(x.kind));
+		const contentId = nth === 1 ? `module:${name}` : `module:${name}:${nth}`;
+		// the tiles of the layout the map is editing
+		const view = viewName();
+		const viewTiles = C.resolveTiles(state, view);
+		const currentTile = viewTiles.find((t) => t.content === contentId)?.id || "";
 		const whereOpts = [
-			...moduleSlots.map((x) => {
-				const other = slotsNow[x.id] && slotsNow[x.id] !== tileId ? catalog.widgets[slotsNow[x.id]]?.label || slotsNow[x.id] : "";
-				return [x.id, `${(SLOT_NAMES[x.id] || [x.id])[0]}${other ? ` (replaces ${other})` : ""}`];
+			...viewTiles.filter((t) => t.content !== "zone").map((t) => {
+				const other = t.content && t.content !== contentId ? contentLabel(t.content) : "";
+				return [t.id, `${tileName(t)} ${t.w}×${t.h}${other ? ` (replaces ${other})` : ""}`];
 			}),
 			["", "Not on the mirror: runs in the background"]
 		];
@@ -826,9 +897,10 @@
 			return out;
 		};
 
-		// only these slots change: the server replaces the whole slots object, so send it merged
-		const saveSlots = async (slots) => {
-			const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings: { slots: { ...server.slots, ...slots } }, pin: pinValue() }) });
+		// put this module in a tile (or none), in the layout the map is editing; the server merges per layout
+		const saveTile = async (tileId) => {
+			const tiles = clone(C.resolveTiles(server, view)).map((t) => (t.id === tileId ? { ...t, content: contentId } : t.content === contentId ? { ...t, content: "" } : t));
+			const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings: { tiles: { [view]: tiles } }, pin: pinValue() }) });
 			const out = await res.json().catch(() => ({}));
 			if (!res.ok) throw new Error(out.error || `Error ${res.status}`);
 			server = C.sanitize(out.settings);
@@ -873,10 +945,7 @@
 				const tile = tileEl ? tileEl.value : currentTile;
 				if (tileEl && tile !== currentTile) {
 					// out of its old tile, into the new one
-					const slots = {};
-					if (currentTile) slots[currentTile] = "";
-					if (tile) slots[tile] = tileId;
-					return saveSlots(slots).then(() => send(entries), (err) => say(err.message, true));
+					return saveTile(tile).then(() => send(entries), (err) => say(err.message, true));
 				}
 				return send(entries);
 			}
@@ -889,7 +958,7 @@
 				}
 				say("Removing…");
 				const rest = modcfg.entries.filter((_, i) => i !== index);
-				return (currentTile ? saveSlots({ [currentTile]: "" }) : Promise.resolve()).then(() => send(rest), (err) => say(err.message, true));
+				return (currentTile ? saveTile("") : Promise.resolve()).then(() => send(rest), (err) => say(err.message, true));
 			}
 		});
 	}
@@ -950,10 +1019,20 @@
 		if (ent) return openEntrySheet(Number(ent.dataset.entry));
 		const addMod = e.target.closest("[data-add-module]");
 		if (addMod) return openEntrySheet(null, addMod.dataset.addModule);
-		const slot = e.target.closest(".slot");
-		if (slot) {
-			if (suppressClick) { suppressClick = false; return; }
-			return openSheet(slot.dataset.slot);
+		const tile = e.target.closest(".tile");
+		if (tile) {
+			if (Date.now() < suppressUntil) return;
+			return openSheet(tile.dataset.tile);
+		}
+		const free = e.target.closest("[data-cell]");
+		if (free) {
+			const [x, y] = free.dataset.cell.split(",").map(Number);
+			return addTileAt(x, y);
+		}
+		const mv = e.target.closest("[data-map-view]");
+		if (mv) {
+			mapView = mv.dataset.mapView;
+			return render();
 		}
 		const el = e.target.closest("[data-act]");
 		if (!el || el.tagName === "INPUT" || el.tagName === "SELECT") return;
@@ -961,7 +1040,7 @@
 		if (act === "apply") return apply();
 		if (act === "reset") {
 			// back to the defaults, keeping the layout and slots; not sent until Apply
-			state = C.sanitize({ layout: state.layout, slots: state.slots, bind: state.bind, restyle: state.restyle });
+			state = C.sanitize({ layout: state.layout, slots: state.slots, tiles: state.tiles, bind: state.bind, restyle: state.restyle });
 			dirty = JSON.stringify(state) !== JSON.stringify(server);
 			return render();
 		}

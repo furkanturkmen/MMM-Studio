@@ -143,34 +143,38 @@ h1 { margin: 0; font-family: var(--ui-display); font-size: 36px; font-weight: 70
 .switch[aria-checked="true"] .track { background: var(--ui-accent); }
 .switch[aria-checked="true"] .knob { transform: translateX(20px); background: var(--ui-accent-ink); }
 
-/* layout: the map is the editor */
-.slot-map { display: grid; gap: 6px; padding: 10px; border-radius: 16px; background: var(--ui-sunk); border: 1px solid #262626; user-select: none; -webkit-user-select: none; }
-.slot {
-	display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 44px; padding: 4px 6px;
-	border-radius: 10px; border: 1.5px dashed var(--ui-border-3); background: transparent;
-	font-family: var(--ui-mono); font-size: 11px; letter-spacing: .03em; text-transform: uppercase; color: var(--ui-muted);
-	text-align: center; touch-action: manipulation; -webkit-touch-callout: none;
+/* layout: the tile map is the editor */
+.map-view { margin-top: -2px; }
+.map-scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+.tile-map {
+	position: relative; display: grid; gap: 3px; padding: 8px; border-radius: 16px;
+	background: var(--ui-sunk); border: 1px solid #262626; user-select: none; -webkit-user-select: none;
+	grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+	/* the mirror's proportions: columns wide, rows a cell's height */
+	aspect-ratio: calc(var(--cols) / (var(--rows) * var(--ratio)));
+}
+.tile-map.is-landscape { width: max-content; }
+.free { min-width: 0; min-height: 0; border: 0; border-radius: 4px; background: #121212; padding: 0; touch-action: manipulation; }
+.free:active { background: #1f1f1f; }
+.tile {
+	position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 2px 4px;
+	border-radius: 8px; border: 1.5px dashed var(--ui-border-3); background: #151515; overflow: hidden;
+	font-family: var(--ui-mono); font-size: 10px; letter-spacing: .03em; text-transform: uppercase; color: var(--ui-muted);
+	text-align: center; cursor: grab; touch-action: manipulation; -webkit-touch-callout: none;
 	transition: transform .15s ease, background-color .2s ease, border-color .2s ease, opacity .2s ease;
 }
-.slot-w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slot.filled { border-style: solid; border-color: var(--ui-border-2); background: #1b1b1b; color: var(--ui-text-2); }
-.slot:active { transform: scale(.97); }
-.is-portrait .slot[data-slot^="edge"] .slot-w,
-.is-landscape .slot[data-slot^="edge"] .slot-w,
-.is-landscape .slot[data-slot^="cell"] .slot-w { writing-mode: vertical-rl; transform: rotate(180deg); }
-.is-landscape .slot[data-slot^="edge"],
-.is-landscape .slot[data-slot^="cell"] { padding: 4px 2px; }
-.slot.is-lifted { opacity: .35; }
-.slot.is-target { border: 2px solid var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 18%, transparent); color: var(--ui-text); }
-.slot.is-blocked { border-color: var(--ui-bad); opacity: .6; }
-.slot.is-changed { border-color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 22%, #1b1b1b); }
-.slot-map .zone { overflow: hidden; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px dashed #2c2c2c; font-family: var(--ui-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #5a5a5a; }
-.is-landscape .zone { font-size: 0; } /* too slim for its label */
-.slot.ghost {
-	position: fixed; left: 0; top: 0; z-index: 30; height: 48px; pointer-events: none;
-	border: 2px solid var(--ui-accent); background: #1b1b1b; color: var(--ui-text);
-	box-shadow: 0 12px 30px rgba(0, 0, 0, .6); transition: none;
-}
+.tile.filled { border-style: solid; border-color: var(--ui-border-2); background: #1b1b1b; color: var(--ui-text-2); }
+.tile:active { transform: scale(.98); }
+.tile-w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+/* the resize corner: a big touch target, a small mark */
+.tile-grip { position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; cursor: nwse-resize; touch-action: none; }
+.tile-grip::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-right: 2px solid var(--ui-muted); border-bottom: 2px solid var(--ui-muted); }
+.tile.is-lifted { opacity: .35; }
+.tile.is-changed { border-color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 22%, #1b1b1b); }
+.tile-ghost { z-index: 2; pointer-events: none; border-radius: 8px; border: 2px solid var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 20%, transparent); }
+.tile-ghost.is-blocked { border-color: var(--ui-bad); background: color-mix(in srgb, var(--ui-bad) 15%, transparent); }
+.picks-sub { display: block; margin: 16px 0 8px; }
+.sheet-remove { width: 100%; margin-top: 16px; }
 
 /* the picker sheet */
 body.has-sheet { overflow: hidden; }
@@ -210,7 +214,7 @@ body.has-sheet { overflow: hidden; }
 .btn:disabled { opacity: .5; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
-	.track, .knob, .slot, .sheet, .sheet-scrim { transition: none; }
+	.track, .knob, .tile, .sheet, .sheet-scrim { transition: none; }
 }
 
 /* ---------- 09 — Modules ---------- */
