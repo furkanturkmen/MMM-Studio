@@ -274,9 +274,13 @@ module.exports = NodeHelper.create({
 		this.expressApp.use(`/${this.name}/api`, api);
 
 		// the phone settings page
+		// its scripts and styles get ?v=<when this server started>, so a phone never keeps an old copy after an update
 		this.expressApp.get(`/${this.name}/settings`, (req, res) => {
 			res.set("Cache-Control", "no-store");
-			res.sendFile(path.join(__dirname, "public", "settings.html"));
+			const version = this.startedAt ??= Date.now().toString(36);
+			const html = fs.readFileSync(path.join(__dirname, "public", "settings.html"), "utf8")
+				.replace(/((?:src|href)="\/modules\/MMM-Studio\/[^"?]+)"/g, `$1?v=${version}"`);
+			res.type("html").send(html);
 		});
 	}
 });
