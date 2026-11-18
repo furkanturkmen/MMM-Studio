@@ -98,6 +98,19 @@
 .mms-tile[data-kind="band"].is-first::after { left: 24px; }
 .mms-tile[data-kind="band"].is-last::after { right: 24px; }
 
+/* pages: dots in the footer row, and a quick fade when the page turns */
+.mms-pages { position: absolute; left: 50%; z-index: 2; display: flex; gap: 10px; transform: translateX(-50%); pointer-events: none; }
+.mms-portrait .mms-pages { bottom: 70px; }
+.mms-landscape .mms-pages { bottom: 46px; }
+.mms-pages i { display: block; width: 8px; height: 8px; border-radius: var(--mm-dot-radius); background: var(--mm-line); transition: background-color .3s ease; }
+.mms-pages i.is-on { background: var(--mm-accent); }
+.mms-canvas { animation: mms-page-in .25s ease; }
+.mms-canvas.is-turning { opacity: 0; transition: opacity .15s ease; }
+@keyframes mms-page-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+	.mms-canvas, .mms-canvas.is-turning { animation: none; transition: none; }
+}
+
 /* a tile's own style (settings.tileStyle) */
 .mms-tile.no-label :is(.mmp-section, .mms-host-label, .mmw-cell .cap, .mmw-weather-top > span:first-child) { display: none; }
 .mms-tile.is-dim { opacity: calc(var(--mm-dim) * .5); }

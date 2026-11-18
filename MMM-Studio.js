@@ -58,6 +58,8 @@
 			this.settings = StudioCore.sanitize(this.initialSettings());
 			this.instances = {};
 			this.layoutKey = "";
+			this.pageId = StudioCore.MAIN; // the page on screen
+			this.manualUntil = 0; // a page chosen by hand stays a while, before rotation or the schedule move on
 			this.feeds = {}; // source id -> latest { shape, data, error, at } (not this.data: MagicMirror uses that)
 			this.sources = []; // [{ id, shape, label, ... }] from the server, mm: ones included
 			this.sendSocketNotification("STUDIO_HELLO", { initial: this.initialSettings() });
@@ -135,6 +137,23 @@
 				el.__fling = requestAnimationFrame(step);
 			};
 			window.addEventListener("pointerup", release);
+			// swipe (or drag the mouse) sideways to turn the page
+			let swipe = null;
+			this.stage.addEventListener("pointerdown", (e) => {
+				if (!this.editor?.active) swipe = { x: e.clientX, y: e.clientY };
+			});
+			window.addEventListener("pointerup", (e) => {
+				if (!swipe) return;
+				const dx = e.clientX - swipe.x;
+				const dy = e.clientY - swipe.y;
+				swipe = null;
+				if (Math.abs(dx) > 120 && Math.abs(dx) > 2 * Math.abs(dy)) this.goPage(dx < 0 ? 1 : -1, true);
+			});
+			window.addEventListener("keydown", (e) => {
+				if (this.editor?.active || e.target.closest?.("input, textarea, select")) return;
+				if (e.key === "ArrowRight") this.goPage(1, true);
+				else if (e.key === "ArrowLeft") this.goPage(-1, true);
+			});
 			window.addEventListener("pointercancel", release);
 			this.stage.addEventListener("wheel", (e) => {
 				if (this.editor?.active) return;
@@ -276,8 +295,9 @@
 			this.stage.style.setProperty("--mms-scale", String(this.settings.scale || 1));
 			this.stage.dataset.minutes = theme.settings.minutes; // outlined minutes are drawn differently (css/widgets.css)
 
-			const tiles = StudioCore.resolveTiles(this.settings, this.currentLayout());
-			const key = JSON.stringify([this.currentLayout(), tiles, this.settings.showAs, this.settings.tileStyle, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
+			if (!StudioCore.pageIds(this.settings).includes(this.pageId)) this.pageId = StudioCore.MAIN;
+			const tiles = StudioCore.resolveTiles(this.settings, this.currentLayout(), this.pageId);
+			const key = JSON.stringify([this.currentLayout(), this.pageId, tiles, this.settings.showAs, this.settings.tileStyle, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
 			if (key !== this.layoutKey) {
 				this.layoutKey = key;
 				this.buildLayout(tiles);
@@ -389,7 +409,8 @@
 					// the latest data of the source bound to this tile for a shape
 					data: (shape) => this.feeds[bound[shape]],
 					// { size: tall|strip|s|m|l|wide, w, h } of the tile's content box, in design pixels
-					size: () => size
+					size: () => size,
+					page: () => this.pageId // the page on screen
 				}) || {};
 				inst.bound = bound;
 				// a last resort now that widgets have size classes: only when content still doesn't fit
@@ -595,6 +616,48 @@
 			this.sendSocketNotification("STUDIO_MODULE_SIZES", sizes);
 		},
 
+		/* ---------- pages ---------- */
+
+		/* Dots for the pages (only when there is more than one), the one on screen filled. */
+		pagesHtml () {
+			const ids = StudioCore.pageIds(this.settings);
+			if (ids.length < 2) return "";
+			const name = (id) => (id === StudioCore.MAIN ? "Main" : StudioCore.pageOf(this.settings, id).name);
+			return `<div class="mms-pages" aria-label="Page ${ids.indexOf(this.pageId) + 1} of ${ids.length}: ${name(this.pageId)}">
+				${ids.map((id) => `<i class="${id === this.pageId ? "is-on" : ""}" title="${name(id)}"></i>`).join("")}</div>`;
+		},
+
+		/* Show another page: a page id, or +1 / -1. `manual`: chosen by hand, so it stays a while. */
+		goPage (to, manual) {
+			const ids = StudioCore.pageIds(this.settings);
+			if (ids.length < 2 && to !== StudioCore.MAIN) return;
+			const i = ids.indexOf(this.pageId);
+			const next = typeof to === "number" ? ids[(i + to + ids.length) % ids.length] : ids.includes(to) ? to : StudioCore.MAIN;
+			if (manual) this.manualUntil = Date.now() + 120000;
+			this.nextRotate = Date.now() + (this.settings.pageRotate || 0) * 1000;
+			if (next === this.pageId) return;
+			this.pageId = next;
+			// a quick fade between pages
+			this.canvas?.classList.add("is-turning");
+			setTimeout(() => {
+				this.render();
+				this.editor?.attach();
+				this.editor?.renderPanel();
+			}, 160);
+		},
+
+		/* Once a second: rotation and the schedule (not while editing). */
+		pageClock (now) {
+			const t = now.getTime();
+			// the schedule acts when its page changes (a page's time starts or ends), not every second
+			const wanted = StudioCore.scheduledPage(this.settings, now);
+			const changed = wanted !== this.scheduled;
+			this.scheduled = wanted;
+			if (this.editor?.active || StudioCore.pageIds(this.settings).length < 2) return;
+			if (changed && t > this.manualUntil) return this.goPage(wanted);
+			if (this.settings.pageRotate && t > this.manualUntil && t >= (this.nextRotate || 0)) this.goPage(1);
+		},
+
 		/* The canvas: grid lines, the spec line, the tile grid, the footer. */
 		template (layoutName, tiles) {
 			const l = StudioCore.LAYOUTS[layoutName];
@@ -613,11 +676,13 @@
 				${lines.join("")}
 				<div class="mms-slot mms-line" data-slot="header"></div>
 				<div class="mms-grid" style="grid-template-columns:repeat(${l.cols},minmax(0,1fr));grid-template-rows:repeat(${l.rows},minmax(0,1fr))">${tileHtml}</div>
-				<div class="mms-slot mms-line" data-slot="footer"></div>`;
+				<div class="mms-slot mms-line" data-slot="footer"></div>
+				${this.pagesHtml()}`;
 		},
 
 		tick () {
 			const now = new Date();
+			this.pageClock(now);
 			// lists change length with new data: keep their "more" fades right
 			if (now.getSeconds() % 2 === 0 && this.canvas) for (const el of this.canvas.querySelectorAll(SCROLLABLE)) this.updateFade(el);
 			// content changes size now and then (a longer date, new data): refit every 10 s

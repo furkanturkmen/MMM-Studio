@@ -269,3 +269,7 @@ body.has-sheet { overflow: hidden; }
 .map-clear { width: 100%; }
 .tile-map.is-template .tile { cursor: pointer; }
 .seg button:disabled { opacity: .3; cursor: not-allowed; }
+.time-row { display: flex; align-items: center; gap: 8px; }
+.time-row input { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--ui-border-3); background: var(--ui-sunk); color: var(--ui-text); font: inherit; font-size: 16px; color-scheme: dark; }
+.time-row span { color: var(--ui-muted); }
+.field select { appearance: none; }

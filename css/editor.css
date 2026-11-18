@@ -150,6 +150,12 @@ body.mms-editing .region:not(.fullscreen) { visibility: hidden; }
 .mms-edit-toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9px; background: var(--ed-text); transition: transform .2s ease; }
 .mms-edit-toggle[aria-pressed="true"] i { background: var(--ed-accent); }
 .mms-edit-toggle[aria-pressed="true"] i::after { transform: translateX(18px); background: #000; }
+.mms-edit-times { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.mms-edit-times span { color: var(--ed-muted); font-size: 14px; }
+.mms-edit-times input, .mms-edit-select input {
+	flex: 1; min-width: 0; height: 42px; padding: 0 10px; border: 1px solid var(--ed-line-2); border-radius: 10px;
+	background: var(--ed-sunk); color: var(--ed-text); font: inherit; font-size: 15px; color-scheme: dark;
+}
 .mms-edit-link { margin-top: 6px; padding: 6px 0; border: 0; background: none; color: var(--ed-accent); font: inherit; font-size: 13px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
 	.mms-edit-toggle i, .mms-edit-toggle i::after { transition: none; }

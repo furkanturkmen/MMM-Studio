@@ -72,7 +72,7 @@ Build order:
 3. Size classes for every widget. **Done**, see below.
 4. Edit mode on the mirror: move, resize, add, remove. **Done**, see below.
 5. Per-tile style and the theme panel on screen. **Done**, see below.
-6. Pages.
+6. Pages. **Done**, see below.
 7. Extras the user picks from: stacks, conditional tiles, alerts, schedules, edit lock, undo, export/import.
 
 ### Step 1 — data layer: done
@@ -128,6 +128,14 @@ Build order:
 - Editor panel: tabs Layout / Theme without a tile; Theme has presets, colours, fonts, weight, width, clock size, minutes, corners, clock format, grid, night, reflection guide (MirrorTheme's lists and locks). A tile's settings get a Style section. Sliders and colour pickers update live and make one Undo step when let go.
 - Tested: preset, a custom accent (preset becomes Custom), a tile's title off + dimmed + own accent, undo, Done → saved exactly; user's settings restored.
 - Not yet on the phone page: per-tile style (the theme is there already).
+
+### Step 6 — pages: done (2026-11-18)
+
+- `settings.pages` (max 8, always custom tiles) and `pageRotate`; core: `pageOf`, `pageIds`, `scheduledPage` (windows may pass midnight), `tilesChange` (main page → `tiles`, others → `pages`), `allTiles` (new tile ids unique across pages), `placeContent` / `resolveTiles` / `modeOf` take a page.
+- Mirror: `pageId` on screen; swipe or drag sideways (120 px, mostly horizontal), arrow keys; dots in the footer row; a short fade. Rotation and the schedule run in the clock; the schedule acts only when its page changes; a page chosen by hand stays 2 minutes.
+- Editor (Layout tab) and phone page (above the map): choose the page to edit, add, rename, time window, remove (twice), rotation. The Arrangement choice is for the main page only.
+- Also: per-tile style on the phone page; "Lines" renamed "Divider lines".
+- Tested: add + name + fill a page in the editor, Done → saved; swipe and arrow keys turn pages; on the phone a new page, its name, times and a tile.
 
 ## Settled
 

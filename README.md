@@ -119,6 +119,17 @@ Add the module to `config.js` as usual, with any `position`. Then pick it for a 
 
 **Module authors:** set `studioAware: true` on your module to draw for the slot instead of being scaled. You then get the notification `STUDIO_HOSTED` with `{ identifier, name, kind, layout }` when placed, and `STUDIO_RELEASED` when taken out. Draw with the theme's CSS variables (`--mm-ink`, `--mm-muted`, `--mm-line`, `--mm-accent`, `--mm-font-display`, `--mm-font-label`, …).
 
+## Pages
+
+The layout above is the **main page**. Add more pages (for an evening screen, say), each with its own tiles in portrait and landscape:
+
+- on the mirror, swipe sideways (or drag the mouse, or the arrow keys) to turn the page; dots in the footer row show where you are;
+- a page can turn up by itself in a time window (`from` / `to`, e.g. 18:00–23:00, may pass midnight), and all pages can turn by themselves every so often (`pageRotate`, seconds);
+- a page you turn to by hand stays two minutes before the schedule or the rotation move on;
+- add, rename, schedule and remove pages in the editor's Layout tab, or on the phone page above the map.
+
+Settings: `pages: [{ id, name, tiles: { portrait, landscape }, from, to }]`, `pageRotate`.
+
 ## Scrolling
 
 Text that doesn't fit its tile scrolls: a text module shown In theme, and the lists of the agenda, the ticker, services and the coming days. Swipe it with a finger, drag it with the mouse, or use the wheel; a flick keeps it sliding for a moment. A soft fade shows there is more above or below. After 30 seconds without a touch it glides back to the top.
@@ -129,7 +140,7 @@ Change the layout on the mirror itself, with a mouse now (and a touchscreen late
 
 - **hold the screen** for a moment (like a phone's home screen), or click the **settings button** that shows top right while the mouse moves, or press **E**;
 - every tile gets an outline and its own **settings button**: drag a tile to move it, drag its corner to resize it, and its button (or a click) opens its settings in the side panel: what's in it, Show as, remove;
-- a tile's settings also have its own **style**: title on or off, hairlines on or off, dimmed, and its own accent colour (`tileStyle: { "<tile>": { label: false, rules: false, dim: true, accent: "#rrggbb" } }`);
+- a tile's settings also have its own **style**: title on or off, divider lines on or off, dimmed, and its own accent colour (`tileStyle: { "<tile>": { label: false, rules: false, dim: true, accent: "#rrggbb" } }`);
 - click an empty spot to add a tile; with no tile selected the panel has two tabs: **Layout** (Poster spots or Custom, start empty) and **Theme** (presets, colours, fonts, weight, width, clock size, minutes, corners, clock format, grid lines, night mode, reflection guide);
 - changes show live; **Done** saves (asks for the PIN when there is one), **Cancel** or Esc drops them, Ctrl+Z undoes, Delete removes the selected tile.
 
