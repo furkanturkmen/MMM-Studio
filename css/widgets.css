@@ -144,14 +144,18 @@
 }
 
 /* ---------- a MagicMirror module placed in a slot ---------- */
-.mms-host {
-	/* MagicMirror's own variables, pointed at the theme, so modules that use them follow the preset */
+/* In theme: MagicMirror's own variables point at the theme, so modules that use them follow the preset */
+.mms-host.mms-restyle {
 	--color-text: var(--mm-soft);
 	--color-text-bright: var(--mm-ink);
 	--color-text-dimmed: var(--mm-muted);
 	--font-primary: var(--mm-font-display);
 	--font-secondary: var(--mm-font-label);
+}
+/* Original: the module as its maker drew it, on MagicMirror's own font, size and colours (not the poster's) */
+.mms-host:not(.mms-restyle) .mms-host-body { font-size: var(--font-size, 20px); line-height: 1.5; letter-spacing: normal; text-transform: none; }
 
+.mms-host {
 	height: 100%;
 	display: flex;
 	flex-direction: column;
