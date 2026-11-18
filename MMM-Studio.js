@@ -176,7 +176,7 @@
 			this.stage.style.setProperty("--mms-scale", String(this.settings.scale || 1));
 
 			const tiles = StudioCore.resolveTiles(this.settings, this.currentLayout());
-			const key = JSON.stringify([this.currentLayout(), tiles, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
+			const key = JSON.stringify([this.currentLayout(), tiles, this.settings.showAs, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
 			if (key !== this.layoutKey) {
 				this.layoutKey = key;
 				this.buildLayout(tiles);
@@ -214,7 +214,14 @@
 				const kind = StudioCore.tileKind(tile, name);
 				if (content.startsWith("module:")) {
 					const [, modName, nth] = /^module:([^:]+)(?::(\d+))?$/.exec(content);
-					this.instances[tile.id] = this.hostModule(el, { id: tile.id, kind }, modName, Number(nth || 1), numbers[tile.id] || "", name);
+					const how = StudioCore.showAs(this.settings, tile.id, modName);
+					if (how === "native") {
+						// MMM-Studio's own widget, fed by this module's data (the module keeps running, unseen)
+						const own = StudioShapes.MODULE_SOURCES[modName];
+						this.createWidget(el, { id: tile.id, kind }, StudioCore.NATIVE[modName], numbers[tile.id] || "", name, own ? { [own.shape]: `mm:${modName}` } : {});
+						continue;
+					}
+					this.instances[tile.id] = this.hostModule(el, { id: tile.id, kind, restyle: how === "theme" }, modName, Number(nth || 1), numbers[tile.id] || "", name);
 					continue;
 				}
 				this.createWidget(el, { id: tile.id, kind }, content, numbers[tile.id] || "", name);
@@ -226,7 +233,7 @@
 		 * version for it, else as its own and scaled down to fit (until widgets get
 		 * size classes). Widgets that size themselves (the ticker, the agenda) aren't scaled.
 		 */
-		createWidget (el, tile, widget, number, layoutName) {
+		createWidget (el, tile, widget, number, layoutName, fromModule) {
 			const def = el && StudioWidgets.get(widget);
 			if (!def) return; // a widget that isn't built yet
 			// the tile's size class, measured now (the observer keeps it up to date)
@@ -248,7 +255,8 @@
 			el.replaceChildren(inner);
 			const bound = {};
 			for (const shape of StudioCore.WIDGETS[widget]?.needs || []) {
-				const id = StudioCore.boundSource(this.settings, tile.id, shape, this.sources);
+				// shown as "Native": that module's data for its own shape (the ticker's other shapes as usual)
+				const id = fromModule?.[shape] || StudioCore.boundSource(this.settings, tile.id, shape, this.sources);
 				if (id) bound[shape] = id;
 			}
 			try {
@@ -352,7 +360,7 @@
 			// STUDIO_HOSTED with the slot's kind and layout) and is not scaled.
 			const aware = mod.studioAware === true;
 			// Everything else is redrawn in the theme by css/restyle.css (+ skins), unless switched off.
-			el.firstElementChild.classList.toggle("mms-restyle", !aware && StudioCore.restyled(this.settings, slot.id));
+			el.firstElementChild.classList.toggle("mms-restyle", !aware && (slot.restyle ?? StudioCore.restyled(this.settings, slot.id)));
 
 			const fit = () => {
 				if (!wrapper || aware) return;

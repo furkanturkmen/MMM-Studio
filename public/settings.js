@@ -391,11 +391,12 @@
 				change("bind", { [tileId]: { [b.dataset.shape]: b.dataset.bind } });
 				return;
 			}
-			const sw = e.target.closest("[data-restyle]");
-			if (sw) {
-				const on = sw.getAttribute("aria-checked") !== "true";
-				sw.setAttribute("aria-checked", String(on));
-				change("restyle", { [tileId]: on });
+			const sa = e.target.closest("[data-show-as]");
+			if (sa && !sa.disabled) {
+				change("showAs", { [tileId]: sa.dataset.showAs });
+				// redraw the sheet's choice (it stays open)
+				const block = sa.closest(".seg-block");
+				block.outerHTML = restyleSwitch(tileId, current);
 				return;
 			}
 			const rm = e.target.closest("[data-remove-tile]");
@@ -418,15 +419,24 @@
 	}
 
 	/* For a module that doesn't draw itself: redraw it in the theme, or leave its own look. */
+	/* A module in a tile: show it as itself, redrawn in the theme, or drawn by MMM-Studio (Native). */
 	function restyleSwitch (tileId, current) {
 		const w = current && catalog.widgets[current];
 		if (!w || !w.module || w.aware) return "";
-		const on = C.restyled(state, tileId);
+		const how = C.showAs(state, tileId, w.module);
+		const native = C.NATIVE[w.module];
+		const nativeLabel = native ? catalog.widgets[native]?.label : "";
+		const opt = (val, text, disabled) => `<button type="button" data-show-as="${val}" aria-pressed="${how === val}" ${disabled ? "disabled" : ""}>${text}</button>`;
+		const hint = {
+			original: `As ${esc(w.label)} draws itself, scaled to fit the tile.`,
+			theme: "Redrawn in the mirror's fonts and colours, scaled to fit the tile.",
+			native: `Drawn by MMM-Studio's ${esc(nativeLabel)} widget from this module's data: it adapts to the tile's size.`
+		}[how];
 		return `
-			<button type="button" class="switch sheet-switch" role="switch" aria-checked="${on}" data-restyle>
-				<span class="switch-text"><span>Restyle in the theme</span><span>Redraws ${esc(w.label)} in the mirror's fonts and colours. Switch off if it looks wrong.</span></span>
-				<span class="track" aria-hidden="true"><span class="knob"></span></span>
-			</button>`;
+			<div class="seg-block sheet-bind"><span class="seg-label">Show as</span>
+				<div class="seg">${opt("original", "Original")}${opt("theme", "In theme")}${opt("native", "Native", !native)}</div>
+				<span class="hint">${hint}${native ? "" : " Native isn't possible: this module doesn't share its data."}</span>
+			</div>`;
 	}
 
 	/* For a widget whose data can come from more than one source: which one. */
@@ -678,7 +688,9 @@
 				const ways = [];
 				if (m.aware) ways.push("Draws itself in the theme");
 				else ways.push("Original", "In theme");
-				const native = [...new Set(m.offers.flatMap((o) => drawnBy(o.shape)))];
+				// Native in a tile: MMM-Studio's widget for this module; its data also feeds widgets elsewhere
+				const own = C.NATIVE[m.name] && catalog.widgets[C.NATIVE[m.name]];
+				const native = own ? [own.label] : [...new Set(m.offers.flatMap((o) => drawnBy(o.shape)))];
 				if (native.length) ways.push(`Native: ${native.map(esc).join(", ")}`);
 				facts.push(fact("Show as", ways.join(" · ")));
 			}
@@ -1078,7 +1090,7 @@
 		if (act === "apply") return apply();
 		if (act === "reset") {
 			// back to the defaults, keeping the layout and slots; not sent until Apply
-			state = C.sanitize({ layout: state.layout, mode: state.mode, slots: state.slots, tiles: state.tiles, bind: state.bind, restyle: state.restyle });
+			state = C.sanitize({ layout: state.layout, mode: state.mode, slots: state.slots, tiles: state.tiles, showAs: state.showAs, bind: state.bind, restyle: state.restyle });
 			dirty = JSON.stringify(state) !== JSON.stringify(server);
 			return render();
 		}
