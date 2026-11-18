@@ -43,6 +43,7 @@ StudioWidgets.register("uptime", {
 		};
 
 		show();
-		return { onData: show };
+		// "only when a service is down"
+		return { onData: show, isEmpty: () => !(ctx.data("services")?.data?.down || []).length };
 	}
 });

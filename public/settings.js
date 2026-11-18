@@ -118,7 +118,7 @@
 
 		const scrollY = window.scrollY;
 		const focused = document.activeElement?.id;
-		app.innerHTML = [header(), preview(), presets(s), colors(s), fonts(s), labels(s), type(s, theme), style(s), display(s), layout(s), modulesCard(), applyBar()].join("");
+		app.innerHTML = [header(), preview(), presets(s), colors(s), fonts(s), labels(s), type(s, theme), style(s), display(s), layout(s), modulesCard(), backup(), applyBar()].join("");
 		paintPreview(theme);
 		window.scrollTo(0, scrollY);
 		if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
@@ -249,7 +249,7 @@
 
 	function display (s) {
 		const sw = (key, label, hint) => `
-			<button type="button" class="switch" role="switch" aria-checked="${Boolean(s[key])}" data-act="toggle" data-key="${key}">
+			<button type="button" class="switch" role="switch" aria-checked="${Boolean(key in s ? s[key] : state[key])}" data-act="toggle" data-key="${key}">
 				<span class="switch-text"><span>${label}</span><span>${hint}</span></span>
 				<span class="track" aria-hidden="true"><span class="knob"></span></span>
 			</button>`;
@@ -259,7 +259,22 @@
 				${sw("grid", "Grid lines", "Faint column lines behind everything")}
 				${sw("night", "Night mode", "Dims everything except the clock")}
 				${sw("showZone", "Reflection guide", "Outlines the area kept clear for your face")}
+				<div class="field night-field"><span>Night mode by itself</span><div class="time-row">
+					<input type="time" value="${state.nightFrom || ""}" data-night="nightFrom" aria-label="From"><span>to</span>
+					<input type="time" value="${state.nightTo || ""}" data-night="nightTo" aria-label="To"></div></div>
+				${sw("editLock", "Lock editing on the mirror", "Nobody can change the layout on the mirror itself (holding or the settings button) until you switch this off")}
 			</section>`;
+	}
+
+	/* ---------- 10 — Backup: the settings as a file ---------- */
+
+	function backup () {
+		return card("10 — Backup", `
+			<p class="hint">Save all of the mirror's style, layout and pages as a file, or load one. Loading shows it in the preview first; Apply sends it to the mirror.</p>
+			<div class="actions">
+				<button type="button" class="btn btn-ghost" data-backup="save">Save to a file</button>
+				<label class="btn btn-ghost backup-load">Load a file<input type="file" accept="application/json,.json" data-backup-load hidden></label>
+			</div>`);
 	}
 
 	/* ---------- 08 — Layout: the tile map is the editor ---------- */
@@ -451,7 +466,7 @@
 				const key = ts.dataset.tstyle;
 				const on = ts.getAttribute("aria-checked") !== "true";
 				// stored only when it differs from the default (title and lines on, not dimmed)
-				change("tileStyle", { [tileId]: { [key]: key === "dim" ? (on ? true : null) : (on ? null : false) } });
+				change("tileStyle", { [tileId]: { [key]: ["dim", "autoscroll", "showWhen"].includes(key) ? (on ? true : null) : (on ? null : false) } });
 				sheet.querySelector("[data-tile-style]").outerHTML = tileStyleBlock(tileId);
 				return;
 			}
@@ -508,6 +523,18 @@
 			</div>`;
 	}
 
+	/* The "only when ..." option of what's in a tile (a module only when shown Native). */
+	function showWhenText (tileId) {
+		const t = tilesOf(viewName()).find((x) => x.id === tileId);
+		let w = t && t.content;
+		if (w && w.startsWith("module:")) {
+			const name = w.split(":")[1];
+			if (C.showAs(state, tileId, name) !== "native") return "";
+			w = C.NATIVE[name];
+		}
+		return (w && C.WIDGETS[w] && C.WIDGETS[w].showWhen) || "";
+	}
+
 	/* A tile's own look on top of the theme: title, lines, dimmed, its own accent (as in the mirror's editor). */
 	function tileStyleBlock (tileId) {
 		const st = (state.tileStyle || {})[tileId] || {};
@@ -522,6 +549,8 @@
 			${sw("label", "Title", "Its section title, like “01 — Weather”", st.label !== false)}
 			${sw("rules", "Divider lines", "The thin lines between this tile and the ones next to it", st.rules !== false)}
 			${sw("dim", "Dimmed", "Quieter, for things in the background", st.dim === true)}
+			${sw("autoscroll", "Scroll by itself", "Text that doesn't fit rolls slowly through", st.autoscroll === true)}
+			${showWhenText(tileId) ? sw("showWhen", showWhenText(tileId), "Hidden while there's nothing to show", st.showWhen === true) : ""}
 			<label class="color-row" for="t-accent">
 				<span class="chip" style="background:${accent}"></span>
 				<span class="name">Accent${st.accent ? "" : " (the theme's)"}</span>
@@ -1154,6 +1183,16 @@
 			const [x, y] = free.dataset.cell.split(",").map(Number);
 			return addTileAt(x, y);
 		}
+		if (e.target.closest('[data-backup="save"]')) {
+			const blob = new Blob([`${JSON.stringify(state, null, 2)}
+`], { type: "application/json" });
+			const a = document.createElement("a");
+			a.href = URL.createObjectURL(blob);
+			a.download = `mirror-settings-${new Date().toISOString().slice(0, 10)}.json`;
+			a.click();
+			setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+			return;
+		}
 		const mp = e.target.closest("[data-map-page]");
 		if (mp) {
 			mapPage = mp.dataset.mapPage;
@@ -1237,6 +1276,23 @@
 			}));
 		}
 		if (el.matches("[data-page-rotate]")) return change("pageRotate", Number(el.value));
+		if (el.matches("[data-night]")) return change(el.dataset.night, el.value);
+		if (el.matches("[data-backup-load]") && el.files[0]) {
+			// a saved file: into the preview, not on the mirror until Apply
+			const reader = new FileReader();
+			reader.onload = () => {
+				try {
+					state = C.sanitize(JSON.parse(reader.result));
+					dirty = JSON.stringify(state) !== JSON.stringify(server);
+					message = "";
+				} catch {
+					message = "That file isn't a mirror settings file";
+				}
+				render();
+			};
+			reader.readAsText(el.files[0]);
+			return;
+		}
 		if (["weight", "width", "scale", "color"].includes(el.dataset.act)) render();
 	});
 

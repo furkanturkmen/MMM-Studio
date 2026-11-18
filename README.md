@@ -119,6 +119,14 @@ Add the module to `config.js` as usual, with any `position`. Then pick it for a 
 
 **Module authors:** set `studioAware: true` on your module to draw for the slot instead of being scaled. You then get the notification `STUDIO_HOSTED` with `{ identifier, name, kind, layout }` when placed, and `STUDIO_RELEASED` when taken out. Draw with the theme's CSS variables (`--mm-ink`, `--mm-muted`, `--mm-line`, `--mm-accent`, `--mm-font-display`, `--mm-font-label`, …).
 
+## Extras
+
+- **Scroll by itself** (a tile's style): text that doesn't fit rolls slowly through, pauses at the end and starts again; a touch makes it wait.
+- **Only when there's something to show** (a tile's style): now playing only while something plays, services only when one is down, the agenda only when something is on today. The tile keeps its room.
+- **Night mode by itself** in a time window (`nightFrom` / `nightTo`, may pass midnight).
+- **Lock editing on the mirror** (`editLock`): holding the screen or the settings button only says it is locked; unlock on the phone page.
+- **Backup** on the phone page: save everything to a file, or load one (into the preview; Apply sends it).
+
 ## Pages
 
 The layout above is the **main page**. Add more pages (for an evening screen, say), each with its own tiles in portrait and landscape:

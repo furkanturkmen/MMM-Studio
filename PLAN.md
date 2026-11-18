@@ -73,7 +73,7 @@ Build order:
 4. Edit mode on the mirror: move, resize, add, remove. **Done**, see below.
 5. Per-tile style and the theme panel on screen. **Done**, see below.
 6. Pages. **Done**, see below.
-7. Extras the user picks from: stacks, conditional tiles, alerts, schedules, edit lock, undo, export/import.
+7. Extras. **Done** (a first set), see below.
 
 ### Step 1 — data layer: done
 
@@ -136,6 +136,12 @@ Build order:
 - Editor (Layout tab) and phone page (above the map): choose the page to edit, add, rename, time window, remove (twice), rotation. The Arrangement choice is for the main page only.
 - Also: per-tile style on the phone page; "Lines" renamed "Divider lines".
 - Tested: add + name + fill a page in the editor, Done → saved; swipe and arrow keys turn pages; on the phone a new page, its name, times and a tile.
+
+### Step 7 — extras: done (2026-11-18)
+
+Built (the user left the choice to me): scroll by itself (`tileStyle.autoscroll`, about 16 px/s, 4 s pause at the end, waits 30 s after a touch), only when there is something (`tileStyle.showWhen`; widgets give `isEmpty()`: now playing, services, agenda; also for modules shown Native), night mode in a window (`nightFrom` / `nightTo`, `nightNow()`), edit lock (`editLock`, set on the phone only), backup (save / load a file on the phone page). Not built: stacks (pages cover much of it) and alerts (they would lean on the user's own modules, which are on hold).
+- Bug found in testing: night mode switching on by itself redrew, and the redraw checked night mode again before remembering it: endless recursion. The state is now kept before redrawing.
+- Tested on the mirror: autoscroll moves, services and now playing hide when empty, night window dims, the lock refuses editing with a message; the phone page shows the new controls.
 
 ## Settled
 

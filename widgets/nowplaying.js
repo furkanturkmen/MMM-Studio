@@ -51,6 +51,6 @@ StudioWidgets.register("nowplaying", {
 		};
 
 		show(ctx.data("media") || {});
-		return { onData: (_, payload) => show(payload), tick: update };
+		return { onData: (_, payload) => show(payload), tick: update, isEmpty: () => !item };
 	}
 });

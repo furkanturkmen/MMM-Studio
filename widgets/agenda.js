@@ -10,6 +10,7 @@ StudioWidgets.register("agenda", {
 		const title = `${ctx.number ? `${ctx.number} — ` : ""}Agenda`;
 		const locale = ctx.locale || "en-GB";
 		let payload = {};
+		let todayCount = 0;
 		let lastMinute = -1;
 
 		const dayStart = (t) => {
@@ -36,6 +37,7 @@ StudioWidgets.register("agenda", {
 			const today = dayStart(now);
 			// still to come or going on now; an all-day event counts for its whole day
 			const list = data.events.filter((e) => (e.allDay ? e.end > today : e.end > now)).slice(0, 30);
+			todayCount = list.filter((e) => e.start < today + 864e5).length;
 			if (!list.length) {
 				ctx.el.innerHTML = `<div class="mmw-agenda">${head}<div class="mmw-empty label">Nothing planned</div></div>`;
 				return;
@@ -78,7 +80,9 @@ StudioWidgets.register("agenda", {
 					draw();
 				}
 			},
-			onResize: draw
+			onResize: draw,
+			// "only when something is on today"
+			isEmpty: () => todayCount === 0
 		};
 	}
 });

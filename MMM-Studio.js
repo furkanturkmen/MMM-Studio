@@ -167,6 +167,7 @@
 		/* After scrolling: the fades, and back to the top after 30 s without a touch. */
 		scrolled (el) {
 			this.updateFade(el);
+			el.__pause = Date.now() + 30000; // touched: scrolling by itself waits
 			// a widget may redraw its list meanwhile (the agenda does every minute): the timer belongs
 			// to the tile, and finds the list that is there by then
 			const tile = el.closest("[data-slot]");
@@ -283,7 +284,57 @@
 		},
 
 		theme () {
-			return MirrorTheme.resolveTheme(this.settings, StudioCore.LAYOUTS[this.currentLayout()].surface);
+			// night mode: switched on, or in its time window
+			const settings = Object.assign({}, this.settings, { night: StudioCore.nightNow(this.settings, new Date()) });
+			return MirrorTheme.resolveTheme(settings, StudioCore.LAYOUTS[this.currentLayout()].surface);
+		},
+
+		/* Once a second: night mode's window, tiles shown only when they have something, scrolling by itself. */
+		extrasClock (now) {
+			// remembered before redrawing: render() runs tick() again
+			const night = StudioCore.nightNow(this.settings, now);
+			const was = this.nightWas;
+			this.nightWas = night;
+			if (was !== undefined && night !== was) return this.render();
+			const styles = this.settings.tileStyle || {};
+			for (const [id, inst] of Object.entries(this.instances)) {
+				const el = this.canvas?.querySelector(`[data-slot="${id}"]`);
+				if (!el) continue;
+				el.classList.toggle("is-waiting", Boolean(styles[id]?.showWhen && inst.isEmpty?.()));
+			}
+			const rolling = Object.keys(styles).filter((id) => styles[id].autoscroll);
+			if (rolling.length && !this.rollTimer) this.rollTimer = setInterval(() => this.roll(), 50);
+			if (!rolling.length && this.rollTimer) {
+				clearInterval(this.rollTimer);
+				this.rollTimer = null;
+			}
+		},
+
+		/* Tiles set to scroll by themselves: about 16 px a second, a pause at the end, back to the top. */
+		roll () {
+			if (this.editor?.active || !this.canvas) return;
+			const now = Date.now();
+			for (const [id, st] of Object.entries(this.settings.tileStyle || {})) {
+				if (!st.autoscroll) continue;
+				const tile = this.canvas.querySelector(`[data-slot="${id}"]`);
+				for (const el of tile ? tile.querySelectorAll(SCROLLABLE) : []) {
+					if (el.scrollHeight <= el.clientHeight + 2 || now < (el.__pause || 0)) continue;
+					if (el.__toTop) {
+						el.__toTop = false;
+						el.scrollTo({ top: 0, behavior: "smooth" });
+						el.__pause = now + 4000;
+					} else if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) {
+						el.__toTop = true; // at the end: a moment to read, then back up
+						el.__pause = now + 4000;
+					} else {
+						el.__acc = (el.__acc || 0) + 0.8;
+						const step = Math.floor(el.__acc);
+						el.__acc -= step;
+						if (step) el.scrollTop += step;
+					}
+					this.updateFade(el);
+				}
+			}
 		},
 
 		/* Rebuild slots only when the layout or a slot assignment changed; otherwise just restyle. */
@@ -683,6 +734,7 @@
 		tick () {
 			const now = new Date();
 			this.pageClock(now);
+			this.extrasClock(now);
 			// lists change length with new data: keep their "more" fades right
 			if (now.getSeconds() % 2 === 0 && this.canvas) for (const el of this.canvas.querySelectorAll(SCROLLABLE)) this.updateFade(el);
 			// content changes size now and then (a longer date, new data): refit every 10 s

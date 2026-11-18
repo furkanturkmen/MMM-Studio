@@ -112,6 +112,7 @@
 }
 
 /* a tile's own style (settings.tileStyle) */
+.mms-tile.is-waiting { visibility: hidden; } /* "only when ...": nothing to show now; its room stays */
 .mms-tile.no-label :is(.mmp-section, .mms-host-label, .mmw-cell .cap, .mmw-weather-top > span:first-child) { display: none; }
 .mms-tile.is-dim { opacity: calc(var(--mm-dim) * .5); }
 .mms-tile.no-rules { border-left-color: transparent; }
