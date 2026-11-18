@@ -363,7 +363,7 @@
 			<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
 				<div class="sheet-handle" aria-hidden="true"></div>
 				<div class="sheet-head">
-					<div><h2 id="sheet-title">${esc(tileName(tile))}</h2><span class="hint">${tile.w} × ${tile.h} cells</span></div>
+					<div><h2 id="sheet-title">${esc(contentLabel(current) || "Empty tile")}</h2><span class="hint">${esc(tileName(tile) === "Tile" ? "" : `${tileName(tile)} · `)}${tile.w} × ${tile.h} cells</span></div>
 					<button type="button" class="sheet-close" data-close aria-label="Close">✕</button>
 				</div>
 				${restyleSwitch(tileId, current)}

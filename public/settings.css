@@ -265,3 +265,4 @@ body.has-sheet { overflow: hidden; }
 .restart h2 { margin: 0; font-family: var(--ui-display); font-size: 24px; letter-spacing: -.02em; }
 .map-clear { width: 100%; }
 .tile-map.is-template .tile { cursor: pointer; }
+.seg button:disabled { opacity: .3; cursor: not-allowed; }
