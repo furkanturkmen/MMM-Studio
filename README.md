@@ -129,7 +129,8 @@ Change the layout on the mirror itself, with a mouse now (and a touchscreen late
 
 - **hold the screen** for a moment (like a phone's home screen), or click the **settings button** that shows top right while the mouse moves, or press **E**;
 - every tile gets an outline and its own **settings button**: drag a tile to move it, drag its corner to resize it, and its button (or a click) opens its settings in the side panel: what's in it, Show as, remove;
-- click an empty spot to add a tile; the panel switches between Poster spots and Custom;
+- a tile's settings also have its own **style**: title on or off, hairlines on or off, dimmed, and its own accent colour (`tileStyle: { "<tile>": { label: false, rules: false, dim: true, accent: "#rrggbb" } }`);
+- click an empty spot to add a tile; with no tile selected the panel has two tabs: **Layout** (Poster spots or Custom, start empty) and **Theme** (presets, colours, fonts, weight, width, clock size, minutes, corners, clock format, grid lines, night mode, reflection guide);
 - changes show live; **Done** saves (asks for the PIN when there is one), **Cancel** or Esc drops them, Ctrl+Z undoes, Delete removes the selected tile.
 
 Switch it off with `edit: false`.

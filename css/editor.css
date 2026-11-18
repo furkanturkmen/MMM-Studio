@@ -114,3 +114,43 @@ body.mms-editing .region:not(.fullscreen) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
 	.mms-edit-btn, .mms-edit-tile { transition: none; }
 }
+
+/* ---------- panel: tabs, theme and tile style controls ---------- */
+.mms-edit-tabs { margin-bottom: 16px; }
+.mms-edit-sub { display: block; margin: 12px 0 6px; font-size: 13px; color: var(--ed-muted); }
+.mms-edit-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mms-edit-presets button {
+	display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px;
+	border: 1.5px solid var(--ed-line); border-radius: 10px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.mms-edit-presets button i { width: 12px; height: 12px; border-radius: 6px; }
+.mms-edit-presets button[aria-pressed="true"] { border-color: var(--ed-accent); }
+.mms-edit-color { display: flex; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--ed-line); cursor: pointer; }
+.mms-edit-color input { width: 32px; height: 32px; padding: 0; border: 1px solid var(--ed-line-2); border-radius: 8px; background: none; cursor: pointer; }
+.mms-edit-color span { flex: 1; font-size: 15px; }
+.mms-edit-color code { font-size: 12px; color: var(--ed-muted); }
+.mms-edit-select { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 13px; color: var(--ed-muted); }
+.mms-edit-select select {
+	height: 42px; padding: 0 10px; border: 1px solid var(--ed-line-2); border-radius: 10px;
+	background: var(--ed-sunk); color: var(--ed-text); font: inherit; font-size: 15px;
+}
+.mms-edit-range { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 14px; }
+.mms-edit-range span { display: flex; justify-content: space-between; }
+.mms-edit-range output { color: var(--ed-muted); }
+.mms-edit-range input { width: 100%; accent-color: var(--ed-accent); }
+.mms-edit-range input:disabled { opacity: .35; }
+.mms-edit-toggle {
+	display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 8px 0;
+	border: 0; border-top: 1px solid var(--ed-line); background: transparent; color: var(--ed-text); font: inherit; text-align: left; cursor: pointer;
+}
+.mms-edit-toggle span { display: flex; flex-direction: column; gap: 2px; }
+.mms-edit-toggle b { font-size: 15px; font-weight: 500; }
+.mms-edit-toggle small { font-size: 12px; color: var(--ed-muted); }
+.mms-edit-toggle i { position: relative; flex: none; width: 42px; height: 24px; border-radius: 12px; background: var(--ed-line-2); transition: background-color .2s ease; }
+.mms-edit-toggle i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 9px; background: var(--ed-text); transition: transform .2s ease; }
+.mms-edit-toggle[aria-pressed="true"] i { background: var(--ed-accent); }
+.mms-edit-toggle[aria-pressed="true"] i::after { transform: translateX(18px); background: #000; }
+.mms-edit-link { margin-top: 6px; padding: 6px 0; border: 0; background: none; color: var(--ed-accent); font: inherit; font-size: 13px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+	.mms-edit-toggle i, .mms-edit-toggle i::after { transition: none; }
+}

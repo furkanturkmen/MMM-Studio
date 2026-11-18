@@ -71,7 +71,7 @@ Build order:
 2. Snap grid and tile model; existing settings migrated. **Done**, see below.
 3. Size classes for every widget. **Done**, see below.
 4. Edit mode on the mirror: move, resize, add, remove. **Done**, see below.
-5. Per-tile style and the theme panel on screen.
+5. Per-tile style and the theme panel on screen. **Done**, see below.
 6. Pages.
 7. Extras the user picks from: stacks, conditional tiles, alerts, schedules, edit lock, undo, export/import.
 
@@ -115,6 +115,19 @@ Build order:
 - Overlay inside the grid (design pixels, scaled with the canvas): outlines, the tile's name and size, a settings button, a resize corner, empty spots to add. Same rules as the phone map (snap, filled tiles block, empty tiles and the mirror zone make room, swap on same size, a module starts at its own size).
 - Toolbar (Undo, Cancel, PIN when set, Done) and side panel (layout: Poster spots / Custom / start empty; tile: Show as, what's in it, remove) outside the canvas. A draft is shown live; Done sends STUDIO_SAVE { settings, pin } (PIN checked server side); settings arriving meanwhile are kept for Cancel.
 - Tested with mouse events: hold, settings button, move, resize, add + fill, undo, done → saved exactly; user's settings restored.
+
+### Fixes before step 5 (2026-11-18)
+
+- Outlined minutes and the greeting: the stroke sits behind a fill in the background colour (`paint-order: stroke fill`, twice as wide), so the overlap lines of variable fonts no longer show inside the letters.
+- The one unexpected restart of the test container was a `docker restart` from a deploy (SIGTERM in the log), not a crash.
+- While editing, the mirror makes room for the toolbar and panel (`fit()` uses the stage's size) and MagicMirror's own regions are hidden.
+
+### Step 5 — tile style and the theme on the mirror: done (2026-11-18)
+
+- `settings.tileStyle.<tile>`: `label: false`, `rules: false`, `dim: true`, `accent: "#rrggbb"`; applied on the tile (classes, and `--mm-accent` / `--mm-accent-ink` / `--mm-min-color` overridden on it).
+- Editor panel: tabs Layout / Theme without a tile; Theme has presets, colours, fonts, weight, width, clock size, minutes, corners, clock format, grid, night, reflection guide (MirrorTheme's lists and locks). A tile's settings get a Style section. Sliders and colour pickers update live and make one Undo step when let go.
+- Tested: preset, a custom accent (preset becomes Custom), a tile's title off + dimmed + own accent, undo, Done → saved exactly; user's settings restored.
+- Not yet on the phone page: per-tile style (the theme is there already).
 
 ## Settled
 

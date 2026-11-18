@@ -277,7 +277,7 @@
 			this.stage.dataset.minutes = theme.settings.minutes; // outlined minutes are drawn differently (css/widgets.css)
 
 			const tiles = StudioCore.resolveTiles(this.settings, this.currentLayout());
-			const key = JSON.stringify([this.currentLayout(), tiles, this.settings.showAs, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
+			const key = JSON.stringify([this.currentLayout(), tiles, this.settings.showAs, this.settings.tileStyle, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
 			if (key !== this.layoutKey) {
 				this.layoutKey = key;
 				this.buildLayout(tiles);
@@ -310,6 +310,7 @@
 			const numbers = StudioCore.tileNumbers(tiles, name);
 			for (const tile of tiles) {
 				const el = canvas.querySelector(`[data-slot="${tile.id}"]`);
+				if (el) this.styleTile(el, tile.id);
 				const content = tile.content;
 				if (!el || !content) continue;
 				const kind = StudioCore.tileKind(tile, name);
@@ -326,6 +327,20 @@
 					continue;
 				}
 				this.createWidget(el, { id: tile.id, kind }, content, numbers[tile.id] || "", name);
+			}
+		},
+
+		/* A tile's own style on top of the theme (settings.tileStyle): title, accent, dimmed, rules. */
+		styleTile (el, id) {
+			const st = (this.settings.tileStyle || {})[id] || {};
+			el.classList.toggle("no-label", st.label === false);
+			el.classList.toggle("is-dim", st.dim === true);
+			el.classList.toggle("no-rules", st.rules === false);
+			if (st.accent) {
+				el.style.setProperty("--mm-accent", st.accent);
+				el.style.setProperty("--mm-accent-ink", MirrorTheme.inkOn(st.accent));
+				// solid or italic minutes are drawn in the accent too
+				if (this.settings.minutes !== "outline") el.style.setProperty("--mm-min-color", st.accent);
 			}
 		},
 
