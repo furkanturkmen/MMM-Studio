@@ -369,14 +369,14 @@
 		const tiles = tilesOf(view);
 		const tile = tiles.find((t) => t.id === tileId);
 		if (!tile) return;
-		const kind = C.tileKind(tile, view);
 		const current = tile.content;
 		// a module can fill one tile: say where it is now, since picking it moves it here
 		const where = {};
 		for (const t of tiles) if (t.content && t.content.startsWith("module:") && t.id !== tileId) where[t.content] = t;
 		const entries = Object.entries(catalog.widgets).filter(([, w]) => !w.kinds.includes("line"));
-		const made = entries.filter(([, w]) => w.module || w.kinds.includes(kind));
-		const other = entries.filter(([, w]) => !w.module && !w.kinds.includes(kind));
+		// every widget lays itself out for the tile now, so one list
+		const made = entries;
+		const other = [];
 		const item = (id, label, desc, elsewhere) => `
 			<button type="button" class="pick" data-pick="${id}" aria-pressed="${current === id}">
 				<span class="pick-name">${esc(label)}</span>

@@ -70,7 +70,7 @@ Build order:
 1. **Data layer** (sources, shapes, reading MagicMirror modules' data). **Done**, see below.
 2. Snap grid and tile model; existing settings migrated. **Done**, see below.
 3. Size classes for every widget. **Done**, see below.
-4. Edit mode on the mirror: move, resize, add, remove.
+4. Edit mode on the mirror: move, resize, add, remove. **Done**, see below.
 5. Per-tile style and the theme panel on screen.
 6. Pages.
 7. Extras the user picks from: stacks, conditional tiles, alerts, schedules, edit lock, undo, export/import.
@@ -108,6 +108,13 @@ Build order:
 - Clock: row / stack (by the tile's proportions) / strip. Weather: column (bars, or the coming days when there is no hourly data) / row for wide and strip tiles (days beside it). Agenda: rows by width, more rows when taller. Now playing: + subtitle and viewer in bigger tiles. Services: + the list of services. Ticker: scrolls in a strip, a list elsewhere. Greeting and sun: vertical in tall tiles, a line or row otherwise.
 - The spec line and footer are not size containers (that collapsed them).
 - Scaling a widget down stays as a last resort only. Checked with test layouts of every widget at several sizes, portrait and landscape.
+
+### Step 4 — editing on the mirror: done (2026-11-18)
+
+- `lib/editor.js` + `css/editor.css`. Into edit mode: hold the screen 0.6 s (pointer events, so finger or mouse), the settings button top right (shows on mouse move), or E. User's idea: like a phone home screen, every tile gets its own settings button.
+- Overlay inside the grid (design pixels, scaled with the canvas): outlines, the tile's name and size, a settings button, a resize corner, empty spots to add. Same rules as the phone map (snap, filled tiles block, empty tiles and the mirror zone make room, swap on same size, a module starts at its own size).
+- Toolbar (Undo, Cancel, PIN when set, Done) and side panel (layout: Poster spots / Custom / start empty; tile: Show as, what's in it, remove) outside the canvas. A draft is shown live; Done sends STUDIO_SAVE { settings, pin } (PIN checked server side); settings arriving meanwhile are kept for Cancel.
+- Tested with mouse events: hold, settings button, move, resize, add + fill, undo, done → saved exactly; user's settings restored.
 
 ## Settled
 

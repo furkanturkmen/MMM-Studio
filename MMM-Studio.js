@@ -18,6 +18,7 @@
 			touch: false,           // show the touch panel button (phase 5)
 			settingsPin: "",        // the phone page asks for this before saving
 			allowConfigEdit: false, // let the phone page edit other modules' settings in config.js (restarts MagicMirror)
+			edit: true,             // edit the layout on the mirror itself: an Edit button shows when the mouse moves (or press E)
 			title: "Mirror/OS — Vol.01",
 			locale: "en-GB",
 			lat: 52.3676,           // Amsterdam
@@ -31,6 +32,7 @@
 				this.file("lib/studio-core.js"),
 				this.file("lib/shapes.js"),
 				this.file("lib/widgets.js"),
+				this.file("lib/editor.js"),
 				this.file("widgets/header.js"),
 				this.file("widgets/clock.js"),
 				this.file("widgets/greeting.js"),
@@ -46,7 +48,7 @@
 		},
 
 		getStyles () {
-			return [this.file("css/fonts.css"), this.file("css/studio.css"), this.file("css/widgets.css"), this.file("css/sizes.css"), this.file("css/restyle.css"), this.file("css/skins.css")];
+			return [this.file("css/fonts.css"), this.file("css/studio.css"), this.file("css/widgets.css"), this.file("css/sizes.css"), this.file("css/restyle.css"), this.file("css/skins.css"), this.file("css/editor.css")];
 		},
 
 		start () {
@@ -58,7 +60,11 @@
 			this.sendSocketNotification("STUDIO_HELLO", { initial: this.initialSettings() });
 			setInterval(() => this.tick(), 1000);
 			// an orientation flip can change the layout ("auto"); otherwise just refit
-			window.addEventListener("resize", () => (this.currentLayout() !== this.layoutName ? this.render() : this.fit()));
+			window.addEventListener("resize", () => {
+				if (this.currentLayout() !== this.layoutName) this.render();
+				else this.fit();
+				this.editor?.attach(); // the overlay follows
+			});
 		},
 
 		/* Settings keys given in config.js are the initial defaults (StudioCore is loaded by now). */
@@ -82,6 +88,7 @@
 				// other modules' elements exist now: move any placed ones into their slots
 				for (const inst of Object.values(this.instances)) inst.attach?.();
 				this.fit();
+				if (this.config.edit && !this.editor) this.editor = new StudioEditor(this);
 				// let the phone page know how big each module is by itself (and again now and then: content changes)
 				setTimeout(() => this.reportModuleSizes(), 3000);
 				setInterval(() => this.reportModuleSizes(), 60000);
@@ -138,6 +145,11 @@
 
 		socketNotificationReceived (notification, payload) {
 			if (notification === "STUDIO_SETTINGS") {
+				// while editing on the mirror, keep the draft on screen; Cancel shows this
+				if (this.editor?.active) {
+					this.editor.pending = StudioCore.sanitize(payload);
+					return;
+				}
 				this.settings = StudioCore.sanitize(payload);
 				this.render();
 			} else if (notification === "STUDIO_RESTARTING") {
@@ -466,6 +478,7 @@
 			const key = JSON.stringify(sizes);
 			if (key === this.sizesSent) return;
 			this.sizesSent = key;
+			this.moduleSizes = sizes;
 			this.sendSocketNotification("STUDIO_MODULE_SIZES", sizes);
 		},
 

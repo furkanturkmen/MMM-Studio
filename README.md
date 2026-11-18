@@ -119,6 +119,17 @@ Add the module to `config.js` as usual, with any `position`. Then pick it for a 
 
 **Module authors:** set `studioAware: true` on your module to draw for the slot instead of being scaled. You then get the notification `STUDIO_HOSTED` with `{ identifier, name, kind, layout }` when placed, and `STUDIO_RELEASED` when taken out. Draw with the theme's CSS variables (`--mm-ink`, `--mm-muted`, `--mm-line`, `--mm-accent`, `--mm-font-display`, `--mm-font-label`, …).
 
+## Editing on the mirror
+
+Change the layout on the mirror itself, with a mouse now (and a touchscreen later):
+
+- **hold the screen** for a moment (like a phone's home screen), or click the **settings button** that shows top right while the mouse moves, or press **E**;
+- every tile gets an outline and its own **settings button**: drag a tile to move it, drag its corner to resize it, and its button (or a click) opens its settings in the side panel: what's in it, Show as, remove;
+- click an empty spot to add a tile; the panel switches between Poster spots and Custom;
+- changes show live; **Done** saves (asks for the PIN when there is one), **Cancel** or Esc drops them, Ctrl+Z undoes, Delete removes the selected tile.
+
+Switch it off with `edit: false`.
+
 ## Phone settings page
 
 Open `http://<mirror>:<port>/MMM-Studio/settings` on a phone on the same network. MagicMirror's `address` must not be `localhost`, and `ipWhitelist` must allow the phone. Changes show in the preview first; **Apply to mirror** saves them to `config/studio-settings.json` and updates every open screen.

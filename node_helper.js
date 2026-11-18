@@ -86,8 +86,14 @@ module.exports = NodeHelper.create({
 				if (/^module:[A-Za-z0-9_-]{1,64}(:\d+)?$/.test(id) && Array.isArray(wh) && wh.every((n) => Number.isFinite(n) && n > 0 && n < 5000)) this.moduleSizes[id] = wh.map(Math.round);
 			}
 		} else if (notification === "STUDIO_SAVE") {
-			// from the touch panel on the mirror itself
-			this.update(payload);
+			// from the editor on the mirror itself: { settings, pin }
+			if (!payload || typeof payload.settings !== "object") return;
+			if (!this.pinOk(payload.pin)) {
+				Log.warn("layout edit on the mirror refused: wrong PIN");
+				this.sendSocketNotification("STUDIO_SETTINGS", this.settings); // back to what is saved
+				return;
+			}
+			this.update(payload.settings);
 		}
 	},
 
