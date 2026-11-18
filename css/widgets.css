@@ -152,6 +152,24 @@
 	--font-primary: var(--mm-font-display);
 	--font-secondary: var(--mm-font-label);
 }
+/*
+ * In theme, the type follows the tile: MagicMirror sizes its text with these variables (in rem),
+ * so pointing them at a size taken from the tile makes a text module grow and shrink with it.
+ * The base is about a 28th of the tile's width (never below 15px or above 30px).
+ */
+.mms-host.mms-restyle { container-type: size; }
+.mms-host.mms-restyle .mms-host-body {
+	--mms-type: clamp(15px, min(calc(100cqw / 28), calc(100cqh / 3)), 30px);
+	--font-size: var(--mms-type);
+	--font-size-xsmall: calc(var(--mms-type) * .85);
+	--font-size-small: var(--mms-type);
+	--font-size-medium: calc(var(--mms-type) * 1.5);
+	--font-size-large: calc(var(--mms-type) * 3);
+	--font-size-xlarge: calc(var(--mms-type) * 3.5);
+	font-size: var(--font-size);
+	line-height: 1.35;
+}
+.mms-host-body.is-cut { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent); }
 /* Original: the module as its maker drew it, on MagicMirror's own font, size and colours (not the poster's) */
 .mms-host:not(.mms-restyle) .mms-host-body { font-size: var(--font-size, 20px); line-height: 1.5; letter-spacing: normal; text-transform: none; }
 

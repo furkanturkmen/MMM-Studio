@@ -384,6 +384,18 @@
 				const bw = body.clientWidth;
 				if (room <= 0 || bw <= 0) return; // not laid out yet; the observer calls again
 				wrapper.style.transform = "none";
+				body.classList.remove("is-cut");
+				const textOnly = !wrapper.querySelector("img, canvas, svg, video, iframe");
+				// In theme, text: no scaling at all. It takes the tile's width, its type is sized to
+				// the tile (MagicMirror's font-size variables, css/widgets.css), and what doesn't fit
+				// runs off the bottom, like a list
+				if (fluid && textOnly) {
+					wrapper.style.width = "100%";
+					// more than fits: fade the bottom edge, so it reads as "continues" rather than cut off
+					body.classList.toggle("is-cut", wrapper.offsetHeight > room + 2);
+					this.naturalSizes ??= {};
+					return;
+				}
 				// its own size first: a module with room to spare grows to fill the tile (up to 3x),
 				// centred across it; a module that is too big is scaled down as before
 				wrapper.style.width = "max-content";
@@ -410,6 +422,8 @@
 					w = wrapper.offsetWidth;
 					k = Math.min(1, bw / w, room / h);
 				}
+				// Original, text: shrunk further it gets unreadable; keep 75% and let the rest run off the bottom
+				if (textOnly && k < 0.75) k = Math.min(0.75, bw / w);
 				wrapper.style.transform = `scale(${k})`;
 				if (maxHeight) body.style.height = `${Math.ceil(h * k)}px`;
 			};

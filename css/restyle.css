@@ -35,10 +35,13 @@
 
 /* MagicMirror's emphasis classes onto the theme's three text tones */
 .mms-restyle .mms-hosted :is(.bright, b, strong, h1, h2, h3, h4, .title) { color: var(--mm-ink) !important; }
-.mms-restyle .mms-hosted :is(.dimmed, small, .xsmall, .light.small) { color: var(--mm-muted) !important; }
+.mms-restyle .mms-hosted :is(.dimmed, small, .light.small) { color: var(--mm-muted) !important; }
 
-/* small print and table headers read as Poster labels */
-.mms-restyle .mms-hosted :is(.xsmall, th, caption, .module-header) {
+/* a width the module sets itself (often a maxWidth option) would leave the tile half empty */
+.mms-restyle .mms-hosted [style*="max-width"] { max-width: none !important; }
+
+/* table headers read as Poster labels (not .xsmall: many modules set their body text in it) */
+.mms-restyle .mms-hosted :is(th, caption, .module-header) {
 	font-family: var(--mm-font-label) !important;
 	letter-spacing: .04em;
 	text-transform: uppercase;
