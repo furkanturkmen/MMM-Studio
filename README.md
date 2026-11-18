@@ -86,7 +86,7 @@ Between the spec line at the top and the footer, the screen is a grid: 6 columns
 On the phone page (**08 — Layout**):
 
 - **tap** a tile to choose what's in it (a widget, a module, or empty), or to remove the tile;
-- **hold and drag** a tile to move it; drop it on a tile of the same size to swap the two;
+- **hold and drag** a tile to move it; drop it on a filled tile of the same size to swap the two. Empty tiles and the mirror zone count as free space: they make room for a tile dropped or stretched over them;
 - **pull its corner** to resize it;
 - **tap an empty spot** to add a tile.
 

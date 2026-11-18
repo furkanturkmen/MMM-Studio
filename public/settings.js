@@ -312,7 +312,7 @@
 		return card("08 — Layout",
 			segment("Orientation", "layout", [["auto", "Auto"], ["portrait", "Portrait"], ["landscape", "Landscape"]], s.layout)
 			+ which
-			+ "<p class=\"hint\">Tap a tile to choose what's in it. Hold and drag to move it, pull its corner to resize it. Tap an empty spot to add a tile.</p>"
+			+ "<p class=\"hint\">Tap a tile to choose what's in it. Hold and drag to move it, pull its corner to resize it. Tap an empty spot to add a tile. Empty tiles and the mirror zone make room when you drop something on them.</p>"
 			+ `<div class="map-scroll"><div class="tile-map is-${view}" id="tile-map" data-view="${view}"
 				style="grid-template-columns:repeat(${g.cols},${colW ? `${colW}px` : "minmax(0,1fr)"});--ratio:${ratio.toFixed(3)};--rows:${g.rows};--cols:${g.cols}">
 				${free}${tileHtml}
@@ -473,6 +473,11 @@
 
 	/* ---------- moving and resizing ---------- */
 
+	// Empty tiles and the mirror zone show nothing, so they count as free space:
+	// a tile moved or stretched over them takes their place. Only filled tiles are in the way.
+	const solid = (tiles) => tiles.filter((t) => t.content && t.content !== "zone");
+	const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
 	const HOLD_MS = 350;
 	const SLOP = 8; // px a finger may move before the hold counts as a scroll
 	let drag = null; // { mode: "move"|"resize", id, el, x, y, active, mouse, grab: [dx, dy], ghost, next }
@@ -524,12 +529,12 @@
 		} else {
 			next = { ...t, x: Math.max(0, Math.min(g.cols - t.w, cx - drag.grab[0])), y: Math.max(0, Math.min(g.rows - t.h, cy - drag.grab[1])) };
 		}
-		let ok = C.tileFits(next, tiles, view);
-		// held over another tile of the same size: the two swap places (a finger is never cell-exact)
+		let ok = C.tileFits(next, solid(tiles), view);
+		// held over another filled tile of the same size: the two swap places (a finger is never cell-exact)
 		drag.swap = null;
 		if (drag.mode === "move") {
 			const overEl = document.elementFromPoint(px, py)?.closest(".tile");
-			const over = overEl && overEl.dataset.tile !== t.id ? tiles.find((o) => o.id === overEl.dataset.tile) : null;
+			const over = overEl && overEl.dataset.tile !== t.id ? solid(tiles).find((o) => o.id === overEl.dataset.tile) : null;
 			if (over && over.w === t.w && over.h === t.h) {
 				next = { ...t, x: over.x, y: over.y };
 				drag.swap = over.id;
@@ -554,7 +559,9 @@
 				if (t.id === id) return next;
 				if (t.id === swap) return { ...t, x: tile.x, y: tile.y };
 				return t;
-			});
+			})
+				// empty tiles (and the mirror zone) it now covers make room
+				.filter((t) => t.id === id || t.id === swap || (t.content && t.content !== "zone") || !overlap(t, next));
 			setTiles(view, tiles);
 			flash(...[id, swap].filter(Boolean));
 		}
