@@ -6,11 +6,15 @@
  */
 StudioWidgets.register("weather", {
 	create (ctx) {
-		const land = ctx.layout === "landscape";
+		// the compact row (PosterLandscape) for wide and strip tiles, the column otherwise
+		const isCompact = () => ["wide", "strip"].includes(ctx.size().size);
+		let compact = isCompact();
+		let last = {};
 		const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 		const title = `${ctx.number ? `${ctx.number} — ` : ""}Weather`;
 
 		const draw = ({ data, error }) => {
+			const land = compact;
 			if (!data) {
 				ctx.el.innerHTML = `<div class="mmw-weather"><div class="mmp-section label">${title}</div><div class="mmw-empty label">${error ? "Weather unavailable" : "Loading…"}</div></div>`;
 				return;
@@ -24,7 +28,7 @@ StudioWidgets.register("weather", {
 			const bars = (data.bars || []).map((b, i) => `
 				<div class="${i === 0 ? "now" : ""}${b.rain ? " rain" : ""}">
 					${land ? "" : `<span class="t">${b.temp}°</span>`}
-					<div class="bar" style="height:${Math.round(lo + ((b.temp - min) / span) * (hi - lo))}px"></div>
+					<div class="bar" style="height:calc(${Math.round(lo + ((b.temp - min) / span) * (hi - lo))} * var(--u, 1px))"></div>
 					<span class="h">${b.label}</span>
 				</div>`).join("");
 			const rain = data.rain
@@ -35,6 +39,15 @@ StudioWidgets.register("weather", {
 			const stale = error ? " <span class=\"mmw-stale\">· stale</span>" : "";
 			const deg = (v) => (v == null ? "—" : `${String(v).padStart(2, "0")}°`);
 			const label = `H ${deg(data.high)} / L ${deg(data.low)}`;
+			// no hourly bars (MagicMirror's weather in "forecast" mode): the coming days instead
+			const days = !bars && (data.days || []).length > 1
+				? data.days.slice(1, 6).map((d) => `
+					<div class="mmw-day">
+						<span class="label">${esc(new Date(`${d.date}T12:00`).toLocaleDateString(ctx.locale, { weekday: "short" }))}</span>
+						<span class="mmw-day-text">${esc(d.text)}</span>
+						<span class="mmw-day-t"><b>${deg(d.high)}</b> ${deg(d.low)}</span>
+					</div>`).join("")
+				: "";
 
 			ctx.el.innerHTML = land
 				? `
@@ -48,7 +61,7 @@ StudioWidgets.register("weather", {
 								<div class="mmp-small label">${label}</div>
 							</div>
 						</div>
-						${bars ? `<div class="mmp-bars" role="img" aria-label="Next 12 hours">${bars}</div>` : ""}
+						${bars ? `<div class="mmp-bars" role="img" aria-label="Next 12 hours">${bars}</div>` : days ? `<div class="mmw-days is-row">${days}</div>` : ""}
 					</div>
 				</div>`
 				: `
@@ -62,11 +75,20 @@ StudioWidgets.register("weather", {
 						</div>
 					</div>
 					${bars ? `<div class="mmp-bars" role="img" aria-label="Next 12 hours">${bars}</div>` : ""}
+					${days ? `<div class="mmw-days">${days}</div>` : ""}
 					${rain ? `<div class="mmp-rainkey label"><i></i><span>${rain}</span></div>` : ""}
 				</div>`;
 		};
 
-		draw(ctx.data("weather") || {});
-		return { onData: (_, payload) => draw(payload) };
+		draw((last = ctx.data("weather") || {}));
+		return {
+			onData: (_, payload) => draw((last = payload)),
+			onResize: () => {
+				if (isCompact() !== compact) {
+					compact = isCompact();
+					draw(last);
+				}
+			}
+		};
 	}
 });

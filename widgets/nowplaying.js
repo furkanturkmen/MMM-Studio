@@ -4,7 +4,7 @@
  */
 StudioWidgets.register("nowplaying", {
 	create (ctx) {
-		const label = `${ctx.number ? `${ctx.number} — ` : ""}${ctx.layout === "landscape" ? "Playing" : "Now playing"}`;
+		const label = `${ctx.number ? `${ctx.number} — ` : ""}Now playing`;
 		ctx.el.innerHTML = `
 			<div class="mmw-cell mmw-np">
 				<div class="mmw-cell-top">
@@ -13,6 +13,7 @@ StudioWidgets.register("nowplaying", {
 				</div>
 				<div class="mmw-np-body">
 					<div class="song head" data-title></div>
+					<div class="sub label" data-sub></div>
 					<div class="mmw-np-progress"><div class="mmp-progress"><div data-fill></div></div><span class="label" data-time></span></div>
 				</div>
 			</div>`;
@@ -34,6 +35,7 @@ StudioWidgets.register("nowplaying", {
 			root.classList.toggle("is-empty", !item);
 			$("[data-title]").textContent = item ? item.title : error && !data ? "Unavailable" : "Nothing playing";
 			$("[data-title]").title = item?.subtitle || "";
+			$("[data-sub]").textContent = item ? [item.subtitle, item.user].filter(Boolean).join(" · ") : "";
 			update();
 		};
 

@@ -69,7 +69,7 @@ Build order:
 
 1. **Data layer** (sources, shapes, reading MagicMirror modules' data). **Done**, see below.
 2. Snap grid and tile model; existing settings migrated. **Done**, see below.
-3. Size classes for every widget.
+3. Size classes for every widget. **Done**, see below.
 4. Edit mode on the mirror: move, resize, add, remove.
 5. Per-tile style and the theme panel on screen.
 6. Pages.
@@ -100,6 +100,14 @@ Build order:
 - Tested on :8092 with simulated touch: swap, resize, add + fill a tile, apply → mirror shows it; then the user's settings restored.
 - Empty tiles and the mirror zone are free space: moving or stretching a tile over them removes them.
 - Two arrangements per orientation (user's request): **Poster spots** (`mode.<layout> = "template"`: the design's fixed spots, contents in `slots`, no dragging) and **Custom** (`"custom"`: free tiles in `tiles.<layout>`; first switch copies the spots; "Start from an empty screen"). Both kept when switching. `placeContent()` writes a tile's content in whichever mode. Old saved tiles without a mode count as custom.
+
+### Step 3 — size classes: done (2026-11-18)
+
+- `StudioWidgets.sizeClass(w, h)`: tall, strip, s, m, l, wide, from the tile's content box. The mirror measures every tile with a ResizeObserver, sets `data-size` on it and calls the widget's `onResize(size)`; `ctx.size()` gives `{ size, w, h }`.
+- `css/sizes.css`: tiles are size containers. Per class each widget shows more or less; type and spacing are in `--u` (one pixel of the widget's design, set per class so the design fits the tile) or, for the clock, ems of a font size taken from the tile (`cqw`/`cqh`, times the Clock size setting via `--mms-scale`). Labels stay ≥ 11px.
+- Clock: row / stack (by the tile's proportions) / strip. Weather: column (bars, or the coming days when there is no hourly data) / row for wide and strip tiles (days beside it). Agenda: rows by width, more rows when taller. Now playing: + subtitle and viewer in bigger tiles. Services: + the list of services. Ticker: scrolls in a strip, a list elsewhere. Greeting and sun: vertical in tall tiles, a line or row otherwise.
+- The spec line and footer are not size containers (that collapsed them).
+- Scaling a widget down stays as a last resort only. Checked with test layouts of every widget at several sizes, portrait and landscape.
 
 ## Settled
 

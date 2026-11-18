@@ -46,7 +46,7 @@
 		},
 
 		getStyles () {
-			return [this.file("css/fonts.css"), this.file("css/studio.css"), this.file("css/widgets.css"), this.file("css/restyle.css"), this.file("css/skins.css")];
+			return [this.file("css/fonts.css"), this.file("css/studio.css"), this.file("css/widgets.css"), this.file("css/sizes.css"), this.file("css/restyle.css"), this.file("css/skins.css")];
 		},
 
 		start () {
@@ -172,6 +172,8 @@
 			if (!this.stage) return;
 			const theme = this.theme();
 			MirrorTheme.applyTheme(this.stage, theme);
+			// the "Clock size" setting as a plain number, for widgets sized by their tile
+			this.stage.style.setProperty("--mms-scale", String(this.settings.scale || 1));
 
 			const tiles = StudioCore.resolveTiles(this.settings, this.currentLayout());
 			const key = JSON.stringify([this.currentLayout(), tiles, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
@@ -227,6 +229,17 @@
 		createWidget (el, tile, widget, number, layoutName) {
 			const def = el && StudioWidgets.get(widget);
 			if (!def) return; // a widget that isn't built yet
+			// the tile's size class, measured now (the observer keeps it up to date)
+			let size = { size: "m", w: 0, h: 0 };
+			if (tile.kind !== "line") {
+				const box = el.getBoundingClientRect();
+				const k = this.canvasScale || 1;
+				const cs = getComputedStyle(el);
+				const w = box.width / k - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+				const h = box.height / k - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+				size = { size: StudioWidgets.sizeClass(w, h), w, h };
+				el.dataset.size = size.size;
+			}
 			const kind = tile.kind === "line" ? "line" : StudioCore.drawKind(widget, tile.kind);
 			el.dataset.kind = tile.kind;
 			el.dataset.draw = kind;
@@ -250,12 +263,39 @@
 					settings: () => this.settings,
 					theme: () => this.theme(),
 					// the latest data of the source bound to this tile for a shape
-					data: (shape) => this.feeds[bound[shape]]
+					data: (shape) => this.feeds[bound[shape]],
+					// { size: tall|strip|s|m|l|wide, w, h } of the tile's content box, in design pixels
+					size: () => size
 				}) || {};
 				inst.bound = bound;
+				// a last resort now that widgets have size classes: only when content still doesn't fit
 				inst.scales = tile.kind !== "line" && !["ticker", "agenda", "zone"].includes(widget);
 				inst.inner = inner;
 				this.instances[tile.id] = inst;
+				if (tile.kind !== "line") {
+					// a resized tile (or screen) can change the size class: tell the widget
+					this.sizeObserver ??= new ResizeObserver((entries) => {
+						for (const entry of entries) entry.target.__studioResize?.(entry.contentRect);
+					});
+					el.__studioResize = (r) => {
+						const next = StudioWidgets.sizeClass(r.width, r.height);
+						size = { size: next, w: r.width, h: r.height };
+						el.dataset.size = next;
+						// every resize, not only a new class: some layouts follow the tile's proportions
+						try {
+							inst.onResize?.(size);
+						} catch (err) {
+							console.error(`[MMM-Studio] resize ${widget}:`, err);
+						}
+						this.fitTile(inst);
+					};
+					this.sizeObserver.observe(el);
+					const prevDestroy = inst.destroy;
+					inst.destroy = () => {
+						this.sizeObserver.unobserve(el);
+						prevDestroy?.call(inst);
+					};
+				}
 				for (const [shape, id] of Object.entries(bound)) {
 					if (this.feeds[id]) inst.onData?.(shape, this.feeds[id]); // data already here
 				}
@@ -427,6 +467,7 @@
 			this.canvas.style.width = `${matches ? vw / k : w}px`;
 			this.canvas.style.height = `${matches ? vh / k : h}px`;
 			this.canvas.style.transform = `scale(${k})`;
+			this.canvasScale = k;
 			// widgets that drop what doesn't fit measure again at the new size; others are scaled to their tile
 			for (const inst of Object.values(this.instances)) {
 				try {

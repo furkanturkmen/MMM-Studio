@@ -1,7 +1,8 @@
 /*
  * Services (cell): how many monitors are up, in the big number style of the
  * design's "Home" cell, with the server's load and memory. When something is
- * down, the number turns to the accent colour and names it.
+ * down, the number turns to the accent colour and names it. A bigger tile
+ * also lists the services (down ones first).
  * Data: a services source (Uptime Kuma) and a host source (this server).
  */
 StudioWidgets.register("uptime", {
@@ -14,6 +15,7 @@ StudioWidgets.register("uptime", {
 					<span class="home head var" data-big></span>
 					<span class="label mmw-uptime-side" data-side></span>
 				</div>
+				<ul class="mmw-uptime-list" data-list></ul>
 			</div>`;
 		const $ = (sel) => ctx.el.querySelector(sel);
 		const root = $(".mmw-uptime");
@@ -27,6 +29,9 @@ StudioWidgets.register("uptime", {
 				side.textContent = error ? "Unavailable" : "";
 				return;
 			}
+			const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+			const monitors = (data.monitors || []).slice().sort((a, b) => (a.status === 0 ? -1 : 0) - (b.status === 0 ? -1 : 0));
+			$("[data-list]").innerHTML = monitors.map((m) => `<li class="${m.status === 0 ? "is-down" : ""}"><i></i><span>${esc(m.name)}</span></li>`).join("");
 			const down = data.down.length;
 			root.classList.toggle("is-alert", down > 0);
 			$("[data-big]").textContent = down ? `${down} down` : `${data.up}/${data.total}`;

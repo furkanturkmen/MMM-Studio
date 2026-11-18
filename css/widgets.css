@@ -110,13 +110,10 @@
 .mmw-cell { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-width: 0; }
 .mmw-cell .cap { font-size: 14px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mmw-cell-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.mms-landscape .mmw-cell { gap: 8px; }
-.mms-landscape .mmw-cell .cap { font-size: 13px; }
 
 /* now playing */
 .mmw-np-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .mmw-np .song { font-size: 34px; line-height: 1; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mms-landscape .mmw-np .song { font-size: 30px; }
 .mmw-np.is-empty .song { color: var(--mm-muted); }
 .mmw-np-progress { display: flex; align-items: center; gap: 12px; }
 .mmw-np-progress .label { font-size: 13px; white-space: nowrap; }
@@ -132,14 +129,11 @@
 /* services */
 .mmw-uptime-body { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; min-width: 0; }
 .mmw-uptime .home { font-size: 76px; line-height: .8; letter-spacing: -.05em; white-space: nowrap; }
-.mms-landscape .mmw-uptime .home { font-size: 64px; }
 .mmw-uptime-side { font-size: 14px; text-align: right; line-height: 1.5; }
 .mmw-uptime.is-alert .home { color: var(--mm-accent); font-size: 52px; }
-.mms-landscape .mmw-uptime .detail { display: none; } /* the cell is too narrow there */
 
 /* ---------- ticker (band) ---------- */
 .mmp-marquee-run { display: flex; align-items: center; gap: 28px; width: max-content; white-space: nowrap; font-size: 32px; letter-spacing: -.01em; text-transform: uppercase; animation: mmp-marquee 38s linear infinite; }
-.mms-landscape .mmp-marquee-run { font-size: 30px; }
 .mmp-marquee-run svg { flex-shrink: 0; }
 
 @keyframes mmp-eq { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
@@ -191,4 +185,3 @@
 .mmw-agenda-time { font-size: 14px; color: var(--mm-muted); white-space: nowrap; }
 .mmw-agenda-title { font-family: var(--mm-font-display); font-size: 24px; font-weight: 500; letter-spacing: -.015em; line-height: 1.1; color: var(--mm-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mmw-agenda-row.is-now .mmw-agenda-time { color: var(--mm-accent); }
-.mms-landscape .mmw-agenda-title { font-size: 20px; }

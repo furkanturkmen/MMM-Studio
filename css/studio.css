@@ -99,5 +99,3 @@
 .mmp-zone { flex: 1; border: 1.5px dashed var(--mm-zone-border); display: flex; align-items: center; justify-content: center; }
 .mmp-zone span { font-family: var(--mm-font-label); font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--mm-zone-label); }
 
-.mms-landscape .mmp-greeting { font-size: 60px; }
-.mms-landscape .mmp-sun { font-size: 14px; }

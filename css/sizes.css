@@ -1,0 +1,194 @@
+/*
+ * sizes.css — every widget laid out for the size of its tile.
+ *
+ * A tile carries its size class in data-size (tall, strip, s, m, l, wide; see
+ * StudioWidgets.sizeClass) and is a size container. Per class a widget shows
+ * more or less, and its type and spacing follow the tile:
+ *   --u   one pixel of the widget's design, set per class so that design fits the
+ *         tile (min of width / design width and height / design height)
+ *   em    the clock is sized in ems of a font size taken from the tile
+ * Labels never go below 11px, so they stay readable on the glass.
+ */
+
+.mms-tile-in { container-type: size; }
+/* the spec line and footer size to their content (a size container would collapse them) */
+.mms-line > .mms-tile-in { container-type: normal; height: auto; }
+
+/* ---------- clock ---------- */
+
+.mmw-clock { height: 100%; font-size: var(--clk); }
+.mmw-clock .mmp-clock,
+.mmw-clock .mmp-clock-stack .digits { font-size: 1em; }
+
+/* row: "00:00" is about 1.9em wide; with the date line below, about 1em high */
+.mmw-clock.is-row { --clk: calc(min(50cqw, 98cqh) * var(--mms-scale, 1)); }
+.mmw-clock .mmp-dateline { margin-top: .07em; font-size: .107em; }
+.mmw-clock .mmp-date { font-size: 1em; }
+.mmw-clock .mmp-sec { gap: .9em; font-size: max(11px, .35em); }
+.mmw-clock .mmp-sec .track { width: 7.5em; height: .37em; }
+.mmw-clock .mmp-sec .fill { height: .37em; }
+.mmw-clock .mmp-sec .num { width: 1.5em; }
+.mmw-clock .mmp-ampm { margin-left: .04em; font-size: .056em; }
+.mms-tile[data-size="s"] .mmw-clock .mmp-sec,
+.mms-tile[data-size="m"] .mmw-clock .mmp-sec { display: none; }
+.mms-tile[data-size="s"] .mmw-clock .mmp-dateline { font-size: .16em; }
+
+/* strip: the time with the short date beside it */
+.mmw-clock.is-strip { display: flex; align-items: center; gap: .25em; --clk: calc(min(30cqw, 118cqh) * var(--mms-scale, 1)); }
+.mmw-clock.is-strip .mmp-dateline { margin: 0; font-size: .24em; }
+.mmw-clock.is-strip .mmp-sec { display: none; }
+
+/* stack: hours over minutes, about 1.6em high and 1.2em wide with the side column */
+.mmw-clock.is-stack { --clk: calc(min(76cqw, 62cqh) * var(--mms-scale, 1)); }
+.mmw-clock .mmp-clock-stack { gap: .05em; }
+.mmw-clock .mmp-clock-stack .side { gap: .037em; padding-top: .023em; }
+.mmw-clock .mmp-clock-stack .dot { width: .06em; height: .06em; }
+.mmw-clock .mmp-clock-stack .ampm { font-size: .047em; }
+.mmw-clock .mmp-clock-stack .sec { padding-top: .02em; font-size: max(11px, .035em); }
+.mmw-clock .mmp-clock-stack .ss { font-size: max(12px, .051em); }
+.mms-tile[data-size="tall"] .mmw-clock.is-stack { --clk: calc(min(92cqw, 60cqh) * var(--mms-scale, 1)); }
+.mms-tile[data-size="tall"] .mmw-clock .side { display: none; }
+
+/* ---------- greeting: vertical in a tall tile, a line otherwise ---------- */
+
+.mms-tile .mmp-greeting {
+	align-self: center;
+	writing-mode: horizontal-tb;
+	transform: none;
+	font-size: min(10.5cqw, 72cqh);
+	-webkit-text-stroke-width: max(1px, .022em);
+}
+.mms-tile-in:has(> .mmp-greeting) { display: flex; align-items: center; }
+.mms-tile[data-size="tall"] .mmp-greeting { writing-mode: vertical-rl; transform: rotate(180deg); font-size: min(62cqw, 10.5cqh); }
+
+/* ---------- sun & day: vertical in a tall tile, a row when wide, a list otherwise ---------- */
+
+.mms-tile .mmp-sun { writing-mode: horizontal-tb; height: 100%; flex-direction: column; justify-content: center; gap: .7em; font-size: max(11px, min(5.5cqw, 10cqh)); }
+.mms-tile[data-size="strip"] .mmp-sun,
+.mms-tile[data-size="wide"] .mmp-sun { flex-direction: row; justify-content: space-between; align-items: center; font-size: max(11px, min(2.4cqw, 28cqh)); }
+.mms-tile[data-size="tall"] .mmp-sun { writing-mode: vertical-rl; flex-direction: row; justify-content: space-between; gap: 0; font-size: max(11px, min(9.5cqw, 2.8cqh)); }
+
+/* ---------- weather ---------- */
+
+/* the column (the portrait design, 476 wide): bars and the rain line when there is room */
+.mmw-weather:not(.is-compact) { --u: min(calc(100cqw / 476), calc(100cqh / 400)); gap: calc(18 * var(--u)); }
+.mms-tile[data-size="s"] .mmw-weather:not(.is-compact) { --u: min(calc(100cqw / 476), calc(100cqh / 180)); }
+.mms-tile[data-size="tall"] .mmw-weather:not(.is-compact) { --u: min(calc(100cqw / 240), calc(100cqh / 330)); }
+.mms-tile[data-size="s"] .mmw-weather :is(.mmp-bars, .mmp-rainkey, .mmw-days),
+.mms-tile[data-size="tall"] .mmw-weather :is(.mmp-bars, .mmp-rainkey, .mmw-days) { display: none; }
+/* the coming days, when there are no hourly bars */
+.mmw-days { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.mmw-day { display: grid; grid-template-columns: calc(70 * var(--u)) minmax(0, 1fr) auto; align-items: baseline; gap: calc(12 * var(--u)); padding: calc(9 * var(--u)) 0; border-top: 1px solid var(--mm-line); }
+.mmw-day .label { font-size: max(11px, calc(14 * var(--u))); }
+.mmw-day-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(20 * var(--u)); color: var(--mm-soft); }
+.mmw-day-t { font-family: var(--mm-font-label); font-size: max(11px, calc(16 * var(--u))); color: var(--mm-muted); white-space: nowrap; }
+.mmw-day-t b { font-weight: 400; color: var(--mm-ink); }
+/* in the row (wide tiles): the days side by side, beside the temperature */
+.mmw-days.is-row { flex: 1; min-width: 0; flex-direction: row; gap: calc(24 * var(--u)); }
+.mmw-days.is-row .mmw-day { flex: 1 1 0; min-width: 0; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: calc(4 * var(--u)); padding: 0; border-top: 0; }
+.mmw-days.is-row .mmw-day-text { max-width: 100%; }
+.mmw-days.is-row .mmw-day-text { font-size: max(12px, calc(17 * var(--u))); }
+.mms-tile[data-size="tall"] .mmw-weather-now { flex-direction: column; }
+
+.mmw-weather .mmp-section { font-size: max(11px, calc(15 * var(--u))); }
+.mmw-weather .mmw-weather-now { gap: calc(18 * var(--u)); }
+.mmw-weather .mmw-weather-text { gap: calc(8 * var(--u)); padding-top: calc(8 * var(--u)); }
+.mmw-weather .mmp-temp { font-size: calc(168 * var(--u)); }
+.mmw-weather .mmp-cond { font-size: calc(30 * var(--u)); }
+.mmw-weather .mmp-small { font-size: max(11px, calc(15 * var(--u))); }
+.mmw-weather .mmp-bars { height: calc(168 * var(--u)); padding-top: calc(8 * var(--u)); }
+.mmw-weather .mmp-bars > div { gap: calc(8 * var(--u)); }
+.mmw-weather .mmp-bars .t { font-size: max(10px, calc(14 * var(--u))); }
+.mmw-weather .mmp-bars .h { font-size: max(10px, calc(13 * var(--u))); }
+.mmw-weather .mmp-bars .bar { width: calc(34 * var(--u)); }
+.mmw-weather .mmp-rainkey { gap: calc(10 * var(--u)); font-size: max(11px, calc(14 * var(--u))); }
+
+/* the row (the landscape design, 597 wide): wide and strip tiles */
+.mmw-weather.is-compact { --u: min(calc(100cqw / 597), calc(100cqh / 160)); gap: calc(14 * var(--u)); }
+.mmw-weather.is-compact .mmw-weather-top { font-size: max(11px, calc(14 * var(--u))); }
+.mmw-weather.is-compact .mmw-weather-row { gap: calc(24 * var(--u)); }
+.mmw-weather.is-compact .mmw-weather-now { gap: calc(14 * var(--u)); }
+.mmw-weather.is-compact .mmw-weather-text { gap: calc(6 * var(--u)); padding-top: calc(4 * var(--u)); }
+.mmw-weather.is-compact .mmp-temp { font-size: calc(132 * var(--u)); }
+.mmw-weather.is-compact .mmp-cond { font-size: calc(25 * var(--u)); }
+.mmw-weather.is-compact .mmp-small { font-size: max(11px, calc(13 * var(--u))); }
+.mmw-weather.is-compact .mmp-bars { gap: calc(10 * var(--u)); height: calc(122 * var(--u)); padding-top: 0; }
+.mmw-weather.is-compact .mmp-bars > div { gap: calc(6 * var(--u)); }
+.mmw-weather.is-compact .mmp-bars .bar { width: calc(22 * var(--u)); }
+.mmw-weather.is-compact .mmp-bars .h { font-size: max(10px, calc(12 * var(--u))); }
+/* strip: just the temperature and the condition */
+.mms-tile[data-size="strip"] .mmw-weather.is-compact { --u: min(calc(100cqw / 420), calc(100cqh / 110)); }
+.mms-tile[data-size="strip"] .mmw-weather :is(.mmw-weather-top, .mmp-bars) { display: none; }
+
+/* ---------- agenda: type follows the width, more rows in a taller tile ---------- */
+
+.mmw-agenda { --u: clamp(.6px, calc(100cqw / 476), 1.5px); gap: calc(14 * var(--u)); }
+.mmw-agenda .mmp-section { font-size: max(11px, calc(15 * var(--u))); }
+.mmw-agenda .mmw-agenda-list { gap: calc(14 * var(--u)); }
+.mmw-agenda .mmw-agenda-date { font-size: max(11px, calc(14 * var(--u))); }
+.mmw-agenda .mmw-agenda-row { grid-template-columns: max(64px, calc(86 * var(--u))) minmax(0, 1fr); gap: calc(12 * var(--u)); padding: calc(9 * var(--u)) 0; }
+.mmw-agenda .mmw-agenda-time { font-size: max(11px, calc(14 * var(--u))); }
+.mmw-agenda .mmw-agenda-title { font-size: max(15px, calc(24 * var(--u))); }
+/* tall and narrow: the time above the title, titles may wrap */
+.mms-tile[data-size="tall"] .mmw-agenda .mmw-agenda-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.mms-tile[data-size="tall"] .mmw-agenda .mmw-agenda-title { white-space: normal; }
+
+/* ---------- cells: now playing, services (the strip cell design, 293 x 160) ---------- */
+
+.mmw-cell { --u: min(calc(100cqw / 293), calc(100cqh / 160)); gap: calc(14 * var(--u)); }
+.mmw-cell .cap { font-size: max(11px, calc(14 * var(--u))); }
+
+.mmw-np .mmw-np-body { gap: calc(12 * var(--u)); }
+.mmw-np .song { font-size: calc(34 * var(--u)); }
+.mmw-np .sub { display: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(11px, calc(13 * var(--u))); }
+.mmw-np .mmw-np-progress { gap: calc(12 * var(--u)); }
+.mmw-np .mmw-np-progress .label { font-size: max(11px, calc(13 * var(--u))); }
+.mmw-np .mmp-progress, .mmw-np .mmp-progress div { height: max(2px, calc(4 * var(--u))); }
+.mmw-np .mmp-eq { gap: calc(4 * var(--u)); height: calc(30 * var(--u)); }
+.mmw-np .mmp-eq i { width: calc(6 * var(--u)); height: calc(30 * var(--u)); }
+/* bigger tiles: what it is and who watches, the title may take two lines */
+.mms-tile:is([data-size="m"], [data-size="l"], [data-size="tall"]) .mmw-np { --u: min(calc(100cqw / 293), calc(100cqh / 220)); }
+.mms-tile:is([data-size="m"], [data-size="l"], [data-size="tall"]) .mmw-np .sub { display: block; }
+.mms-tile:is([data-size="m"], [data-size="l"], [data-size="tall"]) .mmw-np .song { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.05; }
+
+.mmw-uptime .home { font-size: calc(76 * var(--u)); }
+.mmw-uptime.is-alert .home { font-size: calc(52 * var(--u)); }
+.mmw-uptime .mmw-uptime-side { font-size: max(11px, calc(14 * var(--u))); }
+.mmw-uptime-list { display: none; margin: 0; padding: 0; list-style: none; }
+/* bigger tiles: the services themselves, down ones first */
+.mms-tile:is([data-size="m"], [data-size="l"]) .mmw-uptime { --u: min(calc(100cqw / 293), calc(100cqh / 300)); justify-content: flex-start; }
+.mms-tile:is([data-size="m"], [data-size="l"]) .mmw-uptime-list {
+	display: grid; flex: 1; min-height: 0; overflow: hidden; align-content: start;
+	grid-template-columns: repeat(auto-fill, minmax(max(140px, calc(150 * var(--u))), 1fr));
+	gap: calc(6 * var(--u)) calc(16 * var(--u));
+	padding-top: calc(10 * var(--u)); border-top: 1px solid var(--mm-line);
+}
+.mmw-uptime-list li { display: flex; align-items: center; gap: 8px; min-width: 0; font-family: var(--mm-font-label); font-size: max(11px, calc(12 * var(--u))); text-transform: uppercase; letter-spacing: .02em; color: var(--mm-muted); }
+.mmw-uptime-list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mmw-uptime-list li i { flex: none; width: 6px; height: 6px; border-radius: var(--mm-dot-radius); background: var(--mm-muted); }
+.mmw-uptime-list li.is-down { color: var(--mm-accent); }
+.mmw-uptime-list li.is-down i { background: var(--mm-accent); }
+
+/* strip: everything on one line */
+.mms-tile[data-size="strip"] .mmw-cell { --u: min(calc(100cqw / 700), calc(100cqh / 64)); flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(24 * var(--u)); }
+.mms-tile[data-size="strip"] .mmw-np .mmw-np-body { flex: 1; flex-direction: row; align-items: center; min-width: 0; }
+.mms-tile[data-size="strip"] .mmw-np .song { flex: 1; min-width: 0; }
+.mms-tile[data-size="strip"] .mmw-np .mmw-np-progress { flex: 0 0 30%; }
+.mms-tile[data-size="strip"] .mmw-uptime-body { gap: calc(16 * var(--u)); }
+
+/* ---------- ticker: scrolls in a strip, a list of headlines in any bigger tile ---------- */
+
+.mmw-ticker { display: flex; align-items: center; width: 100%; height: 100%; overflow: hidden; }
+.mmw-ticker .mmp-marquee-run { gap: .9em; font-size: min(42cqh, 34px * 1.6); }
+.mmw-ticker .mmp-marquee-run svg { width: .8em; height: .8em; }
+.mmw-ticker-list { display: none; }
+.mmw-ticker.is-list { align-items: flex-start; }
+.mmw-ticker.is-list .mmp-marquee-run { display: none; }
+.mmw-ticker.is-list .mmw-ticker-list {
+	display: flex; flex-direction: column; gap: .55em; margin: 0; padding: 0; list-style: none;
+	font-family: var(--mm-font-display); font-weight: var(--mm-head-weight); font-size: clamp(16px, 6cqw, 36px);
+	line-height: 1.1; letter-spacing: -.01em; color: var(--mm-soft);
+}
+.mmw-ticker-list li { padding-top: .55em; border-top: 1px solid var(--mm-line); }
+.mmw-ticker-list li:first-child { padding-top: 0; border-top: 0; }
+.mmw-ticker-list li.ink { color: var(--mm-ink); }

@@ -88,7 +88,8 @@ StudioWidgets.register("agenda", {
 					draw();
 				}
 			},
-			fit: trim
+			fit: trim,
+			onResize: draw
 		};
 	}
 });

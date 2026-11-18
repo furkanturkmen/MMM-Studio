@@ -95,7 +95,19 @@ In Custom, on the phone page (**08 — Layout**):
 - **pull its corner** to resize it;
 - **tap an empty spot** to add a tile.
 
-A tile's size decides how a widget is drawn (as a column, a cell, a band, …). A widget made for another size is scaled down to fit, until widgets get small, medium and large versions. Settings: `mode: { portrait: "template" | "custom", landscape: ... }`; Poster spots keep their contents in `slots` (shared by both orientations), custom tiles in `tiles: { portrait: [{ id, x, y, w, h, content }], landscape: [...] }`.
+Widgets lay themselves out for their tile, like phone widgets: a tile is **tall**, a **strip**, **small**, **medium**, **large** or **wide**, and type and spacing follow its size. For example:
+
+| Widget | Small | Medium / large | Wide or strip | Tall |
+|---|---|---|---|---|
+| Clock | time (+ short date) | the big poster clock, date, seconds | time with the date beside it | hours over minutes |
+| Weather | temperature, condition | + hourly bars, or the coming days | the row, with bars or days beside it | stacked |
+| Agenda | the next events | more rows as the tile grows | the next event | time above title |
+| Now playing | title, progress | + what it is and who watches | one line | wraps |
+| Services | up / total | + every service, down ones first | one line | — |
+| Ticker | — | the headlines as a list | scrolls | the list |
+| Greeting, sun & day | a line | a line / a list | a row | vertical |
+
+When content still doesn't fit, it is scaled down as a last resort. Modules placed in a tile can't change their layout: they are scaled to fit (or draw themselves, if they support MMM-Studio). Settings: `mode: { portrait: "template" | "custom", landscape: ... }`; Poster spots keep their contents in `slots` (shared by both orientations), custom tiles in `tiles: { portrait: [{ id, x, y, w, h, content }], landscape: [...] }`.
 
 ### Placing other modules
 
