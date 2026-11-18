@@ -77,7 +77,9 @@
 .mms-tile[data-size="s"] .mmw-weather :is(.mmp-bars, .mmp-rainkey, .mmw-days),
 .mms-tile[data-size="tall"] .mmw-weather :is(.mmp-bars, .mmp-rainkey, .mmw-days) { display: none; }
 /* the coming days, when there are no hourly bars */
-.mmw-days { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.mmw-days { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+/* the column takes the tile's height, so the days below can scroll */
+.mmw-weather:not(.is-compact) { height: 100%; }
 .mmw-day { display: grid; grid-template-columns: calc(70 * var(--u)) minmax(0, 1fr) auto; align-items: baseline; gap: calc(12 * var(--u)); padding: calc(9 * var(--u)) 0; border-top: 1px solid var(--mm-line); }
 .mmw-day .label { font-size: max(11px, calc(14 * var(--u))); }
 .mmw-day-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(20 * var(--u)); color: var(--mm-soft); }
@@ -186,6 +188,7 @@
 .mmw-ticker.is-list .mmp-marquee-run { display: none; }
 .mmw-ticker.is-list .mmw-ticker-list {
 	display: flex; flex-direction: column; gap: .55em; margin: 0; padding: 0; list-style: none;
+	align-self: stretch; width: 100%; min-height: 0; overflow: hidden; /* scrolls when there are more */
 	font-family: var(--mm-font-display); font-weight: var(--mm-head-weight); font-size: clamp(16px, 6cqw, 36px);
 	line-height: 1.1; letter-spacing: -.01em; color: var(--mm-soft);
 }

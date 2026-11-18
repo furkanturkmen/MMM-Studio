@@ -169,7 +169,12 @@
 	font-size: var(--font-size);
 	line-height: 1.35;
 }
-.mms-host-body.is-cut { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent); }
+/* more to scroll to: a soft fade at that edge (set by MMM-Studio.js updateFade) */
+.mms-more-below { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent); }
+.mms-more-above { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 3em); mask-image: linear-gradient(to bottom, transparent, #000 3em); }
+.mms-more-above.mms-more-below { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 3em, #000 calc(100% - 3em), transparent); mask-image: linear-gradient(to bottom, transparent, #000 3em, #000 calc(100% - 3em), transparent); }
+/* swipes go to the scrolling, not to the browser */
+:is(.mms-host-body, .mmw-agenda-list, .mmw-ticker-list, .mmw-uptime-list, .mmw-days) { touch-action: none; }
 /* Original: the module as its maker drew it, on MagicMirror's own font, size and colours (not the poster's) */
 .mms-host:not(.mms-restyle) .mms-host-body { font-size: var(--font-size, 20px); line-height: 1.5; letter-spacing: normal; text-transform: none; }
 

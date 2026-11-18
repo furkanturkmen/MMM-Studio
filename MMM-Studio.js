@@ -13,6 +13,9 @@
  * to one source per shape.
  */
 (function () {
+	// what scrolls when it holds more than fits: text modules shown In theme, and the widgets' lists
+	const SCROLLABLE = ".mms-host-body, .mmw-agenda-list, .mmw-ticker-list, .mmw-uptime-list, .mmw-days";
+
 	Module.register("MMM-Studio", {
 		defaults: {
 			touch: false,           // show the touch panel button (phase 5)
@@ -78,9 +81,91 @@
 			if (!this.stage) {
 				this.stage = document.createElement("div");
 				this.stage.className = "mms-stage";
+				this.setupScrolling();
 				this.render();
 			}
 			return this.stage;
+		},
+
+		/*
+		 * Text that doesn't fit its tile scrolls: swipe it (finger) or drag it (mouse, like a
+		 * finger), with a little momentum, or use the wheel. Nobody touches it for 30 s: it
+		 * glides back to the top, so the mirror never stays scrolled halfway down a list.
+		 */
+		setupScrolling () {
+			const canScroll = (el) => el && el.scrollHeight > el.clientHeight + 2;
+			let drag = null;
+			this.stage.addEventListener("pointerdown", (e) => {
+				if (this.editor?.active) return;
+				const el = e.target.closest(SCROLLABLE);
+				if (!canScroll(el)) return;
+				cancelAnimationFrame(el.__fling);
+				drag = { el, y: e.clientY, top: el.scrollTop, moved: false, trail: [[performance.now(), e.clientY]] };
+			});
+			window.addEventListener("pointermove", (e) => {
+				if (!drag) return;
+				const dy = e.clientY - drag.y;
+				if (!drag.moved && Math.abs(dy) < 8) return;
+				drag.moved = true;
+				// the canvas is scaled: a finger's pixels are fewer (or more) of the text's
+				drag.el.scrollTop = drag.top - dy / (this.canvasScale || 1);
+				drag.trail.push([performance.now(), e.clientY]);
+				if (drag.trail.length > 6) drag.trail.shift();
+				this.scrolled(drag.el);
+			});
+			const release = () => {
+				if (!drag) return;
+				const { el, trail, moved } = drag;
+				drag = null;
+				if (!moved) return;
+				// keep sliding at the finger's speed, slowing down
+				const [t0, y0] = trail[0];
+				const [t1, y1] = trail[trail.length - 1];
+				let v = (y1 - y0) / Math.max(16, t1 - t0) / (this.canvasScale || 1); // px per ms
+				let last = performance.now();
+				const step = (now) => {
+					const dt = now - last;
+					last = now;
+					if (Math.abs(v) < 0.02) return;
+					el.scrollTop -= v * dt;
+					v *= Math.pow(0.995, dt);
+					this.scrolled(el);
+					el.__fling = requestAnimationFrame(step);
+				};
+				el.__fling = requestAnimationFrame(step);
+			};
+			window.addEventListener("pointerup", release);
+			window.addEventListener("pointercancel", release);
+			this.stage.addEventListener("wheel", (e) => {
+				if (this.editor?.active) return;
+				const el = e.target.closest(SCROLLABLE);
+				if (!canScroll(el)) return;
+				el.scrollTop += e.deltaY / (this.canvasScale || 1);
+				this.scrolled(el);
+			}, { passive: true });
+		},
+
+		/* After scrolling: the fades, and back to the top after 30 s without a touch. */
+		scrolled (el) {
+			this.updateFade(el);
+			// a widget may redraw its list meanwhile (the agenda does every minute): the timer belongs
+			// to the tile, and finds the list that is there by then
+			const tile = el.closest("[data-slot]");
+			const cls = el.classList[0];
+			if (!tile) return;
+			clearTimeout(tile.__back);
+			tile.__back = setTimeout(() => {
+				const cur = tile.querySelector(`.${cls}`) || el;
+				cur.scrollTo({ top: 0, behavior: "smooth" });
+				setTimeout(() => this.updateFade(cur), 800);
+			}, 30000);
+		},
+
+		/* A soft fade at the top and/or bottom edge, where there is more to scroll to. */
+		updateFade (el) {
+			const more = el.scrollHeight > el.clientHeight + 2;
+			el.classList.toggle("mms-more-above", more && el.scrollTop > 2);
+			el.classList.toggle("mms-more-below", more && el.scrollTop + el.clientHeight < el.scrollHeight - 2);
 		},
 
 		notificationReceived (notification, payload, sender) {
@@ -384,15 +469,13 @@
 				const bw = body.clientWidth;
 				if (room <= 0 || bw <= 0) return; // not laid out yet; the observer calls again
 				wrapper.style.transform = "none";
-				body.classList.remove("is-cut");
 				const textOnly = !wrapper.querySelector("img, canvas, svg, video, iframe");
 				// In theme, text: no scaling at all. It takes the tile's width, its type is sized to
 				// the tile (MagicMirror's font-size variables, css/widgets.css), and what doesn't fit
 				// runs off the bottom, like a list
 				if (fluid && textOnly) {
 					wrapper.style.width = "100%";
-					// more than fits: fade the bottom edge, so it reads as "continues" rather than cut off
-					body.classList.toggle("is-cut", wrapper.offsetHeight > room + 2);
+					this.updateFade(body); // more than fits: it scrolls, with a fade where there is more
 					this.naturalSizes ??= {};
 					return;
 				}
@@ -519,6 +602,8 @@
 
 		tick () {
 			const now = new Date();
+			// lists change length with new data: keep their "more" fades right
+			if (now.getSeconds() % 2 === 0 && this.canvas) for (const el of this.canvas.querySelectorAll(SCROLLABLE)) this.updateFade(el);
 			// content changes size now and then (a longer date, new data): refit every 10 s
 			if (now.getSeconds() % 10 === 0) for (const inst of Object.values(this.instances)) this.fitTile(inst);
 			for (const [id, inst] of Object.entries(this.instances)) {

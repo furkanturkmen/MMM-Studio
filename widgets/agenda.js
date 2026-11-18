@@ -58,22 +58,12 @@ StudioWidgets.register("agenda", {
 				}
 				html += "</div>";
 			}
+			const top = ctx.el.querySelector(".mmw-agenda-list")?.scrollTop || 0;
 			ctx.el.innerHTML = `<div class="mmw-agenda">${head}<div class="mmw-agenda-list">${html}</div></div>`;
-			trim();
+			ctx.el.querySelector(".mmw-agenda-list").scrollTop = top; // redrawn each minute: stay where it was scrolled to
 		};
 
 		/* Hide the rows (and then empty days) that would overflow the column. */
-		const trim = () => {
-			const box = ctx.el.querySelector(".mmw-agenda-list");
-			if (!box || !box.clientHeight) return;
-			const limit = box.getBoundingClientRect().bottom;
-			for (const row of box.querySelectorAll(".mmw-agenda-row")) {
-				if (row.getBoundingClientRect().bottom > limit + 1) row.hidden = true;
-			}
-			for (const day of box.querySelectorAll(".mmw-agenda-day")) {
-				if (!day.querySelector(".mmw-agenda-row:not([hidden])")) day.hidden = true;
-			}
-		};
 
 		draw();
 		return {
@@ -88,7 +78,6 @@ StudioWidgets.register("agenda", {
 					draw();
 				}
 			},
-			fit: trim,
 			onResize: draw
 		};
 	}

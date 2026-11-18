@@ -119,6 +119,10 @@ Add the module to `config.js` as usual, with any `position`. Then pick it for a 
 
 **Module authors:** set `studioAware: true` on your module to draw for the slot instead of being scaled. You then get the notification `STUDIO_HOSTED` with `{ identifier, name, kind, layout }` when placed, and `STUDIO_RELEASED` when taken out. Draw with the theme's CSS variables (`--mm-ink`, `--mm-muted`, `--mm-line`, `--mm-accent`, `--mm-font-display`, `--mm-font-label`, …).
 
+## Scrolling
+
+Text that doesn't fit its tile scrolls: a text module shown In theme, and the lists of the agenda, the ticker, services and the coming days. Swipe it with a finger, drag it with the mouse, or use the wheel; a flick keeps it sliding for a moment. A soft fade shows there is more above or below. After 30 seconds without a touch it glides back to the top.
+
 ## Editing on the mirror
 
 Change the layout on the mirror itself, with a mouse now (and a touchscreen later):
