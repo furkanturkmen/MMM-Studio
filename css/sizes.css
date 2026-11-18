@@ -56,7 +56,10 @@
 	writing-mode: horizontal-tb;
 	transform: none;
 	font-size: min(10.5cqw, 72cqh);
-	-webkit-text-stroke-width: max(1px, .022em);
+	/* outlined without the inner overlap lines: see .mmp-min in widgets.css */
+	color: var(--mm-bg);
+	-webkit-text-stroke-width: max(2px, .044em);
+	paint-order: stroke fill;
 }
 .mms-tile-in:has(> .mmp-greeting) { display: flex; align-items: center; }
 .mms-tile[data-size="tall"] .mmp-greeting { writing-mode: vertical-rl; transform: rotate(180deg); font-size: min(62cqw, 10.5cqh); }

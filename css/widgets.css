@@ -21,6 +21,13 @@
 .mmp-colon { display: flex; flex-direction: column; gap: .17em; padding: .22em .06em 0 .05em; }
 .mmp-colon i { display: block; width: .07em; height: .07em; border-radius: var(--mm-dot-radius); background: var(--mm-accent); animation: mmp-blink 2s steps(2, jump-none) infinite; }
 .mmp-min { color: var(--mm-min-color); -webkit-text-stroke: var(--mm-min-stroke); font-style: var(--mm-min-style); }
+/*
+ * Outlined text: a stroke on a variable font also traces where the glyph's parts overlap,
+ * so lines show inside the letters. Stroke twice as wide, behind a fill in the background
+ * colour (paint-order): the fill hides the inner half and those overlaps, and only the clean
+ * outer edge is left.
+ */
+.mms-stage[data-minutes="outline"] .mmp-min { color: var(--mm-bg); -webkit-text-stroke: max(3px, .0143em) var(--mm-accent); paint-order: stroke fill; }
 .mmp-ampm { margin-left: 16px; font-size: 24px; line-height: 1; font-weight: var(--mm-head-weight); }
 .mmp-ampm:empty { display: none; }
 

@@ -274,6 +274,7 @@
 			MirrorTheme.applyTheme(this.stage, theme);
 			// the "Clock size" setting as a plain number, for widgets sized by their tile
 			this.stage.style.setProperty("--mms-scale", String(this.settings.scale || 1));
+			this.stage.dataset.minutes = theme.settings.minutes; // outlined minutes are drawn differently (css/widgets.css)
 
 			const tiles = StudioCore.resolveTiles(this.settings, this.currentLayout());
 			const key = JSON.stringify([this.currentLayout(), tiles, this.settings.showAs, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
