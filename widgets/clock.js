@@ -4,6 +4,7 @@
  *          (the portrait design); for wide tiles
  *   stack  hours over minutes, the colon dots, AM/PM and seconds beside them
  *          (the landscape design); for squarish and tall tiles
+ *   (row or stack: whichever makes the digits bigger in this tile)
  *   strip  the time with the date beside it, one line
  * The type is sized to the tile (css/sizes.css); "Clock size" scales it.
  */
@@ -13,7 +14,13 @@ StudioWidgets.register("clock", {
 		let layout = "";
 		let refs = {};
 
-		const layoutFor = ({ size, w, h }) => (size === "strip" ? "strip" : size === "tall" || (h && w / h < 1.6) ? "stack" : "row");
+		// whichever gives the bigger digits (the same sizes as css/sizes.css: row min(50cqw, 98cqh), stack min(76cqw, 62cqh))
+		const layoutFor = ({ size, w, h }) => {
+			if (size === "strip") return "strip";
+			if (size === "tall") return "stack";
+			if (!w || !h) return "row";
+			return Math.min(w * 0.5, h * 0.98) >= Math.min(w * 0.76, h * 0.62) ? "row" : "stack";
+		};
 
 		const build = () => {
 			layout = layoutFor(ctx.size());
