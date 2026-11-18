@@ -369,10 +369,21 @@
 				const bw = body.clientWidth;
 				if (room <= 0 || bw <= 0) return; // not laid out yet; the observer calls again
 				wrapper.style.transform = "none";
+				// its own size first: a module with room to spare grows to fill the tile (up to 3x),
+				// centred across it; a module that is too big is scaled down as before
+				wrapper.style.width = "max-content";
+				const nw = wrapper.offsetWidth;
+				const nh = wrapper.offsetHeight;
+				if (!nw || !nh) return;
+				const grow = Math.min(3, bw / nw, room / nh);
+				if (grow >= 1) {
+					wrapper.style.width = `${nw}px`;
+					wrapper.style.transform = `translateX(${Math.max(0, (bw - nw * grow) / 2)}px) scale(${grow})`;
+					return;
+				}
 				wrapper.style.width = "";
 				let w = wrapper.offsetWidth;
 				let h = wrapper.offsetHeight;
-				if (!w || !h) return;
 				let k = Math.min(1, bw / w, room / h);
 				if (fluid && k < 1) {
 					// A restyled module fills the slot's width. Too tall? Scale it, and widen it by
