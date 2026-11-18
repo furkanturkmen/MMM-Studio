@@ -275,6 +275,13 @@
 
 	const tilesOf = (view) => clone(C.resolveTiles(state, view));
 	const setTiles = (view, tiles) => change("tiles", { [view]: tiles });
+	const isCustom = (view) => C.modeOf(state, view) === "custom";
+	/* Put something in a tile, in whichever mode the layout is in. */
+	function place (view, tileId, content) {
+		const patch = C.placeContent(state, view, tileId, content);
+		if (patch.slots) change("slots", patch.slots);
+		else change("tiles", patch.tiles);
+	}
 	const contentLabel = (c) => (c ? (catalog.widgets[c] ? catalog.widgets[c].label.replace(/ \(MagicMirror\)$/, "") : c.replace(/^module:/, "")) : "");
 	function tileName (t) {
 		return SLOT_NAMES[t.id] ? SLOT_NAMES[t.id][0] : "Tile";
@@ -284,13 +291,14 @@
 		const view = viewName();
 		const g = catalog.layouts[view];
 		const tiles = C.resolveTiles(s, view);
+		const custom = isCustom(view);
 		// cells as wide as the phone allows; landscape's 18 columns scroll sideways
 		const colW = view === "landscape" ? 26 : 0;
 		const ratio = g.area[1] / g.rows / (g.area[0] / g.cols); // a cell's height / width on the mirror
 		const covered = new Set();
 		for (const t of tiles) for (let x = t.x; x < t.x + t.w; x++) for (let y = t.y; y < t.y + t.h; y++) covered.add(`${x},${y}`);
 		let free = "";
-		for (let y = 0; y < g.rows; y++) {
+		for (let y = 0; custom && y < g.rows; y++) {
 			for (let x = 0; x < g.cols; x++) {
 				if (!covered.has(`${x},${y}`)) free += `<button type="button" class="free" data-cell="${x},${y}" style="grid-area:${y + 1} / ${x + 1}" aria-label="Empty spot: tap to add a tile"></button>`;
 			}
@@ -301,7 +309,7 @@
 				style="grid-column:${t.x + 1} / span ${t.w};grid-row:${t.y + 1} / span ${t.h}"
 				aria-label="${esc(tileName(t))}, ${t.w} by ${t.h}: ${label ? esc(label) : "empty"}. Tap to change, hold and drag to move.">
 				<span class="tile-w">${label ? esc(label) : "+"}</span>
-				<span class="tile-grip" data-grip aria-hidden="true"></span>
+				${custom ? "<span class=\"tile-grip\" data-grip aria-hidden=\"true\"></span>" : ""}
 			</div>`;
 		}).join("");
 		const which = state.layout === "auto"
@@ -312,11 +320,17 @@
 		return card("08 — Layout",
 			segment("Orientation", "layout", [["auto", "Auto"], ["portrait", "Portrait"], ["landscape", "Landscape"]], s.layout)
 			+ which
-			+ "<p class=\"hint\">Tap a tile to choose what's in it. Hold and drag to move it, pull its corner to resize it. Tap an empty spot to add a tile. Empty tiles and the mirror zone make room when you drop something on them.</p>"
-			+ `<div class="map-scroll"><div class="tile-map is-${view}" id="tile-map" data-view="${view}"
+			+ `<div class="seg-block"><span class="seg-label">Arrangement</span><div class="seg" role="group" aria-label="Arrangement">
+				<button type="button" data-mode="template" aria-pressed="${!custom}">Poster spots</button>
+				<button type="button" data-mode="custom" aria-pressed="${custom}">Custom</button></div></div>`
+			+ (custom
+				? "<p class=\"hint\">Custom: tap a tile to choose what's in it. Hold and drag to move it, pull its corner to resize it, tap an empty spot to add a tile. Empty tiles and the mirror zone make room when you drop something on them.</p>"
+				: "<p class=\"hint\">Poster spots: the design's fixed layout. Tap a spot to choose what's in it. Switch to Custom to move, resize, add or remove tiles.</p>")
+			+ `<div class="map-scroll"><div class="tile-map is-${view}${custom ? "" : " is-template"}" id="tile-map" data-view="${view}"
 				style="grid-template-columns:repeat(${g.cols},${colW ? `${colW}px` : "minmax(0,1fr)"});--ratio:${ratio.toFixed(3)};--rows:${g.rows};--cols:${g.cols}">
 				${free}${tileHtml}
-			</div></div>`);
+			</div></div>`
+			+ (custom ? "<button type=\"button\" class=\"btn btn-ghost map-clear\" data-clear-map>Start from an empty screen</button>" : ""));
 	}
 
 	/* ---------- the picker sheet: what goes in a tile ---------- */
@@ -360,7 +374,7 @@
 				</div>
 				${other.length ? `<span class="mods-sub picks-sub">Made for another size: scaled down to fit</span>
 				<div class="picks">${other.map(([id, w]) => item(id, w.label, w.desc || "")).join("")}</div>` : ""}
-				<button type="button" class="btn btn-ghost sheet-remove" data-remove-tile>Remove this tile</button>
+				${isCustom(view) ? "<button type=\"button\" class=\"btn btn-ghost sheet-remove\" data-remove-tile>Remove this tile</button>" : ""}
 			</div>`;
 		document.body.appendChild(sheet);
 		document.body.classList.add("has-sheet");
@@ -397,11 +411,8 @@
 			const pick = e.target.closest("[data-pick]");
 			if (!pick) return;
 			closeSheet(tileId);
-			const w = pick.dataset.pick;
-			// a module exists once, so it moves: empty the tile it came from (widgets can be on screen twice)
-			const isModule = w.startsWith("module:");
-			const next = tilesOf(view).map((t) => (t.id === tileId ? { ...t, content: w } : isModule && t.content === w ? { ...t, content: "" } : t));
-			setTiles(view, next);
+			// a module exists once, so it moves out of the tile it was in (widgets can be on screen twice)
+			place(view, tileId, pick.dataset.pick);
 			flash(tileId);
 		});
 	}
@@ -496,6 +507,7 @@
 
 	function startDrag (mode, el, x, y, mouse) {
 		cancelDrag();
+		if (!isCustom(viewName())) return; // the Poster spots stay where they are
 		const tile = tilesOf(viewName()).find((t) => t.id === el.dataset.tile);
 		if (!tile) return;
 		const [cx, cy] = cellAt(x, y);
@@ -906,8 +918,9 @@
 
 		// put this module in a tile (or none), in the layout the map is editing; the server merges per layout
 		const saveTile = async (tileId) => {
-			const tiles = clone(C.resolveTiles(server, view)).map((t) => (t.id === tileId ? { ...t, content: contentId } : t.content === contentId ? { ...t, content: "" } : t));
-			const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings: { tiles: { [view]: tiles } }, pin: pinValue() }) });
+			// into the chosen tile (and out of its old one), as spots or custom tiles, whichever the layout uses
+			const patch = tileId ? C.placeContent(server, view, tileId, contentId) : C.placeContent(server, view, currentTile, "");
+			const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings: patch, pin: pinValue() }) });
 			const out = await res.json().catch(() => ({}));
 			if (!res.ok) throw new Error(out.error || `Error ${res.status}`);
 			server = C.sanitize(out.settings);
@@ -1036,6 +1049,24 @@
 			const [x, y] = free.dataset.cell.split(",").map(Number);
 			return addTileAt(x, y);
 		}
+		const md = e.target.closest("[data-mode]");
+		if (md) {
+			const view = viewName();
+			const want = md.dataset.mode;
+			if (want === C.modeOf(state, view)) return;
+			// the first time Custom: start from the spots as they are now
+			if (want === "custom" && !(state.tiles && state.tiles[view])) state = C.applyChange(state, "tiles", { [view]: clone(C.resolveTiles(state, view)) });
+			return change("mode", { [view]: want });
+		}
+		const clr = e.target.closest("[data-clear-map]");
+		if (clr) {
+			if (clr.dataset.armed !== "1") {
+				clr.dataset.armed = "1";
+				clr.textContent = "Tap again: remove every tile";
+				return;
+			}
+			return setTiles(viewName(), []);
+		}
 		const mv = e.target.closest("[data-map-view]");
 		if (mv) {
 			mapView = mv.dataset.mapView;
@@ -1047,7 +1078,7 @@
 		if (act === "apply") return apply();
 		if (act === "reset") {
 			// back to the defaults, keeping the layout and slots; not sent until Apply
-			state = C.sanitize({ layout: state.layout, slots: state.slots, tiles: state.tiles, bind: state.bind, restyle: state.restyle });
+			state = C.sanitize({ layout: state.layout, mode: state.mode, slots: state.slots, tiles: state.tiles, bind: state.bind, restyle: state.restyle });
 			dirty = JSON.stringify(state) !== JSON.stringify(server);
 			return render();
 		}

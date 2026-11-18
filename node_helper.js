@@ -218,6 +218,7 @@ module.exports = NodeHelper.create({
 				const next = { ...this.settings, ...req.body.settings };
 				// tiles are per layout: sending one layout's tiles leaves the other's alone
 				if (req.body.settings.tiles && typeof req.body.settings.tiles === "object") next.tiles = { ...this.settings.tiles, ...req.body.settings.tiles };
+				if (req.body.settings.mode && typeof req.body.settings.mode === "object") next.mode = { ...this.settings.mode, ...req.body.settings.mode };
 				res.json({ settings: this.update(next), savedAt: new Date().toISOString() });
 			} catch (err) {
 				Log.error(`save failed: ${err.message}`);

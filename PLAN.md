@@ -98,6 +98,8 @@ Build order:
 - Mirror: spec line and footer stay fixed; tiles in a CSS grid with Poster hairlines; a widget whose content is bigger than its tile is scaled down (ticker, agenda and modules size themselves). Section numbers in reading order; the frame (hero, edges, band) has none.
 - Phone page 08: the tile map: tap = picker (widgets for this size first, others "scaled down to fit"; remove tile), hold-drag = move (drop on a same-size tile = swap), corner = resize, empty spot = add. Landscape map scrolls sideways; on Auto a toggle picks which layout to edit. The server merges `tiles` per layout on save.
 - Tested on :8092 with simulated touch: swap, resize, add + fill a tile, apply → mirror shows it; then the user's settings restored.
+- Empty tiles and the mirror zone are free space: moving or stretching a tile over them removes them.
+- Two arrangements per orientation (user's request): **Poster spots** (`mode.<layout> = "template"`: the design's fixed spots, contents in `slots`, no dragging) and **Custom** (`"custom"`: free tiles in `tiles.<layout>`; first switch copies the spots; "Start from an empty screen"). Both kept when switching. `placeContent()` writes a tile's content in whichever mode. Old saved tiles without a mode count as custom.
 
 ## Settled
 

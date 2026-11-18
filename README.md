@@ -83,14 +83,19 @@ MagicMirror must run under something that starts it again when it exits: a Docke
 
 Between the spec line at the top and the footer, the screen is a grid: 6 columns × 16 rows in portrait, 18 × 8 in landscape. Everything on it is a **tile** on whole cells. Portrait and landscape each have their own tiles. The first layout is the Poster design: clock, greeting, mirror zone, sun & day, weather, agenda, three cells and the ticker band.
 
-On the phone page (**08 — Layout**):
+Each orientation has two ways to arrange it (**08 — Layout → Arrangement**), and switching keeps both:
+
+- **Poster spots:** the design's fixed spots. You only choose what goes in each spot.
+- **Custom:** free tiles. It starts from the spots as they are, or tap **Start from an empty screen**.
+
+In Custom, on the phone page (**08 — Layout**):
 
 - **tap** a tile to choose what's in it (a widget, a module, or empty), or to remove the tile;
 - **hold and drag** a tile to move it; drop it on a filled tile of the same size to swap the two. Empty tiles and the mirror zone count as free space: they make room for a tile dropped or stretched over them;
 - **pull its corner** to resize it;
 - **tap an empty spot** to add a tile.
 
-A tile's size decides how a widget is drawn (as a column, a cell, a band, …). A widget made for another size is scaled down to fit, until widgets get small, medium and large versions. Settings: `tiles: { portrait: [{ id, x, y, w, h, content }], landscape: [...] }`; without saved tiles a layout starts from the Poster design (and from the old `slots` setting, if any).
+A tile's size decides how a widget is drawn (as a column, a cell, a band, …). A widget made for another size is scaled down to fit, until widgets get small, medium and large versions. Settings: `mode: { portrait: "template" | "custom", landscape: ... }`; Poster spots keep their contents in `slots` (shared by both orientations), custom tiles in `tiles: { portrait: [{ id, x, y, w, h, content }], landscape: [...] }`.
 
 ### Placing other modules
 
