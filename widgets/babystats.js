@@ -18,6 +18,7 @@ StudioWidgets.register("babystats", {
 					<div class="mmw-baby-name head" data-name></div>
 					<div class="mmw-baby-born"><i aria-hidden="true"></i><span data-born></span><i aria-hidden="true"></i></div>
 				</div>
+				<div class="mmw-kid"><b data-kname></b><span class="mmw-kid-age" data-kage></span><span class="mmw-kid-born" data-kborn></span></div>
 				<div class="mmw-baby-weeks"><b data-weeks></b><span data-days></span></div>
 				<div class="mmw-baby-stats">
 					<div class="mmw-baby-stat" data-stat="age">
@@ -67,6 +68,10 @@ StudioWidgets.register("babystats", {
 			// the glass style's age box: "11 weeks and 3 days", "(80 days old)"
 			$("[data-weeks]").textContent = data.weeksText || "";
 			$("[data-days]").textContent = data.daysText ? `(${data.daysText})` : "";
+			// the soft style's line: the name, "15 weeks + 4 days", "born 2 September 2026"
+			$("[data-kname]").textContent = data.name || "";
+			$("[data-kage]").textContent = data.weeksText || `${data.age.num} ${data.age.unit}`;
+			$("[data-kborn]").textContent = data.born ? StudioI18n.t("born {date}", { date: data.born }) : "";
 			$("[data-length]").textContent = data.length || "—";
 			// "3.9" kg: the decimal point as a round dot, as on the e-ink display
 			const [whole, frac] = String(data.weight || "").split(".");

@@ -329,8 +329,10 @@
 
 		/* ---------- rendering ---------- */
 
+		/* A turned screen (settings.turn) is as tall as the picture is wide. */
 		screenIsPortrait () {
-			return window.innerHeight >= window.innerWidth;
+			const tall = window.innerHeight >= window.innerWidth;
+			return this.settings?.turn ? !tall : tall;
 		},
 
 		/* The layout in use: the user's choice, or for "auto" the one that matches the screen. */
@@ -454,6 +456,7 @@
 			this.stage.dataset.style = style === "frame" || style === "soft" ? "glass" : style;
 			this.stage.toggleAttribute("data-frame", style === "frame");
 			this.stage.toggleAttribute("data-soft", style === "soft");
+			this.stage.toggleAttribute("data-turn", Boolean(this.settings.turn)); // drawn a quarter turn (fit())
 			// a light background (Lavender, Sand, Peach) draws glass light: milky cards, dark ink
 			this.stage.dataset.tone = StudioCore.isLight(theme.settings.background) ? "light" : "dark";
 			// how glass is drawn: frosted, Liquid Glass (lib/liquid.js) or visionOS (css/glass.css)
@@ -606,7 +609,14 @@
 					data: (shape) => this.feeds[bound[shape]],
 					// { size: tall|strip|s|m|l|wide, w, h } of the tile's content box, in design pixels
 					size: () => size,
-					page: () => this.pageId // the page on screen
+					page: () => this.pageId, // the page on screen
+					// this tile's choice for one of its widget's options (StudioCore.OPTIONS), or the default
+					opt: (key) => StudioCore.tileOpt(this.settings, tile.id, key),
+					// a button on the mirror changing a setting (the soft style's bar): saved like the editor's changes
+					save: (patch) => {
+						if (this.settings.editLock) return;
+						this.sendSocketNotification("STUDIO_SAVE", { settings: Object.assign({}, this.settings, patch), pin: "" });
+					}
 				}) || {};
 				inst.bound = bound;
 				// a last resort now that widgets have size classes: only when content still doesn't fit
@@ -938,15 +948,21 @@
 			if (!this.canvas || !this.size) return;
 			const [w, h] = this.size;
 			// the stage's own size: the whole screen, or less while editing (room for the toolbar and panel)
-			const vw = this.stage.clientWidth || window.innerWidth;
-			const vh = this.stage.clientHeight || window.innerHeight;
+			// a screen hung on its side: the layout is fitted to the turned screen, then turned with it
+			// (not while editing: the editor's frames are laid over an upright layout, so it is shown upright then)
+			const upright = !!(this.settings.turn && this.editor?.active);
+			const turn = upright ? 0 : this.settings.turn === "left" ? -90 : this.settings.turn === "right" ? 90 : 0;
+			const sw = this.stage.clientWidth || window.innerWidth;
+			const sh = this.stage.clientHeight || window.innerHeight;
+			const vw = turn ? sh : sw;
+			const vh = turn ? sw : sh;
 			const k = Math.min(vw / w, vh / h);
 			// A layout forced against the screen's orientation keeps its own proportions
 			// (with bars); stretching landscape down a tall screen would just look broken.
-			const matches = (h >= w) === this.screenIsPortrait();
+			const matches = !upright && (h >= w) === this.screenIsPortrait();
 			this.canvas.style.width = `${matches ? vw / k : w}px`;
 			this.canvas.style.height = `${matches ? vh / k : h}px`;
-			this.canvas.style.transform = `scale(${k})`;
+			this.canvas.style.transform = `${turn ? `rotate(${turn}deg) ` : ""}scale(${k})`;
 			this.canvasScale = k;
 			// widgets that drop what doesn't fit measure again at the new size; others are scaled to their tile
 			for (const inst of Object.values(this.instances)) {

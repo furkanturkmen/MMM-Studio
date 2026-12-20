@@ -73,6 +73,22 @@ StudioWidgets.register("weather", {
 				return `<svg class="mmw-wx-dial" viewBox="0 0 100 100" aria-hidden="true">${ticks}<circle class="knob" cx="${kx}" cy="${ky}" r="3.4"/></svg>`;
 			})();
 
+			// the soft style's row (css/soft.css): picture, temperature, the words, then the next hours
+			// (a source without hours: the next days)
+			// the tile's choices (StudioCore.OPTIONS): hours or days, how many, or none
+			const ahead = ctx.opt?.("wxAhead") ?? "hours";
+			const count = ctx.opt?.("wxCount") ?? 4;
+			const next = ahead === "off" ? "" : ahead === "hours" && (data.hours || []).length > 1
+				? data.hours.slice(1, 1 + count).map((x) => `<div><span>${esc(String(x.time).slice(0, 2).replace(/^0/, ""))}</span><i class="mmw-wx3d" data-wx="${x.rain ? "rain" : ""}" aria-hidden="true"></i><b>${x.temp}°</b></div>`).join("")
+				: (data.days || []).slice(1, 1 + count).map((d) => `<div><span>${esc(new Date(`${d.date}T12:00`).toLocaleDateString(ctx.locale, { weekday: "short" }))}</span><i class="mmw-wx3d" data-wx="${esc(d.kind || "")}" aria-hidden="true"></i><b>${d.high == null ? "—" : `${d.high}°`}</b></div>`).join("");
+			const soft = `
+				<div class="mmw-wxsoft">
+					<i class="mmw-wx3d is-now" data-wx="${esc(data.kind || "")}" aria-hidden="true"></i>
+					<b class="mmw-wxsoft-t">${data.temp}°</b>
+					<span class="mmw-wxsoft-m"><b>${esc(StudioI18n.t(data.text))}</b><span>${esc([String(data.place || "").split(",")[0], data.feels == null ? "" : StudioI18n.t("feels like {t}", { t: `${data.feels}°` })].filter(Boolean).join(" · "))}</span></span>
+					<span class="mmw-wxsoft-h">${next}</span>
+				</div>`;
+
 			ctx.el.innerHTML = land
 				? `
 				<div class="mmw-weather is-compact">
@@ -89,6 +105,7 @@ StudioWidgets.register("weather", {
 						</div>
 						${bars ? `<div class="mmp-bars" role="img" aria-label="${StudioI18n.t("Next 12 hours")}">${bars}</div>` : days ? `<div class="mmw-days is-row">${days}</div>` : ""}
 					</div>
+					${soft}
 				</div>`
 				: `
 				<div class="mmw-weather">
@@ -105,6 +122,7 @@ StudioWidgets.register("weather", {
 					${bars ? `<div class="mmp-bars" role="img" aria-label="${StudioI18n.t("Next 12 hours")}">${bars}</div>` : ""}
 					${days ? `<div class="mmw-days">${days}</div>` : ""}
 					${rain ? `<div class="mmp-rainkey label"><i></i><span>${rain}</span></div>` : ""}
+				${soft}
 				</div>`;
 		};
 

@@ -86,18 +86,48 @@
 			<li><span class="mmw-ms-text">${esc(m.text)}</span><span class="label">${esc(m.at)} · ${esc(m.when)}</span></li>`).join("")}</ul>`;
 	}, { empty: (d) => !(d?.milestones || []).length, fit: (body) => fitWhole(body, body.querySelector(".mmw-ms")) });
 
-	widget("babyschedule", (d) => (d?.name ? t("{name} · Day plan", { name: d.name }) : t("Day plan")), (d, now) => {
-		const parts = dayState(d.schedule, now);
+	// the soft style's day plan follows its design to the letter: these line icons, and the black row
+	// is the part that comes next ("in 45 min"), everything already started counting as done
+	const softIcon = (d) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+	const SOFT_ICONS = {
+		awake: softIcon("<circle cx=\"10\" cy=\"10\" r=\"3.6\"/><path d=\"M10 1.8v2.1M10 16.1v2.1M1.8 10h2.1M16.1 10h2.1M4.2 4.2l1.5 1.5M14.3 14.3l1.5 1.5M15.8 4.2l-1.5 1.5M5.7 14.3l-1.5 1.5\"/>"),
+		sleep: softIcon("<path d=\"M2.4 14.6V6.6M2.4 10.4h15.2v4.2M17.6 14.6v-2.4\"/><circle cx=\"6.6\" cy=\"7.9\" r=\"1.7\" stroke-width=\"1.6\"/>"),
+		bath: softIcon("<path d=\"M2.6 10.8h14.8v2a3.6 3.6 0 0 1-3.6 3.6H6.2a3.6 3.6 0 0 1-3.6-3.6z\"/><path d=\"M5.6 10.8V5a1.9 1.9 0 0 1 3.5-.9\"/>"),
+		feed: softIcon("<path d=\"M8 2h4M8.8 2v2L7 6.4v10.3a1.5 1.5 0 0 0 1.5 1.5h3a1.5 1.5 0 0 0 1.5-1.5V6.4L11.2 4V2\" stroke-width=\"1.6\"/><path d=\"M7 9.6h6M7 12.6h6\" stroke-width=\"1.4\"/>"),
+		night: softIcon("<path d=\"M16.4 12.2A7 7 0 0 1 7.8 3.6a7 7 0 1 0 8.6 8.6z\"/>"),
+		other: softIcon("<circle cx=\"10\" cy=\"10\" r=\"2.6\"/>")
+	};
+
+	widget("babyschedule", (d) => (d?.name ? t("{name} · Day plan", { name: d.name }) : t("Day plan")), (d, now, ctx) => {
+		let parts = dayState(d.schedule, now);
 		if (!parts.length) return none("Fill in the day plan on the phone page");
-		const hhmm = (s) => (s.to ? `${s.from} – ${s.to}` : s.from);
+		const soft = ctx?.settings?.().style === "soft";
+		const icons = soft ? SOFT_ICONS : ICONS;
+		let until = 0;
+		// the tile's choices (StudioCore.OPTIONS): the black row on what comes next (the design) or on what is going on
+		const lastsShown = ctx?.opt?.("planLasts") !== false;
+		if (soft && ctx?.opt?.("planMark") !== "now") {
+			const at = now.getHours() * 60 + now.getMinutes();
+			let cur = parts.findIndex((s) => s.start > at);
+			// nothing more to come today: the last part is the one going on ("Now", not "in 23 hours")
+			if (cur < 0) cur = parts.length - 1;
+			until = parts[cur].start > at ? parts[cur].start - at : 0;
+			parts = parts.map((s, i) => ({ ...s, state: i === cur ? "now" : s.start <= at ? "done" : "later" }));
+		}
+		const span = (min) => (min >= 60 ? t("{h} h and {m} min", { h: Math.floor(min / 60), m: String(min % 60).padStart(2, "0") }) : t("{n} min", { n: min }));
+		const hhmm = (s) => (s.to ? `${s.from} ${soft ? "-" : "–"} ${s.to}` : s.from);
 		const full = d?.name ? t("{name} · Day plan", { name: d.name }) : t("Day plan");
-		return `<p class="mmw-sch-title">${esc(full)}</p><ol class="mmw-sch">${parts.map((s) => `
+		// how long a part with an end lasts ("90 min"); the soft style shows it at the end of the row
+		const lasts = (s) => (s.to ? t("{n} min", { n: (s.end > s.start ? s.end : s.end + 24 * 60) - s.start }) : "");
+		return `<p class="mmw-sch-title"><span class="mmw-sch-titleicon">${icons.sleep}</span>${esc(full)}</p>
+			<p class="mmw-sch-all"><b>${t("Whole day")}</b><i></i><span>${StudioI18n.tn("{n} moment", "{n} moments", parts.length)}</span></p>
+			<ol class="mmw-sch">${parts.map((s) => `
 			<li class="is-${s.state}" data-kind="${esc(s.kind)}">
 				<i class="mmw-sch-dot" aria-hidden="true"></i>
 				<span class="mmw-sch-time">${hhmm(s)}</span>
-				<span class="mmw-sch-icon">${ICONS[s.kind] || ICONS.other}</span>
+				<span class="mmw-sch-icon">${icons[s.kind] || icons.other}</span>
 				<span class="mmw-sch-label">${esc(s.label)}</span>
-				${s.state === "now" ? `<span class="mmw-sch-now label">${t("Now")}</span>` : ""}
+				${s.state === "now" ? `<span class="mmw-sch-now label">${soft && until ? t("in {time}", { time: span(until) }) : t("Now")}</span>` : `<span class="mmw-sch-dur">${lastsShown ? lasts(s) : ""}</span>`}
 			</li>`).join("")}</ol>`;
 	}, {
 		everyMinute: true,
@@ -110,24 +140,17 @@
 			let keepFrom = rows.findIndex((li) => li.classList.contains("is-now"));
 			if (keepFrom < 0) keepFrom = rows.findIndex((li) => li.classList.contains("is-later"));
 			if (keepFrom < 0) keepFrom = rows.length - 1;
-			// Soft (its design): the last three parts, "+n earlier" above them, what is on now at the foot
-			if (body.closest("[data-soft]") && rows[keepFrom]?.classList.contains("is-now")) {
-				const gone = rows.filter((li, i) => i < keepFrom - 3 || i > keepFrom);
-				for (const li of gone) li.classList.add("is-cut");
-				const before = Math.max(0, keepFrom - 3);
-				if (before) {
-					const more = document.createElement("p");
-					more.className = "mmw-sch-more";
-					more.textContent = t("+{n} earlier", { n: before });
-					list.before(more);
-				}
-				return;
-			}
 			fitWhole(body, list, { keepFrom, before: "+{n} earlier", after: "+{n} later" });
 		}
 	});
 
-	widget("babynext", "Next moments", (d, now) => {
+	// the soft style's cards: a bottle and a moon drawn in line, low in the corner (css/soft.css)
+	const DECO = {
+		feed: "<svg class=\"mmw-nx-deco\" viewBox=\"0 0 120 232\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M48 38C48 16 50 7 60 7s12 9 12 31\" stroke-width=\"5.5\"/><rect x=\"39\" y=\"38\" width=\"42\" height=\"17\" rx=\"6\" stroke-width=\"5.5\"/><path d=\"M44 55h32a8 8 0 0 1 8 8v142a20 20 0 0 1-20 20H56a20 20 0 0 1-20-20V63a8 8 0 0 1 8-8z\" stroke-width=\"5.5\"/><path d=\"M50 92h18M50 122h18M50 152h18\" stroke-width=\"4.5\"/></svg>",
+		sleep: "<svg class=\"mmw-nx-deco\" viewBox=\"0 0 200 200\" fill=\"none\" aria-hidden=\"true\"><path d=\"M175 106.6A75 75 0 1 1 93.4 25 58.3 58.3 0 0 0 175 106.6z\" stroke=\"currentColor\" stroke-width=\"7\" stroke-linejoin=\"round\"/><path d=\"M170 24l4.4 11.6L186 40l-11.6 4.4L170 56l-4.4-11.6L154 40l11.6-4.4z\" fill=\"currentColor\"/><path d=\"M143 66l2.8 7.4 7.4 2.8-7.4 2.8-2.8 7.4-2.8-7.4-7.4-2.8 7.4-2.8z\" fill=\"currentColor\"/></svg>"
+	};
+
+	widget("babynext", "Next moments", (d, now, ctx) => {
 		// the next feeding and the next sleep (by the clock); in the glass style two coloured boxes
 		const items = [
 			["feed", t("Next feeding"), nextOf(d.schedule, ["feed"], now), lastOf(d.schedule, ["feed"], now), t("Last feeding")],
@@ -143,6 +166,7 @@
 		const head = cur ? `<p class="mmw-nx-now"><span class="mmw-nx-now-icon">${ICONS[cur.kind] || ICONS.other}</span><b>${esc(cur.label)}</b><span class="label">${t("since {time}", { time: esc(cur.from) })}</span></p>` : "";
 		return `${head}<ul class="mmw-nx">${items.map(([key, what, x, last, lastWhat]) => `
 			<li class="is-${key}">
+				${ctx?.opt?.("nextDeco") === false ? "" : DECO[key]}
 				<span class="mmw-nx-icon">${ICONS[x.kind] || ICONS.other}</span>
 				<span class="mmw-nx-text">
 					<span class="mmw-nx-what">${esc(what)}</span>

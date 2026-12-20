@@ -27,7 +27,7 @@ cd MMM-Studio && npm install --omit=dev   # also builds css/fonts.css
 	config: {
 		title: "Mirror/OS — Vol.01",   // left of the spec line
 		locale: "en-GB",
-		lat: 52.3676, lon: 4.9041,      // sunrise and sunset (calculated, not fetched)
+		lat: 0, lon: 0,                 // your own place, for sunrise and sunset (calculated, not fetched)
 		settingsPin: "",                // ask for this PIN before the phone page saves
 
 		// optional initial settings; once changed from the phone they are saved and win

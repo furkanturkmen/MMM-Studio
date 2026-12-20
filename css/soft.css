@@ -1,22 +1,30 @@
 /*
- * soft.css: the Soft style, 1:1 after the designer's canvas ("Credit Score Dashboard",
- * 1440 x 810, drawn here at 1920 x 1080: every size x 1.333), with the week from their
- * "Weekagenda (transparant)" canvas in the third column. A pale linen ground lit by soft
- * pastel light, a greeting over a big black clock with the date stacked beside it, the
- * baby's next feeding and sleep as two coloured cards, the photo, the day plan in a white
- * card with what is on now as a black pill, the week on the ground itself.
+ * soft.css: the Soft style, after the designer's family dashboard ("Gezinsdashboard",
+ * 1440 x 810, drawn here at 1920 x 1080: every size x 1.333). A pale linen ground lit by
+ * soft pastel light. First column: a greeting with the household's name under it, a big
+ * black clock with the date stacked beside it, the weather on one line, the baby's name
+ * and age over a black rule, and the next feeding and sleep as two coloured cards. Second
+ * column: the photo, and the whole day plan in a white card with what is on now as a black
+ * pill. Third column: the calendar in a panel from olive to terracotta, the next
+ * appointment first, then yesterday, today and tomorrow by the hour.
  * It is Glass underneath: the stage keeps data-style="glass" (css/glass.css draws every
  * widget) and gets data-soft, which this file draws over. Type: Plus Jakarta Sans.
  *
- * Placement (landscape): three columns of 569 px at x 110, 716 and 1322 (37 apart), from
- * y 118 to 1048. The 18 x 8 grid keeps six columns per design column; its rows take the
- * design's heights:  284 (photo) | 29 | 162 | 323 (next cards) | 132 | 0 | 0 | 0
- * Tiles: next x0 y3 w6 h1 · photo x6 y0 w6 h1 · plan x6 y2 w6 h3 · week x12 y0 w6 h5.
- * The greeting and the clock sit over the first column.
+ * Placement: the grid's own equal rows (landscape 18 x 8, portrait 6 x 16), 24 apart, so a tile's
+ * height is set in whole cells in the editor. Under the bar (y 24 to 76) the grid starts at y 108
+ * (landscape) or 103 (portrait). The greeting and the clock sit over the first two rows of the
+ * first column, which stay free of tiles.
+ * Landscape tiles: weather x0 y2 w6 h1 · baby x0 y3 w6 h1 · next x0 y4 w6 h4 · photo x6 y0 w6 h2 ·
+ *        plan x6 y2 w6 h6 · week x12 y0 w6 h8.
+ * Portrait tiles: next x3 y0 w3 h4 (its two cards under each other) · weather x0 y2 w3 h1 ·
+ *        baby x0 y3 w3 h1 · photo x0 y4 w2 h5 · plan x2 y4 w4 h5 · week x0 y9 w6 h7.
  */
 
-/* only Soft shows these (widgets/header.js, widgets/babyplan.js) */
-.mmw-glasshead-greet, .mmw-glasshead-stack, .mmw-nx-last, .mmw-nx-track, .mmw-nx-row, .mmw-nx-unit, .mmw-sch-title, .mmw-sch-more { display: none; }
+/* only Soft shows these (widgets/header.js, weather.js, babystats.js, babyplan.js, calendar.js) */
+.mmw-softgreet, .mmw-softclock, .mmw-softbar, .mmw-glasshead-greet, .mmw-glasshead-sub, .mmw-glasshead-stack, .mmw-wxsoft, .mmw-kid,
+.mmw-nx-last, .mmw-nx-track, .mmw-nx-row, .mmw-nx-unit, .mmw-nx-deco,
+.mmw-sch-title, .mmw-sch-all, .mmw-sch-dur, .mmw-wk-panel, .mmw-wk-legend { display: none; }
+.mmw-wk-card { display: contents; }
 
 .mms-stage[data-style="glass"][data-soft] {
 	--sf-edge: rgba(255, 255, 255, .9);
@@ -36,49 +44,114 @@
 .mms-stage[data-style="glass"][data-soft] .mmp { background: none; }
 
 /* ---------- placement ---------- */
-.mms-stage[data-style="glass"][data-soft] .mmp.mms-landscape { padding: 118px 29px 32px 110px; }
+.mms-stage[data-style="glass"][data-soft] .mmp.mms-landscape { padding: 108px 40px 40px; }
 .mms-stage[data-style="glass"][data-soft] .mms-landscape .mms-grid {
-	gap: 0 37px;
-	grid-template-rows: 284px 29px 162px 323px 132px 0 0 0 !important;
+	gap: 24px 35px;
+	margin: 0;
+}
+.mms-stage[data-style="glass"][data-soft] .mmp.mms-portrait { padding: 103px 32px 32px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mms-grid {
+	gap: 24px 32px;
+	margin: 0;
 }
 /* every tile bare: each part draws its own card, as in the design */
 .mms-stage[data-style="glass"][data-soft] .mms-tile {
 	padding: 0;
-	border: 0;
+	border: 0 !important;
 	border-radius: 0;
-	background: none;
-	box-shadow: none;
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
+	background: none !important;
+	box-shadow: none !important;
+	-webkit-backdrop-filter: none !important;
+	backdrop-filter: none !important;
 	overflow: visible;
 }
 .mms-stage[data-style="glass"][data-soft] .mms-tile::before { display: none; }
 .mms-stage[data-style="glass"][data-soft] .mms-tile .mms-tile-in { overflow: visible; }
+/* glass lays a tile's content out as a row: each widget takes the whole tile here */
+.mms-stage[data-style="glass"][data-soft] .mms-tile-in > :is(.mmw-weather, .mmw-baby, .mmw-bb, .mmw-babyphoto, .mmw-cal) { flex: 1 1 auto; width: 100%; min-width: 0; }
 
-/* ---------- greeting and clock: x 110, y 118; the clock at y 368 ---------- */
-.mms-stage[data-style="glass"][data-soft] .mms-landscape .mms-line:has(.mmw-glasshead) { position: absolute; left: 110px; top: 118px; width: 569px; height: auto; z-index: 2; }
-.mms-stage[data-style="glass"][data-soft] .mmw-glasshead { display: block; padding: 0; }
-.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-greet { display: block; font-family: var(--mm-font-display); font-size: 65px; line-height: 1.18; font-weight: 700; letter-spacing: -.02em; color: #0e0e0e; }
-.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time { display: flex; align-items: flex-start; gap: 19px; margin-top: 173px; }
-.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time > b { font-size: 128px; line-height: .9; font-weight: 600 !important; letter-spacing: -.045em; color: #0c0c0c; }
+/* ---------- greeting, the household under it, the clock with the date beside it ---------- */
+/* the line runs over the whole width for the bar; under it only the first column's greeting and clock,
+   so the tiles beside those stay reachable */
+.mms-stage[data-style="glass"][data-soft] .mms-line:has(.mmw-glasshead) { position: absolute; height: auto; z-index: 2; pointer-events: none; }
+.mms-stage[data-style="glass"][data-soft] .mms-line:has(.mmw-glasshead) > .mms-tile-in { display: block; }
+.mms-stage[data-style="glass"][data-soft] .mms-landscape .mms-line:has(.mmw-glasshead) { left: 40px; right: 40px; top: 24px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mms-line:has(.mmw-glasshead) { left: 32px; right: 32px; top: 27px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead { display: block; padding: 0; margin-top: 32px; }
+.mms-stage[data-style="glass"][data-soft] .mms-landscape .mmw-glasshead { width: 590px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-glasshead { width: 492px; margin-top: 24px; }
+
+/* ---------- the bar: the mark, Today / Day plan / Agenda, and the screen's buttons ---------- */
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar { display: flex; align-items: center; gap: 35px; height: 52px; font-family: var(--mm-font-label); pointer-events: auto; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar-logo { flex: none; width: 37px; height: 25px; color: #101010; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar nav, .mms-stage[data-style="glass"][data-soft] .mmw-softbar-tools { display: flex; align-items: center; gap: 13px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar-tools { gap: 11px; margin-left: auto; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar button { display: inline-flex; align-items: center; justify-content: center; margin: 0; padding: 13px 23px; border: 1px solid rgba(255, 255, 255, .68); border-radius: 999px; background: rgba(255, 255, 255, .34); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); font: inherit; font-size: 17.3px; font-weight: 500; line-height: 1.25; color: #2b2b2b; white-space: nowrap; cursor: pointer; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar button[hidden] { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar button.is-on { padding: 15px 27px; border-color: #0d0d0d; background: #0d0d0d; color: #fff; font-weight: 600; box-shadow: 0 13px 29px rgba(0, 0, 0, .18); }
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar button.is-icon { padding: 12px 17px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar button.is-round { width: 45px; height: 45px; padding: 0; border-color: rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .5); }
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar button svg { width: 20px; height: 20px; }
+.mms-stage[data-style="glass"][data-soft][data-turn] .mmw-softbar button { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .62); }
+.mms-stage[data-style="glass"][data-soft][data-turn] .mmw-softbar button.is-on { background: #0d0d0d; }
+/* Day plan or Agenda chosen in the bar: that one tile over the whole screen */
+.mms-stage[data-style="glass"][data-soft] .mms-canvas[data-focus] .mmw-glasshead { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mms-canvas[data-focus="plan"] .mms-tile:not(:has(.mmw-babyschedule)),
+.mms-stage[data-style="glass"][data-soft] .mms-canvas[data-focus="cal"] .mms-tile:not(:has(.mmw-week)) { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mms-canvas[data-focus] .mms-tile { grid-column: 1 / -1 !important; grid-row: 1 / -1 !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-greet { display: block; font-family: var(--mm-font-display); font-size: 61px; line-height: 1.14; font-weight: 700; letter-spacing: -.02em; color: #0e0e0e; white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-sub { display: block; min-height: 46px; font-family: var(--mm-font-display); font-size: 40px; line-height: 1.16; font-weight: 600; letter-spacing: -.02em; color: #838380; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time { display: flex; align-items: flex-start; gap: 19px; margin-top: 29px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time > b { font-size: 117px; line-height: .9; font-weight: 600 !important; letter-spacing: -.045em; color: #0c0c0c; }
 .mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time > span[data-long], .mms-stage[data-style="glass"][data-soft] .mmw-glasshead-who { display: none; }
-.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time > .mmw-glasshead-stack { display: flex; flex: none; flex-direction: column; gap: 7px; padding: 8px 0 0; border: 0; font-family: var(--mm-font-label); white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time > .mmw-glasshead-stack { display: flex; flex: 0 1 auto; min-width: 0; flex-direction: column; gap: 7px; padding: 8px 0 0; border: 0; font-family: var(--mm-font-label); white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-glasshead-stack { white-space: normal; }
 .mms-stage[data-style="glass"][data-soft] .mmw-glasshead-stack b { font-size: 22.7px; line-height: 1.26; font-weight: 800; color: #0c0c0c; }
 .mms-stage[data-style="glass"][data-soft] .mmw-glasshead-stack span { font-size: 19.3px; line-height: 1.26; font-weight: 500; color: #646460; text-transform: capitalize; }
 .mms-stage[data-style="glass"][data-soft] .mmw-glasshead-stack i { font-size: 15.3px; line-height: 1.26; font-style: italic; color: #646460; }
 
-/* ---------- next feeding and sleep: two cards 272 x 323, 24 apart ---------- */
+/* ---------- the weather on one line: picture, temperature, the words, the next hours (or days) ---------- */
+.mms-stage[data-style="glass"][data-soft] .mmw-weather { height: 100%; display: flex; align-items: center; padding: 0; gap: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-weather > :not(.mmw-wxsoft) { display: none !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wxsoft { display: flex; align-items: center; gap: 19px; width: 100%; min-width: 0; font-family: var(--mm-font-label); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wxsoft .mmw-wx3d { flex: none; margin: 0; filter: none; font-size: inherit; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wxsoft > .mmw-wx3d { width: 68px; height: 68px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wxsoft-t { flex: none; font-size: 59px; line-height: 1.15; font-weight: 600 !important; letter-spacing: -.04em; color: #0c0c0c; font-variant-numeric: tabular-nums; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wxsoft-m { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wxsoft-m b { font-size: 17.3px; font-weight: 700 !important; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wxsoft-m span { font-size: 15.3px; font-weight: 500; color: #646460; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wxsoft-h { flex: none; display: flex; gap: 12px; margin-left: auto; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wxsoft-h > div { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px; min-width: 40px; font-size: 14px; line-height: 1.2; font-weight: 600; color: #646460; text-transform: lowercase; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wxsoft-h .mmw-wx3d { width: 26px; height: 26px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wxsoft-h b { font-size: 16px; font-weight: 700 !important; color: #1a1a1a; font-variant-numeric: tabular-nums; }
+/* the narrow column of the standing layout: two of the next hours */
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-wxsoft-h > div:nth-child(n + 3) { display: none; }
+
+/* ---------- the baby: name, age in a black pill, born; a black rule under it ---------- */
+.mms-stage[data-style="glass"][data-soft] .mmw-baby { display: block; height: 100%; }
+.mms-stage[data-style="glass"][data-soft] .mmw-baby > :not(.mmw-kid) { display: none !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-kid { display: flex; align-items: center; gap: 16px; height: 100%; padding-bottom: 12px; border-bottom: 3.3px solid #131313; font-family: var(--mm-font-label); white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] .mmw-kid b { font-size: 22.7px; font-weight: 700 !important; letter-spacing: -.015em; color: #121212; }
+.mms-stage[data-style="glass"][data-soft] .mmw-kid-age { flex: none; padding: 5px 13px; border-radius: 999px; background: #131313; color: #fff; font-size: 14px; font-weight: 700; }
+.mms-stage[data-style="glass"][data-soft] .mmw-kid-born { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14.7px; font-weight: 500; color: #646460; }
+
+/* ---------- next feeding and sleep: two cards side by side (under each other when standing) ---------- */
 .mms-stage[data-style="glass"][data-soft] .mmw-babynext > .cap, .mms-stage[data-style="glass"][data-soft] .mmw-nx-now { display: none; }
 .mms-stage[data-style="glass"][data-soft] .mmw-babynext, .mms-stage[data-style="glass"][data-soft] .mmw-babynext .mmw-bb-body { height: 100%; }
-.mms-stage[data-style="glass"][data-soft] .mmw-nx { display: flex; gap: 24px; height: 100%; margin: 0; }
+.mms-stage[data-style="glass"][data-soft] :is(.mmw-babynext, .mmw-babynext .mmw-bb-body, .mmw-nx) { background: none !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; overflow: visible !important; } /* the cards' shadows run past the tile */
+.mms-stage[data-style="glass"][data-soft] .mmw-nx { display: flex; gap: 21px; height: 100%; margin: 0; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-nx { flex-direction: column; gap: 19px; }
 .mms-stage[data-style="glass"][data-soft] .mmw-nx li {
+	position: relative;
 	flex: 1 1 0;
 	min-width: 0;
+	min-height: 0;
 	display: block;
 	padding: 21px;
 	border: 0;
 	border-radius: 37px;
 	color: #fff;
+	overflow: hidden;
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
 }
@@ -91,32 +164,40 @@
 	box-shadow: 0 27px 53px rgba(150, 100, 80, .22);
 }
 .mms-stage[data-style="glass"][data-soft] .mmw-nx li::after, .mms-stage[data-style="glass"][data-soft] .mmw-nx-icon, .mms-stage[data-style="glass"][data-soft] .mmw-nx-in { display: none; }
-.mms-stage[data-style="glass"][data-soft] .mmw-nx-text { display: flex; flex-direction: column; gap: 13px; height: 100%; }
-.mms-stage[data-style="glass"][data-soft] .mmw-nx-what { order: 1; font-size: 31.3px; line-height: 1.2; font-weight: 700 !important; letter-spacing: -.01em; color: #fff; white-space: normal; }
+/* a bottle and a moon drawn in line, low in the corner */
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-deco { display: block; position: absolute; height: auto; color: rgba(255, 255, 255, .36); filter: drop-shadow(0 11px 24px rgba(0, 0, 0, .16)); pointer-events: none; }
+.mms-stage[data-style="glass"][data-soft] .is-feed .mmw-nx-deco { right: -59px; bottom: -72px; width: 205px; transform: rotate(-16deg); }
+.mms-stage[data-style="glass"][data-soft] .is-sleep .mmw-nx-deco { right: -56px; bottom: -51px; width: 235px; transform: rotate(-8deg); }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .is-feed .mmw-nx-deco { right: 6px; bottom: -118px; width: 140px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .is-sleep .mmw-nx-deco { right: -50px; bottom: -70px; width: 200px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-text { position: relative; display: flex; flex-direction: column; gap: 13px; height: 100%; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-nx-text { gap: 8px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-what { order: 1; font-size: 26px; line-height: 1.2; font-weight: 700 !important; letter-spacing: -.01em; color: #fff; white-space: normal; }
 .mms-stage[data-style="glass"][data-soft] .mmw-nx-last { order: 2; display: block; margin-top: auto; font-size: 14px; line-height: 1.29; font-weight: 400; font-style: italic; color: rgba(255, 255, 255, .9); }
-.mms-stage[data-style="glass"][data-soft] .mmw-nx-time { order: 3; font-size: 36px; line-height: 1.25; font-weight: 600 !important; letter-spacing: -.03em; color: #fff !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-time { order: 3; font-size: 36px; line-height: 1.25; font-weight: 600 !important; letter-spacing: -.03em; color: #fff !important; white-space: nowrap; }
 .mms-stage[data-style="glass"][data-soft] .mmw-nx-unit { display: inline; }
-.mms-stage[data-style="glass"][data-soft] .mmw-nx-track { order: 4; display: block; height: 4px; border-radius: 3px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .8) 0 5.3px, transparent 5.3px 12px); }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-track { order: 4; display: block; flex: none; align-self: stretch; width: 100%; height: 4px; border-radius: 3px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .8) 0 5.3px, transparent 5.3px 12px); }
 .mms-stage[data-style="glass"][data-soft] .mmw-nx-track i { display: none; }
-.mms-stage[data-style="glass"][data-soft] .mmw-nx-row { order: 5; display: flex; align-items: center; gap: 11px; font-size: 14px; line-height: 1.29; font-weight: 500; color: rgba(255, 255, 255, .9); }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-row { order: 5; display: flex; align-items: center; justify-content: space-between; align-self: stretch; gap: 11px; width: 100%; font-size: 14px; line-height: 1.29; font-weight: 500; color: rgba(255, 255, 255, .9); }
 .mms-stage[data-style="glass"][data-soft] .mmw-nx-row b { margin-left: auto; font-weight: 600; color: #fff; }
 
-/* ---------- the photo: 569 x 284, corners 40 ---------- */
+/* ---------- the photo: corners 40 ---------- */
 .mms-stage[data-style="glass"][data-soft] .mmw-babyphoto { width: 100%; height: 100%; }
 .mms-stage[data-style="glass"][data-soft] .mmw-babyphoto > :is(.cap, .mmw-babyphoto-line), .mms-stage[data-style="glass"][data-soft] .mmw-babyphoto-tint { display: none !important; }
 .mms-stage[data-style="glass"][data-soft] .mmw-babyphoto-frame { width: 100%; height: 100%; border-radius: 40px; overflow: hidden; }
 .mms-stage[data-style="glass"][data-soft] .mmw-babyphoto-frame img { filter: none; }
 
-/* ---------- day plan: "Dagplanning" at y 431, the card 569 x 551 at y 497 ---------- */
-.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule { height: 100%; display: flex; flex-direction: column; gap: 30px; }
-.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule > .cap { display: block; margin: 0; font-size: 0; line-height: 1; }
+/* ---------- day plan: "Dagplanning" over a white card with the whole day ---------- */
+.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule { height: 100%; display: flex; flex-direction: column; gap: 24px; }
+.mms-stage[data-style="glass"][data-soft] .mms-tile .mmw-babyschedule > .cap { display: block !important; margin: 0; padding: 0 !important; font-size: 0 !important; line-height: 1; color: transparent; }
 .mms-stage[data-style="glass"][data-soft] .mmw-babyschedule > .cap::before { display: none; }
-.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule > .cap::after { content: attr(data-short); font-family: var(--mm-font-display); font-size: 30.7px; line-height: 1.18; font-weight: 700; letter-spacing: -.02em; text-transform: none; color: #0e0e0e; }
+.mms-stage[data-style="glass"][data-soft] .mms-tile .mmw-babyschedule > .cap::after { content: attr(data-short); font-family: var(--mm-font-display); font-size: 30.7px; line-height: 1.18; font-weight: 700; letter-spacing: -.02em; text-transform: none; color: #0e0e0e; }
 .mms-stage[data-style="glass"][data-soft] .mmw-babyschedule > .mmw-bb-body {
 	flex: 1;
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
+	gap: 13px;
 	padding: 24px;
 	box-sizing: border-box;
 	border-radius: 37px;
@@ -127,15 +208,20 @@
 	box-shadow: 0 21px 48px rgba(130, 118, 106, .13);
 	overflow: hidden;
 }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch-title { display: block; margin: 0 0 27px; font-size: 20px; line-height: 1.25; font-weight: 700; color: #121212; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch-more { display: block; margin: 0; font-size: 16.7px; line-height: 1.25; font-weight: 700; color: #1a1a1a; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
-/* the rows centred in the room left, a grey line along their dots; what is on now at the foot */
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li:not(.is-cut):not(.is-now):first-of-type,
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-cut + li:not(.is-cut):not(.is-now) { margin-top: auto; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now { margin-top: auto; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-title { display: flex; flex: none; align-items: center; gap: 13px; margin: 0; font-size: 20px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; color: #121212; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-titleicon { display: inline-flex; color: #1a1a1a; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-titleicon svg { width: 23px; height: 23px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-all { display: flex; flex: none; align-items: center; gap: 13px; margin: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-all b { font-size: 16.7px; font-weight: 700; color: #1a1a1a; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-all i { flex: 1; height: 1px; background: #e6e6e4; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-all span { font-size: 14.7px; font-weight: 600; color: #6e6e73; }
+/* the rows spread over the room there is, a grey line along their dots */
+.mms-stage[data-style="glass"][data-soft] .mmw-sch { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 13px; margin: 0; padding: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch::before { content: ""; position: absolute; left: 5.7px; top: 19px; bottom: 21px; width: 2.7px; border-radius: 1px; background: #e6e6e4; }
 .mms-stage[data-style="glass"][data-soft] .mmw-sch li + li::before { display: none; }
 .mms-stage[data-style="glass"][data-soft] .mmw-sch li {
+	position: relative;
+	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 16px;
@@ -146,53 +232,212 @@
 	font-size: 18px;
 	color: #1a1a1a;
 }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li:not(.is-now)::after { content: ""; position: absolute; left: 7px; top: -8px; bottom: -8px; width: 2.7px; background: #e6e6e4; z-index: -1; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch-dot { flex: none; width: 16px; height: 16px; border: 0; border-radius: 50%; background: #d9d9d6; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-done .mmw-sch-dot { background: #22c55e; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch-time { flex: 0 0 125px; font-family: var(--mm-font-label); font-size: 16.7px; font-weight: 500; color: #6e6e73; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.mmw-more { padding: 0 0 0 32px; font-family: var(--mm-font-label); font-size: 14.7px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #6e6e73; background: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-dot { flex: none; box-sizing: border-box; width: 14px; height: 14px; margin-right: 2px; border: 2.7px solid #c9c9c5; border-radius: 50%; background: #fff; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-done .mmw-sch-dot { border: 0; background: #22c55e; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-time { flex: 0 0 117px; font-family: var(--mm-font-label); font-size: 16.7px; font-weight: 500 !important; color: #9a9a96; white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-done .mmw-sch-time { color: #6e6e73; }
 .mms-stage[data-style="glass"][data-soft] .mmw-sch li .mmw-sch-icon { flex: 0 0 29px; display: inline-flex; justify-content: center; width: 29px; height: auto; background: none !important; color: #4c6ef5 !important; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li .mmw-sch-icon svg { visibility: visible; width: 25px; height: 25px; stroke-width: 1.7; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch-label { font-size: 18px; line-height: 1.3; font-weight: 600; color: #1a1a1a; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-done { color: #1a1a1a; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-done .mmw-sch-icon { color: #9aa3b2 !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li .mmw-sch-icon svg { visibility: visible; width: 20px; height: 20px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-label { flex: 1; min-width: 0; font-size: 18px; line-height: 1.25; font-weight: 600 !important; color: #6e6e73; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-done .mmw-sch-label { color: #1a1a1a; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-dur { display: block; flex: none; font-family: var(--mm-font-label); font-size: 14.7px; font-weight: 600; color: #9a9a96; white-space: nowrap; }
 /* now: a black pill */
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now { padding: 16px 21px; border-radius: 999px; background: #111 !important; box-shadow: none; color: #fff !important; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-dot { width: 13px; height: 13px; background: #fff !important; border: 0; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-time { flex: none; color: #fff !important; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-icon { flex: 0 0 29px; color: #fff !important; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-label { flex: 1; color: #fff; }
-.mms-stage[data-style="glass"][data-soft] .mmw-sch-now { padding: 4px 13px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .35); background: none !important; font-family: var(--mm-font-label); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #fff !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now { padding: 14.7px 18.7px; border-radius: 999px; background: #111 !important; box-shadow: none; color: #fff !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-dot { width: 12px; height: 12px; background: #fff !important; border: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-time { flex: 0 0 117px; color: #fff !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-icon { color: #fff !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-label { color: #fff; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-now { flex: none; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .35); background: none !important; font-family: var(--mm-font-label); font-size: 13.3px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #fff !important; }
+/* the standing layout's card is lower: closer rows */
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-babyschedule { gap: 19px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-babyschedule > .mmw-bb-body { gap: 9px; padding: 21px 24px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-sch { gap: 2px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-sch li.is-now { padding: 9px 19px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-sch-label { -webkit-line-clamp: 1; }
 
-/* ---------- the week (the "Weekagenda (transparant)" design, light): on the ground itself ---------- */
-.mms-stage[data-style="glass"][data-soft] .mms-tile:has(.mmw-week) {
-	--mm-ink: #1b1d21;
-	--mm-muted: #5c6066;
-	--mm-soft: #5c6066;
-	padding: 36px;
+/* ---------- the calendar: a panel from olive to terracotta, the next appointment, then three days by the hour ---------- */
+.mms-stage[data-style="glass"][data-soft] .mmw-week {
+	--u: 1.333px;
+	--hours: 34px;
+	--mm-ink: #fff;
+	--mm-muted: rgba(255, 255, 255, .75);
+	--mm-soft: rgba(255, 255, 255, .9);
+	box-sizing: border-box;
+	height: 100%;
+	gap: 19px;
+	padding: 24px;
+	border-radius: 40px;
+	border: 1px solid rgba(255, 255, 255, .3);
+	background: radial-gradient(85% 45% at 72% 0%, #879536 0%, rgba(135, 149, 54, 0) 62%), radial-gradient(75% 40% at 6% 14%, #667428 0%, rgba(102, 116, 40, 0) 68%), radial-gradient(110% 55% at 16% 102%, #c9855f 0%, rgba(201, 133, 95, 0) 72%), linear-gradient(177deg, #6b7a2b 0%, #848331 26%, #a28441 52%, #bf8160 78%, #ca8a6b 100%);
+	box-shadow: 0 37px 80px rgba(90, 70, 50, .28);
+	color: #fff;
+	overflow: hidden;
 }
-.mms-stage[data-style="glass"][data-soft] .mmw-week { --u: 1.333px; --hours: 40px; gap: 13px; }
-.mms-stage[data-style="glass"][data-soft] .mmw-week .mmp-section, .mms-stage[data-style="glass"][data-soft] .mmw-week .cap { font-size: 18.7px; font-weight: 650; letter-spacing: -.01em; color: #1b1d21; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-panel { display: flex; flex: none; flex-direction: column; gap: 19px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ph { display: flex; align-items: center; gap: 15px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ring { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 53px; height: 53px; border-radius: 50%; border: 2.1px dashed rgba(255, 255, 255, .6); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ring svg { width: 23px; height: 23px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ph b { font-size: 25.3px; font-weight: 600 !important; letter-spacing: -.015em; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-appt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-appt span { font-size: 17.3px; font-weight: 500; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-appt b { font-size: 42.7px; line-height: 1.08; font-weight: 600 !important; letter-spacing: -.035em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .08em; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-appt i { min-height: 19px; font-size: 14.7px; font-weight: 500; font-style: normal; color: rgba(255, 255, 255, .92); }
+/* each calendar's next appointment: what and whose, and when at the end of the line */
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nexts { display: flex; flex-direction: column; gap: 13px; margin: 0; padding: 0; list-style: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nexts li { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nx-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nx-what b { font-size: 30px; line-height: 1.12; font-weight: 600 !important; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: .06em; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nexts li:only-child .mmw-wk-nx-what b { font-size: 42.7px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nx-what > span { display: flex; align-items: center; gap: 8px; min-height: 19px; font-size: 14.7px; font-weight: 500; color: rgba(255, 255, 255, .92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nx-what > span i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--evc); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nx-what > span:empty, .mms-stage[data-style="glass"][data-soft] .mmw-wk-nexts li:not([style]) .mmw-wk-nx-what i { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nexts em { flex: none; font-size: 17.3px; font-style: normal; font-weight: 600; white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-when { display: flex; align-items: center; font-size: 16px; font-weight: 500; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-when b { margin-left: auto; font-weight: 600 !important; }
+/* the days in a card of clearer glass */
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-card { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 13px; padding: 21px; border-radius: 29px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .26); overflow: hidden; }
+.mms-stage[data-style="glass"][data-soft] .mmw-week :is(.mmp-section, .cap) { flex: none; padding: 0; font-size: 21.3px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #fff; }
 .mms-stage[data-style="glass"][data-soft] .mmw-week :is(.mmp-section, .cap)::before { display: none; }
-.mms-stage[data-style="glass"][data-soft] :is(.mmw-wk-heads, .mmw-wk-allrow) { grid-template-columns: var(--hours) repeat(7, minmax(0, 1fr)) !important; }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-cols { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-head .label { font-size: 14.7px; font-weight: 500; color: #5c6066; }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-head b { min-width: 28px; height: 28px; font-size: 17.3px; font-weight: 600 !important; color: #1b1d21; }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-head.is-today b { background: #1b1d21; color: #fff; }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-hour { border-top-color: rgba(27, 29, 33, .10); }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-hour .label { right: calc(100% + 9px); font-size: 13.3px; font-weight: 500; color: #5c6066; }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-cols { border-bottom-color: rgba(27, 29, 33, .10); }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-col.is-today { background: rgba(27, 29, 33, .05); }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev { padding: 4px 7px 4px 9px; border-radius: 11px; background: color-mix(in srgb, var(--evc) 16%, transparent); box-shadow: inset 2.7px 0 0 color-mix(in srgb, var(--evc) 75%, transparent); }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev b { font-size: 14px; font-weight: 600 !important; color: #1b1d21; }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev .label { font-size: 12.7px; font-weight: 500 !important; color: #5c6066; }
-.mms-stage[data-style="glass"][data-soft] .mmw-wk-now { height: 2px; background: #d92f45; }
-/* (over glass's caption and list rules, which are more specific) */
-.mms-stage[data-style="glass"][data-soft] .mms-tile .mmw-babyschedule > .cap { font-size: 0 !important; color: transparent; }
-.mms-stage[data-style="glass"][data-soft] .mms-tile .mmw-babyschedule > .cap::after { color: #0e0e0e; }
-.mms-stage[data-style="glass"][data-soft] .mmw-nx-row { justify-content: space-between; }
-.mms-stage[data-style="glass"][data-soft] .mmw-nx-time { white-space: nowrap; }
-.mms-stage[data-style="glass"][data-soft] :is(.mmw-babynext, .mmw-babynext .mmw-bb-body, .mmw-nx) { background: none !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-.mms-stage[data-style="glass"][data-soft] .mms-tile:is(:has(.mmw-babynext), :has(.mmw-babyschedule), :has(.mmw-babyphoto), :has(.mmw-week)) { background: none !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-.mms-stage[data-style="glass"][data-soft] .mmw-nx-row { align-self: stretch; width: 100%; }
-.mms-stage[data-style="glass"][data-soft] .mms-tile .mmw-babyschedule > .cap { padding: 0 !important; }
-.mms-stage[data-style="glass"][data-soft] .mms-tile .mmw-babyschedule > .cap { display: block !important; }
-.mms-stage[data-style="glass"][data-soft] :is(.mmw-babynext, .mmw-babynext .mmw-bb-body, .mmw-nx) { overflow: visible !important; } /* the cards' shadows run past the tile, as in the design */
+/* its name and week, then the arrows and the choice of three days, week or month */
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-top { display: flex; flex: none; align-items: center; gap: 11px; min-width: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-top b { min-width: 0; font-size: 21.3px; font-weight: 600 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-top em { margin-left: auto; font-size: 14px; font-style: normal; font-weight: 600; letter-spacing: .06em; color: rgba(255, 255, 255, .88); white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nav { display: flex; flex: none; align-items: center; gap: 9px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nav button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: rgba(255, 255, 255, .88); cursor: pointer; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nav > button { min-width: 26px; height: 30px; font-size: 14px; font-weight: 600; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-nav > button[data-calgo="-1"], .mms-stage[data-style="glass"][data-soft] .mmw-wk-nav > button[data-calgo="1"] { font-size: 22px; line-height: 1; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-seg { display: inline-flex; flex: none; margin-left: auto; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .45); overflow: hidden; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-seg button { padding: 5px 15px; font-size: 13.3px; font-weight: 600; color: rgba(255, 255, 255, .85); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-seg button.is-on { background: #fff; color: #14210a; }
+/* the month: six weeks of days, each with what fits of its appointments */
+.mms-stage[data-style="glass"][data-soft] .mmw-mo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-names { display: grid; flex: none; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding-bottom: 5px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-names span { font-size: 12.7px; font-weight: 600; text-align: center; color: #fff; }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-c { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding: 4px 3px; border-radius: 11px; background: rgba(24, 30, 14, .26); overflow: hidden; }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-c.is-out { background: rgba(24, 30, 14, .13); }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-c.is-today { background: rgba(24, 30, 14, .42); box-shadow: inset 0 0 0 2px rgb(from var(--mm-accent) r g b / 1); }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-c u { display: flex; flex: none; justify-content: space-between; gap: 4px; font-size: 12.7px; line-height: 1.2; font-weight: 700; text-decoration: none; color: #fff; }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-c u i { font-size: 10.7px; font-style: normal; font-weight: 600; color: rgba(255, 255, 255, .8); white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-c.is-out u { color: rgba(255, 255, 255, .55); }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-c.is-today u { color: rgb(from var(--mm-accent) r g b / 1); }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-e.is-wrap { line-height: 1.15; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-e { flex: none; padding: 2px 4px; border-radius: 5px; background: var(--evc); color: #14210a; color: lch(from var(--evc) calc((58 - l) * 1000) 0 0); font-size: 11.3px; line-height: 1.3; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mms-stage[data-style="glass"][data-soft] .mmw-mo-more { flex: none; padding-left: 3px; font-size: 10.7px; font-weight: 600; color: rgba(255, 255, 255, .8); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-heads { padding-bottom: 9px; border-bottom: 1px solid rgba(255, 255, 255, .22); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-head { gap: 7px; opacity: 1; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-head .label { font-size: 14.7px; font-weight: 600; color: rgba(255, 255, 255, .75); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-head b { min-width: 28px; height: 28px; font-size: 17.3px; font-weight: 700 !important; color: #fff; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-head.is-today .label { color: #fff; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-head.is-today b { background: rgb(from var(--mm-accent) r g b / 1); color: var(--mm-accent-ink, #1c2706); } /* solid, whatever the accent's transparency */
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-body { margin-top: 12px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-hour { border-top-color: rgba(255, 255, 255, .16); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-hour .label { right: calc(100% + 9px); font-size: 12px; font-weight: 600 !important; color: rgba(255, 255, 255, .7); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-cols { border-bottom-color: rgba(255, 255, 255, .16); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-col.is-today { background: rgba(255, 255, 255, .12); border-radius: 11px; }
+/* an appointment in its calendar's own colour; its text dark or white, whichever reads on it */
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev, .mms-stage[data-style="glass"][data-soft] .mmw-wk-chip { background: var(--evc); box-shadow: none; color: #14210a; color: lch(from var(--evc) calc((58 - l) * 1000) 0 0); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev { min-height: 28px; padding: 7px 12px; border-radius: 10px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev.is-over { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .7); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev.is-narrow { padding: 5px 6px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev.is-narrow b { line-height: 1.2; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev.is-narrow .label { font-size: 11px; }
+/* too low for the time under the title: the time beside it */
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev.is-short { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding-top: 0; padding-bottom: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev.is-short b { flex: 0 1 auto; min-width: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev.is-baby { background: color-mix(in srgb, var(--evc) 78%, transparent); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev b { font-size: 14px; font-weight: 700 !important; color: inherit; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev .label { font-size: 12px; font-weight: 600 !important; color: inherit; opacity: .75; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-chip { padding: 2px 7px; border-radius: 7px; font-size: 13.3px; font-weight: 700; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-chip.is-wrap { padding: 3px 6px; line-height: 1.15; white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-now { height: 2px; background: rgb(from var(--mm-accent) r g b / 1); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-legend { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-height: 16px; font-size: 12.7px; font-weight: 600; color: rgba(255, 255, 255, .9); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-legend i { width: 9px; height: 9px; border-radius: 3px; background: var(--evc); }
+.mms-stage[data-style="glass"][data-soft] .mmw-week :is(.mmw-empty, .mmw-stale) { color: rgba(255, 255, 255, .85); }
+
+/*
+ * A screen hung on its side (the "Turn the screen" setting): behind a turned surface the
+ * browser samples the background again for every frosted layer, which leaves everything
+ * visibly softer. Turned, the day plan's card gives up its live blur for a slightly more
+ * solid fill: the same look, and sharp.
+ */
+.mms-stage[data-style="glass"][data-soft][data-turn] .mmw-babyschedule > .mmw-bb-body { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .93); }
+
+/* the settings button (css/editor.css) sits where the bar's buttons are: bottom right instead */
+body:has(.mms-stage[data-style="glass"][data-soft]) .mms-edit-btn { top: auto; bottom: 16px; }
+
+/* the agenda over the whole screen: its month has room for bigger type */
+.mms-stage[data-style="glass"][data-soft] .mms-canvas[data-focus="cal"] .mmw-mo-c { gap: 4px; padding: 7px 8px; }
+.mms-stage[data-style="glass"][data-soft] .mms-canvas[data-focus="cal"] .mmw-mo-c u { font-size: 17px; }
+.mms-stage[data-style="glass"][data-soft] .mms-canvas[data-focus="cal"] .mmw-mo-c u i { font-size: 14px; }
+.mms-stage[data-style="glass"][data-soft] .mms-canvas[data-focus="cal"] .mmw-mo-e { padding: 3px 8px; border-radius: 7px; font-size: 15px; }
+.mms-stage[data-style="glass"][data-soft] .mms-canvas[data-focus="cal"] .mmw-mo-names span { font-size: 15px; }
+
+/* the header's choice to go without the bar (StudioCore.OPTIONS): the design's first top edge again */
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar[hidden] { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmp.mms-landscape:has(.mmw-softbar[hidden]) { padding-top: 56px; }
+.mms-stage[data-style="glass"][data-soft] .mmp.mms-portrait:has(.mmw-softbar[hidden]) { padding-top: 48px; }
+.mms-stage[data-style="glass"][data-soft] .mms-landscape .mms-line:has(.mmw-softbar[hidden]) { top: 56px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mms-line:has(.mmw-softbar[hidden]) { top: 48px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softbar[hidden] + .mmw-glasshead { margin-top: 0; }
+
+/* the editor's frames on this light style: its accent is see-through here, so names and buttons in ink */
+.mms-stage[data-style="glass"][data-soft] .mms-edit-name, .mms-stage[data-style="glass"][data-soft] .mms-edit-gear { background: #111; color: #fff; }
+.mms-stage[data-style="glass"][data-soft] .mms-edit-name { font-size: 12px; padding: 3px 8px; }
+.mms-stage[data-style="glass"][data-soft] .mms-edit-gear { width: 36px; height: 36px; }
+.mms-stage[data-style="glass"][data-soft] .mms-edit-gear svg { width: 20px; height: 20px; }
+.mms-stage[data-style="glass"][data-soft] .mms-edit-tile { border-color: rgba(17, 17, 17, .45); background: none; }
+.mms-stage[data-style="glass"][data-soft] .mms-edit-tile.is-selected { border-color: #111; background: rgba(17, 17, 17, .05); }
+.mms-stage[data-style="glass"][data-soft] .mms-edit-grip::after { border-color: #111; }
+
+/* the greeting and clock in two grid rows (215 px landscape, 202 portrait), so the row under them is clear */
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-greet { font-size: 55px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-sub { min-height: 40px; font-size: 35px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time { margin-top: 14px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time > b { font-size: 108px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-glasshead-greet { font-size: 50px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-glasshead-sub { min-height: 36px; font-size: 31px; }
+.mms-stage[data-style="glass"][data-soft] .mms-portrait .mmw-glasshead-time > b { font-size: 100px; }
+/* the name row keeps its own height in a taller tile */
+.mms-stage[data-style="glass"][data-soft] .mmw-kid { height: auto; margin: auto 0; }
+
+/* what is being dragged or resized, and where it lands: in ink, since the accent is see-through here */
+.mms-stage[data-style="glass"][data-soft] .mms-edit-ghost { border: 3px solid #111; background: rgba(17, 17, 17, .16); box-shadow: 0 0 0 4px rgba(255, 255, 255, .7); }
+.mms-stage[data-style="glass"][data-soft] .mms-edit-ghost.is-blocked { border-color: #dc2626; background: rgba(220, 38, 38, .18); }
+.mms-stage[data-style="glass"][data-soft] .mms-edit-tile.is-lifted { opacity: 1; border-style: dotted; background: rgba(255, 255, 255, .55); }
+.mms-stage[data-style="glass"][data-soft] .mms-edit-free { border-color: rgba(17, 17, 17, .18); }
+.mms-stage[data-style="glass"][data-soft] .mms-edit-free:hover { background: rgba(17, 17, 17, .08); border-color: #111; }
+
+/* ---------- greeting and clock: tiles of their own (widgets/greeting.js, clock.js) ---------- */
+/* the header line keeps only the bar */
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mms-tile :is(.mmp-greeting, .mmw-clock) { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softgreet { display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; min-width: 0; font-family: var(--mm-font-display); letter-spacing: -.02em; white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softgreet b { font-size: min(49cqh, 9.4cqw, 110px); line-height: 1.14; font-weight: 700; color: #0e0e0e; overflow: hidden; text-overflow: ellipsis; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softgreet span { font-size: min(32cqh, 6.2cqw, 72px); line-height: 1.16; font-weight: 600; color: #838380; overflow: hidden; text-overflow: ellipsis; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softgreet b:only-child, .mms-stage[data-style="glass"][data-soft] .mmw-softgreet:has(span[hidden]) b { font-size: min(70cqh, 9.4cqw, 110px); }
+.mms-stage[data-style="glass"][data-soft] .mmw-softclock { --clk: min(88cqh, 17cqw, 220px); display: flex; align-items: center; gap: calc(var(--clk) * .17); width: 100%; height: 100%; min-width: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softclock > b { font-family: var(--mm-font-display); font-size: var(--clk); line-height: .9; font-weight: 600; letter-spacing: -.045em; color: #0c0c0c; font-variant-numeric: tabular-nums; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softclock-stack { display: flex; flex-direction: column; gap: calc(var(--clk) * .06); min-width: 0; font-family: var(--mm-font-label); white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softclock-stack[hidden], .mms-stage[data-style="glass"][data-soft] .mmw-softclock-stack [hidden] { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softclock-stack b { font-size: calc(var(--clk) * .21); line-height: 1.26; font-weight: 800; color: #0c0c0c; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softclock-stack span { font-size: calc(var(--clk) * .18); line-height: 1.26; font-weight: 500; color: #646460; text-transform: capitalize; }
+.mms-stage[data-style="glass"][data-soft] .mmw-softclock-stack i { font-size: calc(var(--clk) * .14); line-height: 1.26; font-style: italic; color: #646460; }
+
+/* the day plan in a low tile: first without the card's own heading and the "whole day" line, then (one row high) only what is on now */
+@container (max-height: 260px) {
+	.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule :is(.mmw-sch-title, .mmw-sch-all) { display: none; }
+	.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule { gap: 14px; }
+	.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule > .mmw-bb-body { padding: 14px 20px; border-radius: 30px; }
+}
+@container (max-height: 130px) {
+	.mms-stage[data-style="glass"][data-soft] .mms-tile .mmw-babyschedule > .cap { display: none !important; }
+	.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule > .mmw-bb-body { padding: 10px 14px; justify-content: center; }
+	.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now { padding: 11px 18.7px; }
+	.mms-stage[data-style="glass"][data-soft] .mmw-sch li:not(.is-now) { display: none; }
+	.mms-stage[data-style="glass"][data-soft] .mmw-sch::before { display: none; }
+	.mms-stage[data-style="glass"][data-soft] .mmw-sch { justify-content: center; }
+}

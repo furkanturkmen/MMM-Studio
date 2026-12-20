@@ -171,6 +171,27 @@
 
 	/* ---------- render ---------- */
 
+	/*
+	 * The short page (the default): the screen's tiles to tap, how it hangs, the bar, and the button
+	 * that puts it on the mirror. Everything else (styles, colours, fonts, modules, backup, pages) is
+	 * one tap away under "All settings". Which of the two: remembered on this phone.
+	 */
+	const SIMPLE_KEY = "studio-simple";
+	let simple = true;
+	try { simple = localStorage.getItem(SIMPLE_KEY) !== "0"; } catch { /* private mode */ }
+	document.addEventListener("click", (e) => {
+		if (!e.target.closest("[data-simple]")) return;
+		simple = !simple;
+		try { localStorage.setItem(SIMPLE_KEY, simple ? "1" : "0"); } catch { /* not kept then */ }
+		render();
+		window.scrollTo(0, 0);
+	});
+	document.addEventListener("click", (e) => {
+		const row = e.target.closest("[data-open-tile]");
+		if (row) openSheet(row.dataset.openTile);
+	});
+	const simpleSwitch = () => `<button type="button" class="btn btn-ghost simple-switch" data-simple>${simple ? t("All settings") : t("Short page")}</button>`;
+
 	function render () {
 		if (!state) {
 			app.innerHTML = `<p class="boot">${online ? t("Loading…") : t("Can't reach the mirror. Is it running, and is this phone on the same network?")}</p>`;
@@ -183,9 +204,14 @@
 
 		const scrollY = window.scrollY;
 		const focused = document.activeElement?.id;
-		app.innerHTML = [header(), preview(s), presets(s), glassCard(s), customise(s, theme), display(s), layout(s), modulesCard(), backup(), applyBar()].join("");
-		paintPreview(theme);
-		mountPicker();
+		app.innerHTML = simple
+			? [header(), layout(s), simpleSwitch(), applyBar()].join("")
+			: [header(), simpleSwitch(), preview(s), presets(s), glassCard(s), customise(s, theme), display(s), layout(s), modulesCard(), backup(), applyBar()].join("");
+		app.classList.toggle("is-simple", simple);
+		if (!simple) {
+			paintPreview(theme);
+			mountPicker();
+		}
 		window.scrollTo(0, scrollY);
 		if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
 	}
@@ -201,8 +227,8 @@
 					<span class="brand">${esc(name)}</span>
 					<span class="conn" title="${esc(location.host)}"><span class="dot${dot}"></span>${text}</span>
 				</div>
-				<h1>${t("Mirror style")}</h1>
-				<p class="lede">${t("Pick a style and a preset, then put it on the mirror.")}</p>
+				${simple ? "" : `<h1>${t("Mirror style")}</h1>
+				<p class="lede">${t("Pick a style and a preset, then put it on the mirror.")}</p>`}
 			</header>`;
 	}
 
@@ -651,8 +677,28 @@
 				<button type="button" data-map-view="portrait" aria-pressed="${view === "portrait"}">${t("Portrait")}</button>
 				<button type="button" data-map-view="landscape" aria-pressed="${view === "landscape"}">${t("Landscape")}</button></div>`
 			: "";
+		// the short page: the tiles to tap, how the screen hangs, the bar
+		if (simple) {
+			// the widgets as a list, in reading order (the map with its cells is on the full page), each
+			// saying what it can be set to
+			const rows = tiles.filter((tile) => tile.content).sort((a, b) => (a.y - b.y) || (a.x - b.x)).map((tile) => {
+				const opts = C.optionsOf(tile.content);
+				const now = opts.slice(0, 2).map((o) => t(o.names[o.values.indexOf(C.tileOpt(state, tile.id, o.key))])).join(" · ");
+				return `<button type="button" class="widget-row" data-open-tile="${esc(tile.id)}">
+					<span class="widget-row-name">${esc(contentLabel(tile.content))}</span>
+					<span class="widget-row-now">${esc(now)}</span><span class="widget-row-go" aria-hidden="true">›</span>
+				</button>`;
+			}).join("");
+			return card(t("Widgets"),
+				`<div class="widget-rows">${rows}</div>`
+				+ segment(t("Turn the screen"), "turn", [["", t("turn|Not")], ["left", t("turn|Left")], ["right", t("turn|Right")]], s.turn || "")
+				+ tileOptions("header", "header", t("Bar at the top")));
+		}
 		return card(t("Layout"),
 			segment(t("Orientation"), "layout", [["auto", t("Auto")], ["portrait", t("Portrait")], ["landscape", t("Landscape")]], s.layout)
+			+ segment(t("Turn the screen"), "turn", [["", t("turn|Not")], ["left", t("turn|Left")], ["right", t("turn|Right")]], s.turn || "")
+			+ `<p class="hint">${t("For a screen hung on its side: everything is drawn a quarter turn, so it reads upright. With Orientation on Auto it then uses the portrait layout.")}</p>`
+			+ tileOptions("header", "header", t("Bar at the top"))
 			+ which
 			+ pageBar + pageForm + rotate
 			+ (page ? "" : `<div class="seg-block"><span class="seg-label">${t("Arrangement")}</span><div class="seg" role="group" aria-label="${t("Arrangement")}">
@@ -702,6 +748,8 @@
 					<div><h2 id="sheet-title">${esc(contentLabel(current) || t("Empty tile"))}</h2><span class="hint">${esc(SLOT_NAMES[tile.id] ? `${tileName(tile)} · ` : "")}${t("{w} × {h} cells", { w: tile.w, h: tile.h })}</span></div>
 					<button type="button" class="sheet-close" data-close aria-label="${t("Close")}">✕</button>
 				</div>
+				${tileOptions(tileId, current) || (simple && current ? `<p class="hint">${t("This widget has nothing to set.")}</p>` : "")}
+				${simple && current ? `<details class="sheet-more"><summary>${t("Another widget, or its look")}</summary>` : ""}
 				${restyleSwitch(tileId, current)}
 				${bindPicker(tileId, current)}
 				${current ? tileStyleBlock(tileId) : ""}
@@ -714,11 +762,12 @@
 				${other.length ? `<span class="mods-sub picks-sub">${t("Made for another size: scaled down to fit")}</span>
 				<div class="picks">${other.map(([id, w]) => item(id, w.label, w.desc || "")).join("")}</div>` : ""}
 				${isCustom(view) ? `<button type="button" class="btn btn-ghost sheet-remove" data-remove-tile>${t("Remove this tile")}</button>` : ""}
+				${simple && current ? "</details>" : ""}
 			</div>`;
 		document.body.appendChild(sheet);
 		document.body.classList.add("has-sheet");
 		requestAnimationFrame(() => sheet && sheet.classList.add("is-open"));
-		(sheet.querySelector(".pick[aria-pressed=true]") || sheet.querySelector(".pick")).focus({ preventScroll: true });
+		(sheet.querySelector(".sheet-more") ? sheet.querySelector(".sheet-close") : sheet.querySelector(".pick[aria-pressed=true]") || sheet.querySelector(".pick")).focus({ preventScroll: true });
 		// the tile's own accent colour: chosen with the colour picker
 		sheet.addEventListener("change", (e) => {
 			if (!e.target.matches("[data-taccent]")) return;
@@ -809,6 +858,30 @@
 		}
 		return (w && C.WIDGETS[w] && C.WIDGETS[w].showWhen) || "";
 	}
+
+	/*
+	 * What the widget in a tile lets you choose (StudioCore.OPTIONS; the soft style reads them): a row of
+	 * buttons each. "header" is the line above the tiles (its bar), set from the Layout card.
+	 */
+	function tileOptions (tileId, content, title) {
+		const list = state.style === "soft" ? C.optionsOf(content) : [];
+		if (!list.length) return "";
+		return `<div class="tile-style tile-opts" data-tile-opts data-tile="${esc(tileId)}" data-content="${esc(content)}">
+			<span class="mods-sub">${title || t("This widget")}</span>
+			${list.map((o) => `<div class="seg-block"><span class="seg-label">${t(o.label)}</span><div class="seg" role="group" aria-label="${t(o.label)}">
+				${o.values.map((v, i) => `<button type="button" data-topt="${o.key}" data-val="${v}" aria-pressed="${C.tileOpt(state, tileId, o.key) === v}">${t(o.names[i])}</button>`).join("")}
+			</div></div>`).join("")}
+		</div>`;
+	}
+	document.addEventListener("click", (e) => {
+		const b = e.target.closest("[data-topt]");
+		const block = b && b.closest("[data-tile-opts]");
+		if (!block) return;
+		const { tile, content } = block.dataset;
+		change("tileStyle", { [tile]: { opt: { [b.dataset.topt]: C.optValue(b.dataset.topt, b.dataset.val) } } });
+		// in a tile's sheet (the page under it was drawn again): this block again, with the new choice
+		if (block.isConnected) block.outerHTML = tileOptions(tile, content, block.querySelector(".mods-sub").textContent);
+	});
 
 	/* A tile's own look on top of the theme: title, lines, dimmed, its own accent (as in the mirror's editor). */
 	function tileStyleBlock (tileId) {

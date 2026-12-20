@@ -81,6 +81,7 @@
 					box.innerHTML = draw(p, Date.now(), { locale, ctx });
 					after?.(box, p, { locale, ctx });
 				};
+				box.__redraw = redraw; // for a view with buttons of its own (the soft style's week)
 				redraw();
 				document.fonts?.ready.then(redraw);
 				return {
@@ -233,18 +234,86 @@
 
 	/* ---------- Week ---------- */
 	/*
+	 * The soft style's week has buttons (css/soft.css): three days, the week or the month, and
+	 * arrows to move through them. It opens with the view the tile chose (StudioCore.OPTIONS); another
+	 * view or week chosen on the screen stays for two minutes.
+	 */
+	const SOFT_VIEWS = ["3d", "week", "month"];
+	function softState (ctx) {
+		const opens = ctx.opt?.("calView") || "3d"; // the tile's choice (the phone page)
+		if (!ctx.softCal) ctx.softCal = { view: opens, shift: 0, back: 0 };
+		return ctx.softCal;
+	}
+	function softClick (e, box, ctx) {
+		const btn = e.target.closest("[data-calview], [data-calgo]");
+		if (!btn || ctx.settings().style !== "soft") return;
+		const cal = softState(ctx);
+		const opens = ctx.opt?.("calView") || "3d";
+		if (btn.dataset.calview) {
+			cal.view = SOFT_VIEWS.includes(btn.dataset.calview) ? btn.dataset.calview : opens;
+			cal.shift = 0;
+		} else {
+			const go = Number(btn.dataset.calgo);
+			cal.shift = go ? Math.max(-12, Math.min(12, cal.shift + go)) : 0;
+		}
+		// another view or another week: for two minutes, then back to what the tile opens with, today
+		clearTimeout(cal.back);
+		if (cal.shift || cal.view !== opens) cal.back = setTimeout(() => { cal.shift = 0; cal.view = opens; box.__redraw?.(); }, 120000);
+		box.__redraw?.();
+	}
+	/* The month of the day `first`: six weeks of days, each with its appointments (trimmed to fit in after()). */
+	function softMonth (events, first, today, locale) {
+		const start = weekStart(first);
+		const month = new Date(first).getMonth();
+		let names = "";
+		for (let i = 0; i < 7; i++) names += `<span>${esc(new Date(addDays(start, i)).toLocaleDateString(locale, { weekday: "short" }))}</span>`;
+		let cells = "";
+		for (let i = 0; i < 42; i++) {
+			const d = addDays(start, i);
+			const evs = onDay(events, d).sort((a, b) => (b.allDay - a.allDay) || (a.start - b.start));
+			cells += `<div class="mmw-mo-c${new Date(d).getMonth() !== month ? " is-out" : ""}${d === today ? " is-today" : ""}"><u><span>${new Date(d).getDate()}</span></u>${evs.map((e) => `<span class="mmw-mo-e"${dot(e)}>${esc(e.title)}</span>`).join("")}</div>`;
+		}
+		return `<div class="mmw-mo"><div class="mmw-mo-names">${names}</div><div class="mmw-mo-grid">${cells}</div></div>`;
+	}
+
+	/*
 	 * A week the way calendar apps draw it: Monday to Sunday side by side, the hours down the
 	 * side, each appointment placed at its time and as tall as it lasts (side by side where
 	 * they overlap), all-day ones in a row on top, a line at now in today's column. The hours
 	 * shown run from the week's first appointment to its last (at least 8 to 23, so the evening fits).
 	 */
 	view("calweek", "mmw-cal mmw-week", {
-		draw (p, now, { locale }) {
-			const start = weekStart(now);
-			const title = `${t("This week")} · ${t("WK")} ${StudioCore.isoWeek(new Date(now))}`;
-			if (!p.data) return empty(t("This week"), p);
+		draw (p, now, { locale, ctx }) {
+			// the soft style (its design): yesterday, today and tomorrow, wide enough to read, in a panel
+			// that names the next appointment first (css/soft.css)
+			const soft = ctx.settings().style === "soft";
 			const today = dayStart(now);
-			const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+			// soft: three days, the week or the month (its buttons, kept on this screen), moved back and forth
+			// with the arrows; what is shown slides back to today after two minutes (softClick)
+			const cal = soft ? softState(ctx) : { view: "week", shift: 0 };
+			const short = (d) => new Date(d).toLocaleDateString(locale, { day: "numeric", month: "short" });
+			let start = weekStart(now);
+			let title = `${t("This week")} · ${t("WK")} ${StudioCore.isoWeek(new Date(now))}`;
+			let chip = "";
+			if (soft && cal.view === "3d") {
+				start = addDays(today, cal.shift - 1);
+				title = cal.shift ? `${short(start)} – ${short(addDays(start, 2))}` : t("Yesterday, today, tomorrow");
+				chip = `${t("WK")} ${StudioCore.isoWeek(new Date(addDays(start, 1)))}`;
+			} else if (soft && cal.view === "week") {
+				start = addDays(weekStart(now), cal.shift * 7);
+				title = cal.shift ? `${short(start)} – ${short(addDays(start, 6))}` : t("This week");
+				chip = `${t("WK")} ${StudioCore.isoWeek(new Date(start))}`;
+			} else if (soft) {
+				const m = new Date(today);
+				m.setDate(1);
+				m.setMonth(m.getMonth() + cal.shift);
+				start = +m;
+				title = m.toLocaleDateString(locale, { month: "long", year: "numeric" });
+				title = title.charAt(0).toUpperCase() + title.slice(1);
+				chip = m.toLocaleDateString(locale, { month: "short" }).replace(".", "").toUpperCase();
+			}
+			if (!p.data) return empty(soft ? title : t("This week"), p);
+			const days = Array.from({ length: soft && cal.view !== "week" ? 3 : 7 }, (_, i) => addDays(start, i));
 			const per = days.map((d) => onDay(p.data.events, d));
 			const timed = per.map((evs, i) => evs.filter((e) => !e.allDay).map((e) => ({
 				e,
@@ -258,13 +327,20 @@
 				from = Math.min(from, Math.floor(x.a));
 				to = Math.max(to, Math.ceil(x.b));
 			}
+			// soft: a few hours by the clock (five, or the tile's choice), this hour in the middle (at 17:20: 15 to 20), so what is on
+			// now and next is big enough to read; appointments outside those hours are not drawn
+			const window = soft ? ctx.opt?.("calHours") ?? 5 : 24; // the tile's choice; 24: the whole day, as above
+			if (soft && window < 24) {
+				from = Math.max(0, Math.min(24 - window, new Date(now).getHours() - Math.floor(window / 2)));
+				to = from + window;
+			}
 			const span = Math.max(1, to - from);
 			const pct = (h) => `${(((h - from) / span) * 100).toFixed(3)}%`;
 			const style = (e) => (colour(e) ? `;--ev:${colour(e)}` : "");
 
 			// today's column twice as wide: it carries the most (the baby's plan beside the appointments)
-			const cols7 = days.includes(today) ? ` style="--wk-cols:${days.map((d) => (d === today ? "minmax(0, 2fr)" : "minmax(0, 1fr)")).join(" ")}"` : "";
-			const heads = days.map((d) => `<div class="mmw-wk-head${d === today ? " is-today" : ""}${d < today ? " is-past" : ""}"><span class="label">${esc(new Date(d).toLocaleDateString(locale, { weekday: "short" }))}</span><b>${new Date(d).getDate()}</b></div>`).join("");
+			const cols7 = days.length === 3 ? ` style="--wk-cols:repeat(3, minmax(0, 1fr))"` : soft ? ` style="--wk-cols:repeat(7, minmax(0, 1fr))"` : days.includes(today) ? ` style="--wk-cols:${days.map((d) => (d === today ? "minmax(0, 2fr)" : "minmax(0, 1fr)")).join(" ")}"` : "";
+			const heads = days.map((d) => `<div class="mmw-wk-head${d === today ? " is-today" : ""}${d < today ? " is-past" : ""}"><span class="label">${esc(new Date(d).toLocaleDateString(locale, { weekday: days.length === 3 ? "long" : "short" }))}</span><b>${new Date(d).getDate()}</b></div>`).join("");
 			const allDay = per.some((evs) => evs.some((e) => e.allDay))
 				? `<div class="mmw-wk-allday">${per.map((evs, i) => `<div class="${days[i] < today ? "is-past" : ""}">${evs.filter((e) => e.allDay).map((e) => `<span class="mmw-wk-chip"${dot(e)}>${esc(e.title)}</span>`).join("")}</div>`).join("")}</div>`
 				: "";
@@ -280,24 +356,106 @@
 					return { ...x, lane };
 				});
 				const w = 100 / Math.max(1, lanes.length);
-				const blocks = placed.map(({ e, a, b, lane }) => `<div class="mmw-wk-ev${e.baby ? " is-baby" : ""}${e.end <= now ? " is-done" : ""}${e.start <= now && e.end > now ? " is-now" : ""}" style="top:${pct(a)};height:max(calc(1.2em + 6px), calc(${(((b - a) / span) * 100).toFixed(3)}% - 2px));left:calc(${lane * w}% + 2px);width:calc(${w}% - 4px)${style(e)}"><b>${esc(e.title)}</b><span class="label">${esc(timeOf(e.start, locale))}</span></div>`).join("");
+				// soft: one that overlaps another runs on to the column's edge, over the earlier one, so its
+				// title has room (side by side in halves, a week's narrow days leave a letter each)
+				const blocks = placed.map(({ e, a, b, lane }) => `<div class="mmw-wk-ev${e.baby ? " is-baby" : ""}${e.end <= now ? " is-done" : ""}${e.start <= now && e.end > now ? " is-now" : ""}${soft && lane ? " is-over" : ""}" style="top:${pct(a)};height:max(calc(1.2em + 6px), calc(${(((b - a) / span) * 100).toFixed(3)}% - 2px));left:calc(${lane * (soft ? Math.min(w, 28) : w)}% + 2px);width:calc(${soft ? 100 - lane * Math.min(w, 28) : w}% - 4px)${soft && lane ? `;z-index:${lane + 1}` : ""}${style(e)}"><b>${esc(e.title)}</b><span class="label">${esc(timeOf(e.start, locale))}</span></div>`).join("");
 				const nowH = (now - days[i]) / 36e5;
 				const line = days[i] === today && nowH >= from && nowH <= to ? `<div class="mmw-wk-now" style="top:${pct(nowH)}"></div>` : "";
 				return `<div class="mmw-wk-col${days[i] === today ? " is-today" : ""}${days[i] < today ? " is-past" : ""}">${blocks}${line}</div>`;
 			}).join("");
-			return `${head(title, p.error, p.data)}
-				<div class="mmw-wk-grid"${cols7}>
-					<div class="mmw-wk-heads"><i></i>${heads}</div>
-					${allDay ? `<div class="mmw-wk-allrow"><i></i>${allDay}</div>` : ""}
-					<div class="mmw-wk-body"><div class="mmw-wk-hours">${hours}</div><div class="mmw-wk-cols">${cols}</div></div>
+			// the soft style's panel: the next appointment (the parents', not the baby's plan), and whose calendars these are
+			const mine = p.data.events.filter((e) => !e.baby);
+			const seen = new Map();
+			for (const e of mine) if (e.calendar && !seen.has(e.calendar)) seen.set(e.calendar, e);
+			// one line per calendar (a household: each one's next appointment), the soonest first; without
+			// calendar names, the next appointment of all
+			const upcoming = mine.filter((e) => e.start > now).sort((x, y) => x.start - y.start);
+			const whose = seen.size ? [...seen].map(([name, any]) => ({ name, any, next: upcoming.find((e) => e.calendar === name) })) : [{ name: "", any: upcoming[0], next: upcoming[0] }];
+			whose.sort((x, y) => (x.next ? x.next.start : Infinity) - (y.next ? y.next.start : Infinity));
+			const lines = ctx.opt?.("calNexts") ?? 3; // the tile's choice; 0: no panel
+			const nexts = whose.slice(0, lines).map(({ name, any, next }) => `
+				<li${any ? dot(any) : ""}>
+					<span class="mmw-wk-nx-what"><b>${esc(next ? next.title : t("Nothing planned"))}</b><span><i></i>${esc(name)}</span></span>
+					<em>${next ? esc(when(next, now, locale)) : ""}</em>
+				</li>`).join("");
+			const panel = !lines ? "" : `
+				<div class="mmw-wk-panel">
+					<div class="mmw-wk-ph"><span class="mmw-wk-ring"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><rect x="2.4" y="3.4" width="11.2" height="10.2" rx="2"/><path d="M2.4 6.4h11.2M5.6 2.2v2.2M10.4 2.2v2.2"/></svg></span><b>${t("Up next on the calendar")}</b></div>
+					<ul class="mmw-wk-nexts">${nexts}</ul>
+				</div>`;
+			const legend = ctx.opt?.("calLegend") === false ? "" : `<div class="mmw-wk-legend">${[...seen].map(([name, e]) => `<span${dot(e)}><i></i>${esc(name)}</span>`).join("")}</div>`;
+			if (soft) {
+				const seg = (v, text) => `<button type="button" data-calview="${v}"${cal.view === v ? " class=\"is-on\"" : ""}>${text}</button>`;
+				const top = `
+					<div class="mmw-wk-top"><b>${esc(title)}</b><em>${esc(chip)}</em></div>
+					<div class="mmw-wk-nav">
+						<button type="button" data-calgo="-1" aria-label="${t("Earlier")}">‹</button>
+						<button type="button" data-calgo="0">${t("Today")}</button>
+						<button type="button" data-calgo="1" aria-label="${t("Later")}">›</button>
+						<span class="mmw-wk-seg">${seg("3d", t("3 days"))}${seg("week", t("Week"))}${seg("month", t("Month"))}</span>
+					</div>`;
+				const body = cal.view === "month"
+					? softMonth(mine, start, today, locale)
+					: `<div class="mmw-wk-grid"${cols7}>
+						<div class="mmw-wk-heads"><i></i>${heads}</div>
+						${allDay ? `<div class="mmw-wk-allrow"><i></i>${allDay}</div>` : ""}
+						<div class="mmw-wk-body"><div class="mmw-wk-hours">${hours}</div><div class="mmw-wk-cols">${cols}</div></div>
+					</div>`;
+				return `${panel}<div class="mmw-wk-card">${top}${body}${legend}</div>`;
+			}
+			return `${panel}
+				<div class="mmw-wk-card">
+					${head(title, p.error, p.data)}
+					<div class="mmw-wk-grid"${cols7}>
+						<div class="mmw-wk-heads"><i></i>${heads}</div>
+						${allDay ? `<div class="mmw-wk-allrow"><i></i>${allDay}</div>` : ""}
+						<div class="mmw-wk-body"><div class="mmw-wk-hours">${hours}</div><div class="mmw-wk-cols">${cols}</div></div>
+					</div>
+					${legend}
 				</div>`;
 		},
 		// every block is at least one line high (its title); its time only when there is room
-		after: (box) => {
+		after: (box, p, { ctx }) => {
+			box.onclick = (e) => softClick(e, box, ctx);
+			// the month: as many appointments in a day as fit, the rest counted
+			// each title whole where it can be: a little smaller first, then on two lines
+			for (const chip of box.querySelectorAll(".mmw-mo-e")) {
+				const cut = () => chip.scrollWidth > chip.clientWidth;
+				const full = parseFloat(getComputedStyle(chip).fontSize);
+				for (let size = full; size >= full * 0.87 && cut(); size -= 0.5) chip.style.fontSize = `${size}px`;
+				if (cut()) chip.classList.add("is-wrap");
+			}
+			for (const cell of box.querySelectorAll(".mmw-mo-c")) {
+				const chips = [...cell.querySelectorAll(".mmw-mo-e")];
+				let n = chips.length;
+				const all = n;
+				const over = () => cell.scrollHeight > cell.clientHeight + 1;
+				while (n > 0 && over()) chips[--n].remove();
+				// how many are left out: beside the day's number, so it costs no line of its own
+				if (n < all) cell.querySelector("u").insertAdjacentHTML("beforeend", `<i>+${all - n}</i>`);
+			}
+			// soft: an all-day appointment is read whole: smaller first, then on two lines (a week's days are narrow)
+			if (ctx.settings().style === "soft") {
+				for (const chip of box.querySelectorAll(".mmw-wk-chip")) {
+					const cut = () => chip.scrollWidth > chip.clientWidth;
+					for (let size = 13; size >= 11 && cut(); size -= 0.5) chip.style.fontSize = `${size}px`;
+					if (cut()) chip.classList.add("is-wrap");
+				}
+			}
 			for (const ev of box.querySelectorAll(".mmw-wk-ev")) {
 				const b = ev.querySelector("b");
+				// a week's days: less padding, and the title smaller until it fits on its line whole
+				// (cut only when even the smallest does not)
+				if (ev.classList.toggle("is-narrow", ev.clientWidth < 130)) {
+					for (let size = 13; size >= 10 && (size === 13 || b.scrollWidth > b.clientWidth); size -= 0.5) b.style.fontSize = `${size}px`;
+				}
 				const time = ev.querySelector(".label");
-				if (ev.clientHeight < b.offsetHeight + time.offsetHeight + 4) time.remove();
+				const cs = getComputedStyle(ev);
+				if (ev.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) >= b.offsetHeight + time.offsetHeight) continue;
+				// soft: the time stays, beside the title (css/soft.css), where the block is wide enough for both;
+				// elsewhere the title alone
+				if (ctx.settings().style === "soft" && ev.clientWidth >= 130) ev.classList.add("is-short");
+				else time.remove();
 			}
 		},
 		// today's feedings and naps, in today's column (every day's would bury the appointments)

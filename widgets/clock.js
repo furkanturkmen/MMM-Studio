@@ -36,11 +36,12 @@ StudioWidgets.register("clock", {
 							<span class="dot" aria-hidden="true"></span>
 							<span class="dot" aria-hidden="true"></span>
 							<span class="ampm label" data-ampm></span>
-							<span class="sec label">Sec</span>
+							<span class="sec label">${StudioI18n.t("Sec")}</span>
 							<span class="ss" data-ss></span>
 						</div>
 					</div>
-				</div>`
+				</div>
+				<div class="mmw-softclock"><b data-stime></b><span class="mmw-softclock-stack"><b data-sdate></b><span data-sday></span><i data-sweek></i></span></div>`
 				: `
 				<div class="mmw-clock is-${layout}">
 					<div class="mmp-clock">
@@ -52,14 +53,18 @@ StudioWidgets.register("clock", {
 					<div class="mmp-dateline">
 						<div class="mmp-date" data-date></div>
 						<div class="mmp-sec label">
-							<span>Sec</span>
+							<span>${StudioI18n.t("Sec")}</span>
 							<div class="track"><div class="fill" data-fill></div></div>
 							<span class="num" data-ss></span>
 						</div>
 					</div>
-				</div>`;
+				</div>
+				<div class="mmw-softclock"><b data-stime></b><span class="mmw-softclock-stack"><b data-sdate></b><span data-sday></span><i data-sweek></i></span></div>`;
 			const $ = (sel) => ctx.el.querySelector(sel);
-			refs = { hh: $("[data-hh]"), mm: $("[data-mm]"), ampm: $("[data-ampm]"), ss: $("[data-ss]"), date: $("[data-date]"), fill: $("[data-fill]") };
+			// the soft style (css/soft.css): the time with the date, the weekday and the week stacked beside it
+			$(".mmw-softclock-stack").hidden = ctx.opt?.("clockDate") === false;
+			$("[data-sweek]").hidden = ctx.opt?.("clockWeek") === false;
+			refs = { stime: $("[data-stime]"), sdate: $("[data-sdate]"), sday: $("[data-sday]"), sweek: $("[data-sweek]"), hh: $("[data-hh]"), mm: $("[data-mm]"), ampm: $("[data-ampm]"), ss: $("[data-ss]"), date: $("[data-date]"), fill: $("[data-fill]") };
 			tick(new Date());
 		};
 
@@ -77,6 +82,10 @@ StudioWidgets.register("clock", {
 					? `${now.toLocaleDateString(ctx.locale, { weekday: "long" })}, ${now.toLocaleDateString(ctx.locale, { day: "numeric", month: "long" })}`
 					: now.toLocaleDateString(ctx.locale, { weekday: "short", day: "numeric", month: "short" });
 			}
+			refs.stime.textContent = `${refs.hh.textContent}:${refs.mm.textContent}`;
+			refs.sdate.textContent = now.toLocaleDateString(ctx.locale, { day: "2-digit", month: "long", year: "numeric" });
+			refs.sday.textContent = now.toLocaleDateString(ctx.locale, { weekday: "long" });
+			refs.sweek.textContent = `${StudioI18n.t("Week")} ${StudioCore.isoWeek(now)}`;
 			if (refs.fill) refs.fill.style.width = `${Math.round((s / 59) * 100)}%`;
 		};
 
