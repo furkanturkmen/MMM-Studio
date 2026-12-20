@@ -689,8 +689,15 @@
 					<span class="widget-row-now">${esc(now)}</span><span class="widget-row-go" aria-hidden="true">›</span>
 				</button>`;
 			}).join("");
+			// the calendar's links (iCal / .ics), straight from here: MagicMirror's calendar module in config.js
+			const calAt = modcfg && modcfg.entries ? modcfg.entries.findIndex((e) => e.module === "calendar" && !e.disabled) : -1;
+			const linked = calAt < 0 ? 0 : ((modcfg.entries[calAt].config || {}).calendars || []).length;
+			const cal = calAt < 0 ? "" : `<button type="button" class="widget-row" data-entry="${calAt}">
+					<span class="widget-row-name">${t("Link calendars")}</span>
+					<span class="widget-row-now">${t("{n} linked", { n: linked })}</span><span class="widget-row-go" aria-hidden="true">›</span>
+				</button>`;
 			return card(t("Widgets"),
-				`<div class="widget-rows">${rows}</div>`
+				`<div class="widget-rows">${rows}${cal}</div>`
 				+ segment(t("Turn the screen"), "turn", [["", t("turn|Not")], ["left", t("turn|Left")], ["right", t("turn|Right")]], s.turn || "")
 				+ tileOptions("header", "header", t("Bar at the top")));
 		}
