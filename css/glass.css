@@ -1,0 +1,508 @@
+/*
+ * glass.css — the Glass style, after the user's glass mock-up, in the manner of
+ * Apple's recent "liquid glass" (iOS 26/27): bright see-through cards with a strong
+ * blur, a light edge that catches the light at the top, big round corners and
+ * capsule pills, floating over a colourful gradient or the user's own photo
+ * (softened, not hidden), a header with the time and the household,
+ * small icons in the captions, plain-case labels. Drawn over Poster
+ * (studio.css, widgets.css, sizes.css, baby.css). Only --mm-* variables,
+ * plus a few fixed tints from the mock-up (green for "done" and growth, warm
+ * yellow for awake, pink and blue for the next-moment boxes).
+ */
+
+.mms-stage[data-style="glass"] {
+	/* glass: lighter at the top left, where the light comes from */
+	/* plus a dim layer under it, so light text stays readable over a bright photo */
+	--gl-card: linear-gradient(150deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .06) 45%, rgba(255, 255, 255, .04)), linear-gradient(rgba(14, 12, 22, .24), rgba(14, 12, 22, .24));
+	--gl-card-strong: rgba(255, 255, 255, .12);
+	--gl-border: rgba(255, 255, 255, .2);
+	--gl-edge: inset 0 1px 0 rgba(255, 255, 255, .5), inset 1px 0 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(255, 255, 255, .06);
+	--gl-shadow: 0 18px 50px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .12);
+	--gl-blur: blur(36px) saturate(1.8) brightness(1.06);
+	--gl-good: #6ee7a0;
+	--gl-sun: #f6c64f;
+	--gl-pink: linear-gradient(160deg, rgba(246, 150, 180, .42), rgba(236, 120, 160, .2));
+	--gl-blue: linear-gradient(160deg, rgba(130, 160, 255, .42), rgba(100, 130, 255, .2));
+	--gl-radius: 34px;
+	/* no photo: soft coloured light for the glass to blur, around the accent */
+	background:
+		radial-gradient(900px 700px at 12% 8%, color-mix(in srgb, var(--mm-accent) 55%, transparent), transparent 65%),
+		radial-gradient(800px 700px at 88% 22%, rgba(80, 140, 255, .35), transparent 65%),
+		radial-gradient(900px 800px at 70% 95%, rgba(240, 120, 170, .3), transparent 65%),
+		radial-gradient(700px 600px at 20% 85%, rgba(60, 200, 190, .22), transparent 65%),
+		var(--mm-bg-fill, var(--mm-bg));
+}
+/* the user's photo behind everything: softened and a little darker, so it is still the room you see */
+.mms-stage[data-style="glass"].has-wallpaper::before {
+	content: "";
+	position: absolute;
+	inset: -30px;
+	background: var(--mms-wallpaper) center / cover no-repeat;
+	filter: blur(6px) brightness(.72) saturate(1.1);
+	pointer-events: none;
+}
+.mms-stage[data-style="glass"] .mmp { background: transparent; font-variant-numeric: lining-nums; }
+.mms-stage[data-style="glass"] .mms-canvas { position: relative; }
+/* grid lines only when switched on (--mm-grid is transparent otherwise) */
+
+/* ---------- cards ---------- */
+.mms-stage[data-style="glass"] .mms-grid { gap: 22px; margin: 0; }
+.mms-stage[data-style="glass"] .mms-tile {
+	padding: 24px 26px;
+	border: 1px solid var(--gl-border);
+	border-radius: var(--gl-radius);
+	background: var(--gl-card);
+	-webkit-backdrop-filter: var(--gl-blur);
+	backdrop-filter: var(--gl-blur);
+	box-shadow: var(--gl-shadow), var(--gl-edge);
+}
+.mms-stage[data-style="glass"] .mms-tile::after { display: none; }
+/* a sheen across the top of each card, like light on curved glass */
+.mms-stage[data-style="glass"] .mms-tile::before {
+	display: block;
+	content: "";
+	position: absolute;
+	inset: 0 0 auto 0;
+	height: 55%;
+	border-radius: inherit;
+	background: linear-gradient(180deg, rgba(255, 255, 255, .1), transparent);
+	pointer-events: none;
+}
+/* an empty tile, the clock and the mirror zone are open space, not cards */
+.mms-stage[data-style="glass"] .mms-tile:empty,
+.mms-stage[data-style="glass"] .mms-tile:is([data-kind="zone"], [data-draw="hero"]) { border-color: transparent; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mms-stage[data-style="glass"] .mms-tile:is(:empty, [data-kind="zone"], [data-draw="hero"])::before { display: none; }
+.mms-stage[data-style="glass"] .mms-tile.no-rules { border-color: transparent; box-shadow: none; }
+
+/* ---------- type: plain case, no tracking ---------- */
+.mms-stage[data-style="glass"] .mmp .label { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.mms-stage[data-style="glass"] :is(.mmp-temp, .mmw-uptime .home, .mmp-clock, .mmp-clock-stack .digits, .mmw-baby-num b, .mmw-gr-val b) { letter-spacing: -.02em; }
+.mms-stage[data-style="glass"] .mmp-cond { color: var(--mm-ink); }
+
+/* ---------- the header: time and date left, the household right; no footer ---------- */
+.mms-stage[data-style="glass"] .mmw-header { display: none; }
+.mmw-glasshead { display: none; }
+.mms-stage[data-style="glass"] .mmw-glasshead { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 4px 4px 26px; }
+.mmw-glasshead-time { display: flex; align-items: baseline; gap: 22px; min-width: 0; }
+.mmw-glasshead-time b { font-family: var(--mm-font-display); font-size: 58px; font-weight: 600; line-height: 1; letter-spacing: -.02em; color: var(--mm-ink); }
+.mmw-glasshead-time > span { padding-left: 22px; border-left: 1px solid var(--gl-border); font-family: var(--mm-font-label); font-size: 24px; color: var(--mm-soft); white-space: nowrap; }
+.mmw-glasshead-who { display: flex; align-items: center; gap: 14px; padding: 8px 22px 8px 8px; border: 1px solid var(--gl-border); border-radius: 999px; background: var(--gl-card); -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur); box-shadow: var(--gl-shadow), var(--gl-edge); font-family: var(--mm-font-label); font-size: 22px; font-weight: 500; color: var(--mm-ink); white-space: nowrap; }
+.mmw-glasshead-who[hidden] { display: none; }
+.mmw-glasshead-who img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
+.mmw-glasshead-who img[hidden] { display: none; }
+.mmw-glasshead-who:has(img[hidden]) { padding-left: 22px; }
+.mms-stage[data-style="glass"] .mms-line[data-slot="footer"] { display: none; }
+.mms-stage[data-style="glass"] .mms-pages i { border-radius: 50%; }
+
+/* ---------- captions: an icon in the accent, then the title in plain case ---------- */
+.mms-stage[data-style="glass"] .mms-tile:not(.no-label) :is(.mmw-cell .cap, .mmp-section, .mms-host-label, .mmw-bb > .cap, .mmw-weather-top > span:first-child) {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	font-family: var(--mm-font-label);
+	font-size: 21px;
+	font-weight: 600;
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--mm-ink);
+}
+.mms-stage[data-style="glass"] :is(.mmw-cell .cap, .mmp-section, .mms-host-label, .mmw-bb > .cap, .mmw-weather-top > span:first-child)::before {
+	content: "";
+	flex: none;
+	width: 26px;
+	height: 26px;
+	background: var(--mm-accent-fill, var(--mm-accent));
+	-webkit-mask: var(--gl-icon, none) center / contain no-repeat;
+	mask: var(--gl-icon, none) center / contain no-repeat;
+}
+/* which icon: stroke icons as masks, so they take the accent colour */
+.mms-stage[data-style="glass"] .mmw-weather { --gl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.5' r='2.5'/%3E%3C/svg%3E"); }
+.mms-stage[data-style="glass"] .mmw-agenda { --gl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E"); }
+.mms-stage[data-style="glass"] .mmw-babyschedule { --gl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5'/%3E%3Ccircle cx='7' cy='11' r='1.6'/%3E%3C/svg%3E"); }
+.mms-stage[data-style="glass"] .mmw-babytips { --gl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V17h5.2v-1.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z'/%3E%3C/svg%3E"); }
+.mms-stage[data-style="glass"] .mmw-babygrowth { --gl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l6-6 4 4 8-8M15 7h6v6'/%3E%3C/svg%3E"); }
+.mms-stage[data-style="glass"] .mmw-babymilestones { --gl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'/%3E%3C/svg%3E"); }
+.mms-stage[data-style="glass"] .mmw-babynext { --gl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E"); }
+.mms-stage[data-style="glass"] .mmw-np { --gl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M9 18V5l11-2v13'/%3E%3Ccircle cx='6.5' cy='18' r='2.5'/%3E%3Ccircle cx='17.5' cy='16' r='2.5'/%3E%3C/svg%3E"); }
+.mms-stage[data-style="glass"] .mmw-uptime { --gl-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3.5' y='4' width='17' height='7' rx='2'/%3E%3Crect x='3.5' y='13' width='17' height='7' rx='2'/%3E%3Cpath d='M7 7.5h.01M7 16.5h.01'/%3E%3C/svg%3E"); }
+
+/* ---------- baby: a pink round icon, the name, born, and the age in a box (stats are in Growth) ---------- */
+.mmw-baby-weeks { display: none; }
+/* always name over age, whatever the tile's shape (the wide and strip layouts put them side by side) */
+.mms-stage[data-style="glass"] .mmw-baby { flex-direction: column; align-items: stretch; justify-content: center; gap: 16px; text-align: left; }
+.mms-stage[data-style="glass"] .mmw-baby-head { flex: none; min-width: 0; }
+.mms-stage[data-style="glass"] .mmw-baby :is(.cap, .mmw-baby-stats, .mmw-baby-born i) { display: none; }
+.mms-stage[data-style="glass"] .mmw-baby-head { display: grid; grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 18px; row-gap: 2px; justify-items: start; }
+.mms-stage[data-style="glass"] .mmw-baby-head::before {
+	content: "";
+	grid-row: 1 / span 2;
+	width: 72px;
+	height: 72px;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	background: linear-gradient(150deg, #f3a3bb, #e27b9c);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45);
+	content: attr(data-initial);
+	font-family: var(--mm-font-label);
+	font-size: 36px;
+	font-weight: 600;
+	color: #fff;
+}
+.mms-stage[data-style="glass"] .mmw-baby-name { font-family: var(--mm-font-label); font-size: 40px; font-weight: 600; letter-spacing: -.01em; color: var(--mm-ink); line-height: 1.1; margin: 0; }
+.mms-stage[data-style="glass"] .mms-tile .mmw-baby .mmw-baby-born { display: flex; } /* low tiles hide it in the other styles (css/baby.css, as specific) */
+.mms-stage[data-style="glass"] .mmw-baby-born { justify-content: flex-start; font-family: var(--mm-font-label); font-size: 20px; letter-spacing: 0; color: var(--mm-soft); }
+.mms-stage[data-style="glass"] .mmw-baby-weeks { display: flex; flex-direction: column; gap: 4px; padding: 16px 22px 16px 86px; border-radius: 18px; background: color-mix(in srgb, var(--mm-accent) 26%, transparent); position: relative; }
+.mms-stage[data-style="glass"] .mmw-baby-weeks::before {
+	content: "";
+	position: absolute;
+	left: 24px;
+	top: 50%;
+	width: 40px;
+	height: 40px;
+	transform: translateY(-50%);
+	background: #f0a6bd;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 21h16v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 16c2 1 3 1 4 0s3-1 4 0 3 1 4 0 3-1 4 0M12 11V8M12 5.5v-.01'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 21h16v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 16c2 1 3 1 4 0s3-1 4 0 3 1 4 0 3-1 4 0M12 11V8M12 5.5v-.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.mms-stage[data-style="glass"] .mmw-baby-weeks b { font-family: var(--mm-font-label); font-size: 30px; font-weight: 600; color: var(--mm-ink); }
+.mms-stage[data-style="glass"] .mmw-baby-weeks span { font-family: var(--mm-font-label); font-size: 20px; color: var(--mm-soft); }
+
+/* ---------- photo: in colour, rounded, no caption ---------- */
+.mms-stage[data-style="glass"] .mms-tile:has(.mmw-babyphoto) { padding: 0; overflow: hidden; }
+.mms-stage[data-style="glass"] .mmw-babyphoto :is(.cap, .mmw-babyphoto-line, .mmw-babyphoto-tint) { display: none !important; }
+.mms-stage[data-style="glass"] .mmw-babyphoto-frame { border-radius: var(--gl-radius); }
+.mms-stage[data-style="glass"] .mmw-babyphoto-frame img { filter: none; }
+
+/* ---------- day plan: green ticks, the part on now in a purple bar ---------- */
+.mms-stage[data-style="glass"] .mmw-sch li { font-family: var(--mm-font-label); color: var(--mm-ink); border-radius: 14px; }
+.mms-stage[data-style="glass"] .mmw-sch-dot { border-color: var(--mm-muted); background: var(--mm-muted); transform: scale(.7); }
+.mms-stage[data-style="glass"] .mmw-sch li.is-done .mmw-sch-dot {
+	transform: none;
+	border-color: var(--gl-good);
+	background: var(--gl-good) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 80% no-repeat;
+}
+.mms-stage[data-style="glass"] .mmw-sch li.is-done { color: var(--mm-ink); }
+.mms-stage[data-style="glass"] .mmw-sch li + li::before { background: var(--gl-border); }
+.mms-stage[data-style="glass"] .mmw-sch li[data-kind="sleep"] .mmw-sch-icon,
+.mms-stage[data-style="glass"] .mmw-sch li[data-kind="night"] .mmw-sch-icon { color: #b3a8ff; }
+.mms-stage[data-style="glass"] .mmw-sch li[data-kind="awake"] .mmw-sch-icon { color: var(--gl-sun); }
+.mms-stage[data-style="glass"] .mmw-sch li[data-kind="feed"] .mmw-sch-icon { color: #f0a6bd; }
+.mms-stage[data-style="glass"] .mmw-sch li[data-kind="bath"] .mmw-sch-icon { color: #e6c9ff; }
+.mms-stage[data-style="glass"] .mmw-sch li.is-now { color: #fff; border-radius: 999px; background: linear-gradient(150deg, color-mix(in srgb, var(--mm-accent) 75%, white 10%), color-mix(in srgb, var(--mm-accent) 50%, transparent)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 8px 22px rgba(0, 0, 0, .22); }
+.mms-stage[data-style="glass"] .mmw-sch li.is-now .mmw-sch-dot { transform: none; border-color: #fff; background: #fff; }
+.mms-stage[data-style="glass"] .mmw-sch li.is-now .mmw-sch-icon { color: #fff; }
+.mms-stage[data-style="glass"] .mmw-sch-now { border: 0; background: rgba(16, 12, 36, .42); color: #fff !important; } /* dark chip: white stays readable on any accent */
+
+/* ---------- next moments: two coloured boxes side by side ---------- */
+.mms-stage[data-style="glass"] .mms-tile:has(.mmw-babynext) { padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mms-stage[data-style="glass"] .mmw-babynext > .cap { display: none !important; }
+.mms-stage[data-style="glass"] .mmw-nx { flex-direction: row; gap: 18px; height: 100%; }
+.mms-stage[data-style="glass"] .mmw-nx li {
+	flex: 1 1 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 18px 12px;
+	border: 1px solid var(--gl-border);
+	border-radius: var(--gl-radius);
+	text-align: center;
+	-webkit-backdrop-filter: var(--gl-blur);
+	backdrop-filter: var(--gl-blur);
+	box-shadow: var(--gl-shadow), var(--gl-edge);
+}
+.mms-stage[data-style="glass"] .mmw-nx li.is-feed { background: var(--gl-pink); }
+.mms-stage[data-style="glass"] .mmw-nx li.is-sleep { background: var(--gl-blue); }
+.mms-stage[data-style="glass"] .mmw-nx-icon { width: 44px; color: #f6b7cb; }
+.mms-stage[data-style="glass"] .mmw-nx li.is-sleep .mmw-nx-icon { color: #b8c6ff; }
+.mms-stage[data-style="glass"] .mmw-nx-text { align-items: center; gap: 4px; }
+.mms-stage[data-style="glass"] .mmw-nx-what { font-family: var(--mm-font-label); font-size: 20px; font-weight: 600; color: var(--mm-ink); }
+.mms-stage[data-style="glass"] .mmw-nx-time { font-family: var(--mm-font-label); font-size: 44px; font-weight: 700; color: var(--mm-ink); line-height: 1.1; }
+.mms-stage[data-style="glass"] .mmw-nx-in { font-size: 18px; color: var(--mm-soft); }
+.mms-stage[data-style="glass"] .mmw-nx-in::before { content: "("; }
+.mms-stage[data-style="glass"] .mmw-nx-in::after { content: ")"; }
+
+/* ---------- growth: a small card per measure, the change in green ---------- */
+.mms-stage[data-style="glass"] .mmw-gr { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.mms-stage[data-style="glass"] .mmw-gr-row {
+	grid-template-columns: 40px minmax(0, 1fr);
+	grid-template-rows: auto auto auto;
+	gap: 2px 14px;
+	padding: 14px 16px;
+	border: 1px solid var(--gl-border);
+	border-radius: 22px;
+	background: var(--gl-card-strong);
+	box-shadow: var(--gl-edge);
+}
+.mms-stage[data-style="glass"] .mmw-gr-row::before {
+	content: "";
+	grid-row: 1 / span 3;
+	align-self: center;
+	width: 34px;
+	height: 34px;
+	background: var(--mm-soft);
+	-webkit-mask: var(--gl-measure) center / contain no-repeat;
+	mask: var(--gl-measure) center / contain no-repeat;
+}
+.mms-stage[data-style="glass"] .mmw-gr-row.is-weight { --gl-measure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='6' width='17' height='14' rx='3'/%3E%3Cpath d='M9 10a3 3 0 0 1 6 0M12 10l1.3-1.6'/%3E%3C/svg%3E"); }
+.mms-stage[data-style="glass"] .mmw-gr-row.is-length { --gl-measure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Crect x='8' y='2.5' width='8' height='19' rx='1.5'/%3E%3Cpath d='M8 7h3M8 11h4M8 15h3M8 19h4'/%3E%3C/svg%3E"); }
+.mms-stage[data-style="glass"] .mmw-gr-row.is-head { --gl-measure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M3.5 12h17' stroke-dasharray='2 2'/%3E%3C/svg%3E"); }
+.mms-stage[data-style="glass"] .mmw-gr-row > .label { grid-column: 2; font-family: var(--mm-font-label); font-size: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--mm-soft); }
+.mms-stage[data-style="glass"] .mmw-gr-val b { font-family: var(--mm-font-label); font-size: 26px; font-weight: 600; color: var(--mm-ink); }
+.mms-stage[data-style="glass"] .mmw-gr-val em { font-family: var(--mm-font-label); font-size: 22px; color: var(--mm-ink); }
+.mms-stage[data-style="glass"] .mmw-gr-delta { text-align: left; font-size: 18px; color: var(--gl-good); }
+.mms-stage[data-style="glass"] .mmw-babygrowth .mmw-bb-foot { display: none; }
+
+/* ---------- tips, development, agenda: plain text in the label font ---------- */
+.mms-stage[data-style="glass"] .mmw-tips li { font-family: var(--mm-font-label); font-size: 18px; color: var(--mm-soft); }
+.mms-stage[data-style="glass"] .mmw-tips li::before { background: var(--mm-ink); width: 5px; height: 5px; }
+.mms-stage[data-style="glass"] .mmw-ms-text { font-family: var(--mm-font-label); font-weight: 500; }
+.mms-stage[data-style="glass"] .mmw-agenda-title { font-family: var(--mm-font-label); font-size: 22px; font-weight: 500; letter-spacing: 0; }
+.mms-stage[data-style="glass"] .mmw-agenda-row { border-top-color: var(--gl-border); }
+.mms-stage[data-style="glass"] .mmw-agenda-time { position: relative; padding-left: 14px; }
+.mms-stage[data-style="glass"] .mmw-agenda-time::before { content: ""; position: absolute; left: 0; top: 10%; bottom: 10%; width: 3px; border-radius: 2px; background: var(--mm-accent-fill, var(--mm-accent)); }
+
+/* ---------- bars and progress: round ---------- */
+.mms-stage[data-style="glass"] :is(.mmp-progress, .mmp-progress div, .mmp-sec .track, .mmp-sec .fill) { border-radius: 999px; }
+.mms-stage[data-style="glass"] .mmp-progress div { background: var(--gl-good); }
+.mms-stage[data-style="glass"] .mmp-bars .bar { border-radius: 999px 999px 6px 6px; }
+.mms-stage[data-style="glass"] :is(.mmp-colon i, .mmp-clock-stack .dot, .mmw-uptime-list li i) { border-radius: 50%; }
+
+@media (prefers-reduced-motion: reduce) {
+	.mms-stage[data-style="glass"] .mms-tile { transition: none; }
+}
+
+/* Inter's figures are wider than the poster fonts': the clock in a tile gets a little less of the width */
+.mms-stage[data-style="glass"] .mmw-clock.is-row { --clk: calc(min(41cqw, 98cqh) * var(--mms-scale, 1)); }
+.mms-stage[data-style="glass"] .mmw-clock.is-strip { --clk: calc(min(25cqw, 118cqh) * var(--mms-scale, 1)); }
+.mms-stage[data-style="glass"] .mmw-clock.is-stack { --clk: calc(min(64cqw, 62cqh) * var(--mms-scale, 1)); }
+
+/* ---------- a clock tile on screen: the header keeps only the name (no second clock) ---------- */
+.mms-stage[data-style="glass"]:has(.mms-tile :is(.mmw-clock, .module.clock)) .mmw-glasshead-time { display: none; }
+.mms-stage[data-style="glass"] .mmw-glasshead-who { margin-left: auto; }
+
+/* ---------- next moments: what is on now as a glass capsule above the two boxes ---------- */
+.mms-stage[data-style="glass"] .mmw-babynext .mmw-bb-body { display: flex; flex-direction: column; gap: 14px; }
+.mms-stage[data-style="glass"] .mmw-babynext .mmw-nx { flex: 1 1 auto; height: auto; min-height: 0; }
+.mms-stage[data-style="glass"] .mmw-nx-now {
+	flex: none;
+	margin: 0;
+	padding: 10px 20px 10px 14px;
+	border: 1px solid var(--gl-border);
+	border-radius: 999px;
+	background: var(--gl-card);
+	-webkit-backdrop-filter: var(--gl-blur);
+	backdrop-filter: var(--gl-blur);
+	box-shadow: var(--gl-shadow), var(--gl-edge);
+	font-family: var(--mm-font-label);
+}
+.mms-stage[data-style="glass"] .mmw-nx-now-icon { width: 28px; color: var(--mm-ink); }
+.mms-stage[data-style="glass"] .mmw-nx-now b { font-size: 22px; font-weight: 600; }
+.mms-stage[data-style="glass"] .mmw-nx-now .label { font-size: 18px; color: var(--mm-soft); }
+.mms-stage[data-style="glass"] .mmw-babynext .mmw-bb-body.is-tight .mmw-nx li { gap: 2px; padding: 10px 12px; }
+.mms-stage[data-style="glass"] .mmw-babynext .mmw-bb-body.is-tight .mmw-nx-time { font-size: 40px; }
+
+/* ---------- legibility over the photo: the small grey text one step lighter ---------- */
+.mms-stage[data-style="glass"] .mmw-agenda-date { color: rgba(255, 255, 255, .78); }
+.mms-stage[data-style="glass"] .mmw-nx-in { white-space: nowrap; }
+
+/* ==========================================================================
+ * Light glass (Lavender, Sand, Peach): after the user's references. Milky white
+ * cards on a pale ground lit by two soft colours, dark ink, thin big numbers.
+ * The stage gets data-tone="light" when the preset's background is light.
+ * ========================================================================== */
+.mms-stage[data-style="glass"][data-tone="light"] {
+	--gl-card: linear-gradient(150deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .46));
+	--gl-card-strong: rgba(255, 255, 255, .62);
+	--gl-border: rgba(255, 255, 255, .85);
+	--gl-edge: inset 0 1px 0 rgba(255, 255, 255, .95);
+	--gl-shadow: 0 24px 60px color-mix(in srgb, var(--mm-accent) 10%, rgba(60, 40, 80, .10)), 0 2px 6px rgba(40, 30, 60, .05);
+	--gl-blur: blur(30px) saturate(1.4);
+	--gl-good: #23a35a;
+	--gl-sun: #d99a14;
+	--gl-pink: linear-gradient(160deg, rgba(255, 214, 228, .9), rgba(255, 255, 255, .55));
+	--gl-blue: linear-gradient(160deg, rgba(214, 224, 255, .9), rgba(255, 255, 255, .55));
+	--gl-radius: 30px;
+	background:
+		radial-gradient(1100px 800px at 8% 0%, color-mix(in srgb, var(--mm-line) 85%, transparent), transparent 70%),
+		radial-gradient(900px 800px at 95% 30%, color-mix(in srgb, var(--mm-accent) 22%, transparent), transparent 70%),
+		radial-gradient(1000px 700px at 60% 105%, color-mix(in srgb, var(--mm-line) 60%, white), transparent 70%),
+		var(--mm-bg-fill, var(--mm-bg));
+	color: var(--mm-ink);
+}
+/* a photo behind light glass: softened and made pale, so dark ink stays readable on it */
+.mms-stage[data-style="glass"][data-tone="light"].has-wallpaper::before { filter: blur(10px) brightness(1.35) saturate(.75); }
+.mms-stage[data-style="glass"][data-tone="light"] .mms-tile::before { display: none; }
+
+/* thin, big numbers; medium labels */
+.mms-stage[data-style="glass"][data-tone="light"] :is(.mmp-temp, .mmp-clock, .mmp-clock-stack .digits, .mmw-baby-num b, .mmw-gr-val b, .mmw-nx-time, .mmw-glasshead-time b, .mmw-baby-weeks b) { font-weight: 400; letter-spacing: -.03em; }
+.mms-stage[data-style="glass"][data-tone="light"] :is(.mmw-baby-name, .mmw-agenda-title, .mmw-nx-what) { font-weight: 500; }
+.mms-stage[data-style="glass"][data-tone="light"] .mms-tile:not(.no-label) :is(.mmw-cell .cap, .mmp-section, .mms-host-label, .mmw-bb > .cap, .mmw-weather-top > span:first-child) { font-weight: 600; }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-glasshead-time > span { border-left-color: color-mix(in srgb, var(--mm-ink) 15%, transparent); }
+
+/* the part of the day plan on now: a solid accent pill, white text */
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-sch li.is-now { color: #fff; background: var(--mm-accent-fill, var(--mm-accent)); box-shadow: 0 10px 24px color-mix(in srgb, var(--mm-accent) 28%, transparent); }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-sch li + li::before { background: color-mix(in srgb, var(--mm-ink) 12%, transparent); }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-sch-now { background: rgba(255, 255, 255, .92); color: var(--mm-accent) !important; }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-sch li[data-kind="sleep"] .mmw-sch-icon,
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-sch li[data-kind="night"] .mmw-sch-icon { color: #7a63e0; }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-sch li[data-kind="feed"] .mmw-sch-icon { color: #e0648f; }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-sch li[data-kind="bath"] .mmw-sch-icon { color: #4f8fe0; }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-sch li.is-now .mmw-sch-icon { color: #fff; }
+
+/* next moments: soft tinted cards, the time in ink */
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-nx-icon { color: #e0648f; }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-nx li.is-sleep .mmw-nx-icon { color: #5b6fe0; }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-nx-now-icon { color: var(--mm-accent); }
+
+/* baby badge and age box */
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-baby-head::before { background: linear-gradient(150deg, color-mix(in srgb, var(--mm-accent) 70%, white), var(--mm-accent)); box-shadow: none; font-weight: 500; }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-baby-weeks { background: color-mix(in srgb, var(--mm-accent) 12%, rgba(255, 255, 255, .5)); }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-baby-weeks::before { background: var(--mm-accent-fill, var(--mm-accent)); }
+
+/* growth boxes, agenda, tips */
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-gr-row { row-gap: 0; padding: 10px 14px; line-height: 1.15; border-color: rgba(255, 255, 255, .9); }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-agenda-date { color: var(--mm-muted); }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-agenda-row { border-top-color: color-mix(in srgb, var(--mm-ink) 10%, transparent); }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-tips li { color: var(--mm-ink); }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-tips li::before { background: var(--mm-accent-fill, var(--mm-accent)); }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-glasshead-who { color: var(--mm-ink); }
+.mms-stage[data-style="glass"][data-tone="light"] .mmp-cond { color: var(--mm-ink); }
+
+/* ==========================================================================
+ * Liquid Glass (presets Liquid, Liquid Sunset): clear panels that bend the photo
+ * behind them at the rim (lib/liquid.js sets each surface's backdrop-filter).
+ * Almost no tint, so the room shows through sharp; a bright rim where the light
+ * catches the edge; a soft dark tint only as much as white text needs.
+ * ========================================================================== */
+.mms-stage[data-liquid] {
+	--gl-card: linear-gradient(160deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .02) 55%, rgba(255, 255, 255, .05)), linear-gradient(rgba(10, 14, 20, .30), rgba(10, 14, 20, .30));
+	--gl-card-strong: rgba(255, 255, 255, .08);
+	--gl-border: rgba(255, 255, 255, .0);
+	--gl-edge: inset 1.5px 1.5px 0 rgba(255, 255, 255, .7), inset -1px -1px 0 rgba(255, 255, 255, .28), inset 0 0 22px rgba(255, 255, 255, .10);
+	--gl-shadow: 0 16px 40px rgba(0, 0, 0, .22);
+	--gl-blur: blur(3px) saturate(1.4); /* the fallback where SVG backdrop filters don't work */
+	--gl-pink: linear-gradient(160deg, rgba(255, 120, 170, .28), rgba(255, 255, 255, .04));
+	--gl-blue: linear-gradient(160deg, rgba(100, 160, 255, .28), rgba(255, 255, 255, .04));
+	--gl-radius: 38px;
+}
+/* the photo as it is: Liquid Glass needs something to bend */
+.mms-stage[data-liquid].has-wallpaper::before { inset: 0; filter: none; }
+.mms-stage[data-liquid] .mms-tile::before { display: none; }
+/* text keeps a soft shadow, so it reads on any part of the photo */
+.mms-stage[data-liquid] .mms-tile, .mms-stage[data-liquid] .mmw-glasshead { text-shadow: 0 1px 10px rgba(0, 0, 0, .35); }
+.mms-stage[data-liquid] :is(.mmw-gr-row, .mmw-baby-weeks) { background: rgba(255, 255, 255, .08); border: 0; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .45), inset -1px -1px 0 rgba(255, 255, 255, .15); }
+.mms-stage[data-liquid] .mmw-sch li.is-now { background: color-mix(in srgb, var(--mm-accent) 78%, transparent); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .55), 0 8px 22px rgba(0, 0, 0, .2); }
+.mms-stage[data-liquid] .mmw-sch-now { background: rgba(255, 255, 255, .9); color: var(--mm-accent) !important; text-shadow: none; }
+.mms-stage[data-liquid] .mmw-baby-head::before { background: linear-gradient(150deg, color-mix(in srgb, var(--mm-accent) 60%, white), var(--mm-accent)); }
+.mms-stage[data-liquid] .mmw-baby-weeks::before { background: #fff; }
+
+/* ==========================================================================
+ * visionOS (presets Forest, Clay): deep frosted panels that take on the colour
+ * of a blurred nature photo behind them, a soft light along the top edge, a big
+ * soft shadow, earthy tones. What is on now is lighter glass, not a bright fill.
+ * ========================================================================== */
+.mms-stage[data-look="vision"] {
+	--gl-card: linear-gradient(180deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .05) 60%), color-mix(in srgb, var(--mm-bg) 34%, transparent);
+	--gl-card-strong: rgba(255, 255, 255, .10);
+	--gl-border: rgba(255, 255, 255, .13);
+	--gl-edge: inset 0 1px 0 rgba(255, 255, 255, .30);
+	--gl-shadow: 0 30px 70px rgba(0, 0, 0, .32);
+	--gl-blur: blur(44px) saturate(1.7) brightness(1.06);
+	--gl-good: var(--mm-accent);
+	--gl-sun: #f0d69a;
+	--gl-pink: rgba(255, 255, 255, .13);
+	--gl-blue: rgba(255, 255, 255, .13);
+	--gl-radius: 44px;
+	/* no photo: an earthy dusk for the glass to take its colour from */
+	background:
+		radial-gradient(1000px 800px at 15% 20%, color-mix(in srgb, var(--mm-accent) 30%, transparent), transparent 70%),
+		radial-gradient(900px 900px at 85% 80%, color-mix(in srgb, var(--mm-line) 90%, transparent), transparent 70%),
+		var(--mm-bg-fill, var(--mm-bg));
+}
+/* the photo out of focus, like a background behind a visionOS window */
+.mms-stage[data-look="vision"].has-wallpaper::before { inset: -20px; filter: blur(5px) brightness(.66) saturate(1.05); }
+.mms-stage[data-look="vision"] .mms-tile::before { display: none; }
+.mms-stage[data-look="vision"] .mmw-glasshead-time b { font-weight: 600; }
+
+/* captions and icons: quiet cream, the accent only where something is done */
+.mms-stage[data-look="vision"] :is(.mmw-cell .cap, .mmp-section, .mms-host-label, .mmw-bb > .cap, .mmw-weather-top > span:first-child)::before { background: var(--mm-ink); opacity: .75; }
+.mms-stage[data-look="vision"] .mmw-sch li :is(.mmw-sch-icon) { color: rgba(255, 255, 255, .78) !important; }
+.mms-stage[data-look="vision"] .mmw-sch li.is-done .mmw-sch-dot { border-color: var(--mm-accent); }
+
+/* on now: a lighter glass pill */
+.mms-stage[data-look="vision"] .mmw-sch li.is-now { color: var(--mm-ink); background: rgba(255, 255, 255, .20); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+.mms-stage[data-look="vision"] .mmw-sch-now { background: rgba(255, 255, 255, .88); color: color-mix(in srgb, var(--mm-bg) 85%, black) !important; }
+
+/* next moments: glass buttons */
+.mms-stage[data-look="vision"] .mmw-nx li { border-color: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 18px 40px rgba(0, 0, 0, .22); }
+.mms-stage[data-look="vision"] :is(.mmw-nx-icon, .mmw-nx li.is-sleep .mmw-nx-icon, .mmw-nx-now-icon) { color: var(--mm-ink); opacity: .85; }
+.mms-stage[data-look="vision"] .mmw-nx-now { background: rgba(255, 255, 255, .12); }
+
+/* the rest: soft glass inside glass, earthy badge */
+.mms-stage[data-look="vision"] :is(.mmw-gr-row, .mmw-baby-weeks) { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .1); }
+.mms-stage[data-look="vision"] .mmw-baby-head::before { background: linear-gradient(150deg, color-mix(in srgb, var(--mm-accent) 75%, white), color-mix(in srgb, var(--mm-accent) 70%, black)); }
+.mms-stage[data-look="vision"] .mmw-baby-weeks::before { background: var(--mm-ink); opacity: .8; }
+.mms-stage[data-look="vision"] .mmw-agenda-time::before { background: var(--mm-accent-fill, var(--mm-accent)); }
+.mms-stage[data-look="vision"] .mmw-glasshead-who { border-color: rgba(255, 255, 255, .13); }
+
+/* ==========================================================================
+ * Amber (data-look="ember"): smoky brown glass over a dim, out-of-focus room lit
+ * by warm orange light; a few solid cards in between (the next feeding in cream,
+ * the next sleep in peach, what is on now as a white pill); thin geometric type.
+ * ========================================================================== */
+.mms-stage[data-look="ember"] {
+	--gl-card: linear-gradient(160deg, rgba(255, 236, 220, .15), rgba(255, 236, 220, .04) 60%), rgba(58, 34, 22, .30);
+	--gl-card-strong: rgba(255, 236, 220, .08);
+	--gl-border: rgba(255, 230, 210, .18);
+	--gl-edge: inset 0 1px 0 rgba(255, 240, 230, .22);
+	--gl-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+	--gl-blur: blur(30px) saturate(1.3);
+	--gl-good: var(--mm-accent);
+	--gl-sun: #f6b86a;
+	--gl-radius: 36px;
+	--em-cream: #fff7f0;
+	--em-ink: #2a1a12;
+	--em-peach: linear-gradient(160deg, #f8cdb0, #eba684);
+	background:
+		radial-gradient(700px 900px at 96% 70%, rgba(255, 140, 60, .55), transparent 70%),
+		radial-gradient(900px 700px at 40% 30%, rgba(120, 70, 40, .55), transparent 70%),
+		var(--mm-bg-fill, var(--mm-bg));
+}
+/* the room dim and out of focus, warmed, with the orange light on the right */
+.mms-stage[data-look="ember"].has-wallpaper::before { inset: -40px; filter: blur(16px) brightness(.5) sepia(.45) saturate(1.5); }
+.mms-stage[data-look="ember"] .mmp { background: radial-gradient(600px 900px at 98% 65%, rgba(255, 130, 50, .42), transparent 70%), radial-gradient(500px 500px at 8% 20%, rgba(255, 170, 110, .12), transparent 70%); }
+.mms-stage[data-look="ember"] .mms-tile::before { display: none; }
+
+/* thin type */
+.mms-stage[data-look="ember"] :is(.mmp-temp, .mmp-clock, .mmp-clock-stack .digits, .mmw-baby-num b, .mmw-gr-val b, .mmw-nx-time, .mmw-glasshead-time b, .mmw-baby-weeks b, .mmw-baby-name) { font-weight: 300; letter-spacing: -.01em; }
+.mms-stage[data-look="ember"] .mms-tile:not(.no-label) :is(.mmw-cell .cap, .mmp-section, .mms-host-label, .mmw-bb > .cap, .mmw-weather-top > span:first-child) { font-weight: 400; font-size: 23px; }
+.mms-stage[data-look="ember"] :is(.mmw-sch li, .mmw-agenda-title, .mmw-tips li, .mmw-nx-what) { font-weight: 400; }
+.mms-stage[data-look="ember"] :is(.mmw-cell .cap, .mmp-section, .mms-host-label, .mmw-bb > .cap, .mmw-weather-top > span:first-child)::before { background: var(--mm-ink); opacity: .7; }
+.mms-stage[data-look="ember"] .mmw-sch li .mmw-sch-icon { color: rgba(255, 240, 228, .8) !important; }
+
+/* on now: the white pill, dark text */
+.mms-stage[data-look="ember"] .mmw-sch li.is-now { color: var(--em-ink); background: var(--em-cream); box-shadow: 0 10px 26px rgba(0, 0, 0, .25); }
+.mms-stage[data-look="ember"] .mmw-sch li.is-now :is(.mmw-sch-icon, .mmw-sch-time) { color: var(--em-ink) !important; }
+.mms-stage[data-look="ember"] .mmw-sch li.is-now .mmw-sch-dot { border-color: var(--mm-accent); background: var(--mm-accent-fill, var(--mm-accent)); }
+.mms-stage[data-look="ember"] .mmw-sch-now { background: var(--mm-accent-fill, var(--mm-accent)); color: #fff !important; }
+
+/* next moments: a cream card and a peach card, dark ink */
+.mms-stage[data-look="ember"] .mmw-nx li { border: 0; color: var(--em-ink); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 16px 36px rgba(0, 0, 0, .28); }
+.mms-stage[data-look="ember"] .mmw-nx li.is-feed { background: var(--em-cream); }
+.mms-stage[data-look="ember"] .mmw-nx li.is-sleep { background: var(--em-peach); }
+.mms-stage[data-look="ember"] .mmw-nx li :is(.mmw-nx-what, .mmw-nx-time) { color: var(--em-ink); }
+.mms-stage[data-look="ember"] .mmw-nx li .mmw-nx-in { color: color-mix(in srgb, var(--em-ink) 60%, transparent); }
+.mms-stage[data-look="ember"] .mmw-nx li .mmw-nx-icon { color: var(--mm-accent); }
+.mms-stage[data-look="ember"] .mmw-nx li.is-sleep .mmw-nx-icon { color: var(--em-ink); }
+.mms-stage[data-look="ember"] .mmw-nx-now { background: rgba(58, 34, 22, .35); }
+
+/* the household as the selected pill; growth and age as soft glass */
+.mms-stage[data-look="ember"] .mmw-glasshead-who { color: var(--em-ink); background: var(--em-cream); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mms-stage[data-look="ember"] :is(.mmw-gr-row, .mmw-baby-weeks) { background: rgba(255, 236, 220, .08); border-color: rgba(255, 230, 210, .14); }
+.mms-stage[data-look="ember"] .mmw-baby-head::before { background: var(--em-peach); color: var(--em-ink); font-weight: 400; }
+.mms-stage[data-look="ember"] .mmw-baby-weeks::before { background: var(--mm-accent-fill, var(--mm-accent)); }
+.mms-stage[data-look="ember"] .mmw-agenda-time::before { background: var(--mm-accent-fill, var(--mm-accent)); }
+.mms-stage[data-look="ember"] .mmw-tips li::before { background: var(--mm-accent-fill, var(--mm-accent)); }

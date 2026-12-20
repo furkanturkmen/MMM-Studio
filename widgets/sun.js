@@ -18,9 +18,11 @@ StudioWidgets.register("sun", {
 				if (now.getDate() !== day || fmt !== is12) {
 					day = now.getDate();
 					fmt = is12;
-					const sun = StudioCore.sunTimes(now, ctx.config.lat, ctx.config.lon);
-					$("[data-rise]").textContent = sun ? `↑ Sunrise ${time(sun.sunrise)}` : "";
-					$("[data-set]").textContent = sun ? `Sunset ${time(sun.sunset)} ↓` : "";
+					const { lat, lon } = ctx.config;
+					// no place set in config.js: no sunrise and sunset
+					const sun = Number.isFinite(lat) && Number.isFinite(lon) ? StudioCore.sunTimes(now, lat, lon) : null;
+					$("[data-rise]").textContent = sun ? `↑ ${StudioI18n.t("Sunrise")} ${time(sun.sunrise)}` : "";
+					$("[data-set]").textContent = sun ? `${StudioI18n.t("Sunset")} ${time(sun.sunset)} ↓` : "";
 				}
 				$("[data-pct]").textContent = Math.round(((now.getHours() * 60 + now.getMinutes()) / 1440) * 100);
 			}

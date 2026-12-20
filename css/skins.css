@@ -9,7 +9,7 @@
 .mms-restyle .clock .date {
 	order: 2;
 	font-family: var(--mm-font-label) !important;
-	font-size: 14px !important;
+	font-size: calc(14 * var(--mms-u)) !important;
 	letter-spacing: .04em;
 	text-transform: uppercase;
 	color: var(--mm-muted) !important;
@@ -22,9 +22,9 @@
 	line-height: .82;
 	color: var(--mm-ink) !important;
 }
-.mms-restyle[data-kind="cell"] .clock .time { font-size: 72px !important; }
-.mms-restyle[data-kind="half"] .clock .time { font-size: 132px !important; }
-.mms-restyle[data-kind="band"] .clock .time { font-size: 44px !important; }
+.mms-restyle[data-kind="cell"] .clock .time { font-size: calc(72 * var(--mms-u)) !important; }
+.mms-restyle[data-kind="half"] .clock .time { font-size: calc(132 * var(--mms-u)) !important; }
+.mms-restyle[data-kind="band"] .clock .time { font-size: calc(44 * var(--mms-u)) !important; }
 .mms-restyle .clock :is(.seconds, .clock-second-digital) {
 	margin-left: .06em;
 	font-size: .38em !important;
@@ -32,15 +32,15 @@
 	letter-spacing: 0;
 	color: var(--mm-accent) !important;
 }
-.mms-restyle .clock .week { order: 3; font-family: var(--mm-font-label) !important; font-size: 13px !important; text-transform: uppercase; color: var(--mm-muted) !important; }
-.mms-restyle .clock :is(.sun, .moon) { order: 4; font-family: var(--mm-font-label) !important; font-size: 13px !important; color: var(--mm-muted) !important; }
+.mms-restyle .clock .week { order: 3; font-family: var(--mm-font-label) !important; font-size: calc(13 * var(--mms-u)) !important; text-transform: uppercase; color: var(--mm-muted) !important; }
+.mms-restyle .clock :is(.sun, .moon) { order: 4; font-family: var(--mm-font-label) !important; font-size: calc(13 * var(--mms-u)) !important; color: var(--mm-muted) !important; }
 
 /* ---------- calendar ---------- */
 .mms-restyle .calendar table { width: 100%; }
 .mms-restyle .calendar tr.event > td { padding: 10px 0 !important; vertical-align: baseline; }
-.mms-restyle .calendar .symbol { width: 30px; padding-right: 10px !important; font-size: 16px; color: var(--mm-accent) !important; }
+.mms-restyle .calendar .symbol { width: 30px; padding-right: 10px !important; font-size: calc(16 * var(--mms-u)); color: var(--mm-accent) !important; }
 .mms-restyle .calendar .title {
-	font-size: 24px !important;
+	font-size: calc(24 * var(--mms-u)) !important;
 	font-weight: 500 !important;
 	letter-spacing: -.015em;
 	color: var(--mm-ink) !important;
@@ -48,7 +48,7 @@
 .mms-restyle .calendar .time {
 	padding-left: 16px !important;
 	font-family: var(--mm-font-label) !important;
-	font-size: 14px !important;
+	font-size: calc(14 * var(--mms-u)) !important;
 	letter-spacing: .02em;
 	text-align: right;
 	text-transform: uppercase;
@@ -58,13 +58,13 @@
 .mms-restyle .calendar .dateheader > td {
 	padding: 14px 0 6px !important;
 	font-family: var(--mm-font-label) !important;
-	font-size: 13px !important;
+	font-size: calc(13 * var(--mms-u)) !important;
 	letter-spacing: .04em;
 	text-transform: uppercase;
 	color: var(--mm-muted) !important;
 }
-.mms-restyle .calendar .location { font-family: var(--mm-font-label) !important; font-size: 13px !important; color: var(--mm-muted) !important; }
-.mms-restyle[data-kind="cell"] .calendar .title { font-size: 20px !important; }
+.mms-restyle .calendar .location { font-family: var(--mm-font-label) !important; font-size: calc(13 * var(--mms-u)) !important; color: var(--mm-muted) !important; }
+.mms-restyle[data-kind="cell"] .calendar .title { font-size: calc(20 * var(--mms-u)) !important; }
 
 /* ---------- weather (current + forecast) ---------- */
 .mms-restyle .weather .type-temp,
@@ -76,12 +76,12 @@
 	line-height: .85;
 	color: var(--mm-ink) !important;
 }
-.mms-restyle[data-kind="cell"] .weather :is(.type-temp, .large.light) { font-size: 72px !important; }
-.mms-restyle[data-kind="half"] .weather :is(.type-temp, .large.light) { font-size: 132px !important; }
+.mms-restyle[data-kind="cell"] .weather :is(.type-temp, .large.light) { font-size: calc(72 * var(--mms-u)) !important; }
+.mms-restyle[data-kind="half"] .weather :is(.type-temp, .large.light) { font-size: calc(132 * var(--mms-u)) !important; }
 .mms-restyle .weather .weathericon { color: var(--mm-accent) !important; }
 .mms-restyle .weather :is(.normal.medium, .medium, .feelslike) {
 	font-family: var(--mm-font-label) !important;
-	font-size: 14px !important;
+	font-size: calc(14 * var(--mms-u)) !important;
 	letter-spacing: .04em;
 	text-transform: uppercase;
 	color: var(--mm-muted) !important;
@@ -90,29 +90,29 @@
 .mms-restyle .weather .weather-forecast-row { padding: 9px 0; border-top: 1px solid var(--mm-line); opacity: 1 !important; }
 .mms-restyle .weather .day {
 	font-family: var(--mm-font-label) !important;
-	font-size: 14px !important;
+	font-size: calc(14 * var(--mms-u)) !important;
 	letter-spacing: .04em;
 	text-transform: uppercase;
 	color: var(--mm-muted) !important;
 }
-.mms-restyle .weather .max-temp { font-size: 22px !important; font-weight: 500 !important; color: var(--mm-ink) !important; }
-.mms-restyle .weather .min-temp { font-size: 22px !important; color: var(--mm-muted) !important; }
+.mms-restyle .weather .max-temp { font-size: calc(22 * var(--mms-u)) !important; font-weight: 500 !important; color: var(--mm-ink) !important; }
+.mms-restyle .weather .min-temp { font-size: calc(22 * var(--mms-u)) !important; color: var(--mm-muted) !important; }
 /* in a small cell: three days, so it stays readable instead of shrinking */
 .mms-restyle[data-kind="cell"] .weather .weather-forecast-row:nth-child(n+4) { display: none; }
 .mms-restyle[data-kind="cell"] .weather .weather-forecast-row { padding: 4px 0; }
-.mms-restyle[data-kind="cell"] .weather :is(.max-temp, .min-temp) { font-size: 18px !important; }
+.mms-restyle[data-kind="cell"] .weather :is(.max-temp, .min-temp) { font-size: calc(18 * var(--mms-u)) !important; }
 
 /* ---------- newsfeed ---------- */
 .mms-restyle .newsfeed .newsfeed-source {
 	font-family: var(--mm-font-label) !important;
-	font-size: 14px !important;
+	font-size: calc(14 * var(--mms-u)) !important;
 	letter-spacing: .04em;
 	text-transform: uppercase;
 	color: var(--mm-muted) !important;
 }
 .mms-restyle .newsfeed .newsfeed-title {
 	margin-top: 8px;
-	font-size: 30px !important;
+	font-size: calc(30 * var(--mms-u)) !important;
 	font-weight: var(--mm-head-weight) !important;
 	font-variation-settings: 'opsz' 96, 'wdth' var(--mm-wdth);
 	letter-spacing: -.02em;
@@ -120,8 +120,8 @@
 	color: var(--mm-ink) !important;
 	white-space: normal !important;
 }
-.mms-restyle[data-kind="cell"] .newsfeed .newsfeed-title { font-size: 22px !important; }
-.mms-restyle .newsfeed .newsfeed-desc { margin-top: 8px; font-size: 17px !important; line-height: 1.35; color: var(--mm-soft) !important; }
+.mms-restyle[data-kind="cell"] .newsfeed .newsfeed-title { font-size: calc(22 * var(--mms-u)) !important; }
+.mms-restyle .newsfeed .newsfeed-desc { margin-top: 8px; font-size: calc(17 * var(--mms-u)) !important; line-height: 1.35; color: var(--mm-soft) !important; }
 
 /* ---------- compliments ---------- */
 .mms-restyle .compliments :is(.thin, .xlarge, span) {
@@ -131,9 +131,9 @@
 	line-height: 1;
 	color: var(--mm-ink) !important;
 }
-.mms-restyle[data-kind="cell"] .compliments .xlarge { font-size: 34px !important; }
-.mms-restyle[data-kind="half"] .compliments .xlarge { font-size: 56px !important; }
-.mms-restyle[data-kind="band"] .compliments .xlarge { font-size: 30px !important; text-transform: uppercase; }
+.mms-restyle[data-kind="cell"] .compliments .xlarge { font-size: calc(34 * var(--mms-u)) !important; }
+.mms-restyle[data-kind="half"] .compliments .xlarge { font-size: calc(56 * var(--mms-u)) !important; }
+.mms-restyle[data-kind="band"] .compliments .xlarge { font-size: calc(30 * var(--mms-u)) !important; text-transform: uppercase; }
 
 /* Label-style parts keep their text in child elements, which restyle.css targets directly;
    give those children the label font too (icons excluded). */
@@ -141,3 +141,6 @@
 	:not(i, .fa, .fas, .far, [class*="fa-"], .wi, [class*="wi-"]) {
 	font-family: var(--mm-font-label) !important;
 }
+
+/* the time is set tight (line-height .82): room above it, so the raised seconds are not cut off at the tile edge */
+.mms-restyle .clock .time { padding-top: .1em; }

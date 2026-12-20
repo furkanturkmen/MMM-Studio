@@ -93,6 +93,9 @@
 .mmw-days.is-row .mmw-day { flex: 1 1 0; min-width: 0; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: calc(4 * var(--u)); padding: 0; border-top: 0; }
 .mmw-days.is-row .mmw-day-text { max-width: 100%; }
 .mmw-days.is-row .mmw-day-text { font-size: max(12px, calc(17 * var(--u))); }
+/* a narrow row: high over low, so the two temperatures never run into the next day */
+.mmw-days.is-row { gap: calc(14 * var(--u)); }
+.mmw-days.is-row .mmw-day-t { display: flex; flex-direction: column; line-height: 1.15; }
 .mms-tile[data-size="tall"] .mmw-weather-now { flex-direction: column; }
 
 .mmw-weather .mmp-section { font-size: max(11px, calc(15 * var(--u))); }
@@ -172,7 +175,7 @@
 .mmw-uptime-list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mmw-uptime-list li i { flex: none; width: 6px; height: 6px; border-radius: var(--mm-dot-radius); background: var(--mm-muted); }
 .mmw-uptime-list li.is-down { color: var(--mm-accent); }
-.mmw-uptime-list li.is-down i { background: var(--mm-accent); }
+.mmw-uptime-list li.is-down i { background: var(--mm-accent-fill, var(--mm-accent)); }
 
 /* strip: everything on one line */
 .mms-tile[data-size="strip"] .mmw-cell { --u: min(calc(100cqw / 700), calc(100cqh / 64)); flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(24 * var(--u)); }

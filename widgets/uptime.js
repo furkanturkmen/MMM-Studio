@@ -7,7 +7,7 @@
  */
 StudioWidgets.register("uptime", {
 	create (ctx) {
-		const label = `${ctx.number ? `${ctx.number} — ` : ""}Services`;
+		const label = `${ctx.number ? `${ctx.number} — ` : ""}${StudioI18n.t("Services")}`;
 		ctx.el.innerHTML = `
 			<div class="mmw-cell mmw-uptime">
 				<div class="cap label">${label}</div>
@@ -26,7 +26,7 @@ StudioWidgets.register("uptime", {
 			const side = $("[data-side]");
 			if (!data) {
 				$("[data-big]").textContent = "—";
-				side.textContent = error ? "Unavailable" : "";
+				side.textContent = error ? StudioI18n.t("Unavailable") : "";
 				return;
 			}
 			const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
@@ -34,11 +34,11 @@ StudioWidgets.register("uptime", {
 			$("[data-list]").innerHTML = monitors.map((m) => `<li class="${m.status === 0 ? "is-down" : ""}"><i></i><span>${esc(m.name)}</span></li>`).join("");
 			const down = data.down.length;
 			root.classList.toggle("is-alert", down > 0);
-			$("[data-big]").textContent = down ? `${down} down` : `${data.up}/${data.total}`;
+			$("[data-big]").textContent = down ? StudioI18n.t("{n} down", { n: down }) : `${data.up}/${data.total}`;
 			if (down) {
 				side.textContent = data.down.slice(0, 2).join(", ") + (down > 2 ? ` +${down - 2}` : "");
 			} else {
-				side.innerHTML = host ? `Up<span class="detail"><br>Load ${host.load.toFixed(1)} · RAM ${Math.round(host.memUsed * 100)}%</span>` : "Up";
+				side.innerHTML = host ? `${StudioI18n.t("Up")}<span class="detail"><br>${StudioI18n.t("Load {l} · RAM {r}%", { l: host.load.toFixed(1), r: Math.round(host.memUsed * 100) })}</span>` : StudioI18n.t("Up");
 			}
 		};
 

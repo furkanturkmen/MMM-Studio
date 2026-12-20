@@ -14,7 +14,7 @@
 	align-items: center;
 	justify-content: center;
 	overflow: hidden;
-	background: var(--mm-bg);
+	background: var(--mm-bg-fill, var(--mm-bg));
 	transition: background-color .4s ease;
 
 	/* theme tokens are set on this element by mirror-theme.js; fallbacks = Couture */
@@ -103,7 +103,7 @@
 .mms-portrait .mms-pages { bottom: 70px; }
 .mms-landscape .mms-pages { bottom: 46px; }
 .mms-pages i { display: block; width: 8px; height: 8px; border-radius: var(--mm-dot-radius); background: var(--mm-line); transition: background-color .3s ease; }
-.mms-pages i.is-on { background: var(--mm-accent); }
+.mms-pages i.is-on { background: var(--mm-accent-fill, var(--mm-accent)); }
 .mms-canvas { animation: mms-page-in .25s ease; }
 .mms-canvas.is-turning { opacity: 0; transition: opacity .15s ease; }
 @keyframes mms-page-in { from { opacity: 0; } to { opacity: 1; } }
@@ -113,7 +113,7 @@
 
 /* a tile's own style (settings.tileStyle) */
 .mms-tile.is-waiting { visibility: hidden; } /* "only when ...": nothing to show now; its room stays */
-.mms-tile.no-label :is(.mmp-section, .mms-host-label, .mmw-cell .cap, .mmw-weather-top > span:first-child) { display: none; }
+.mms-tile.no-label :is(.mmp-section, .mms-host-label, .mmw-cell .cap, .mmw-weather-top > span:first-child, .mmw-baby .cap, .mmw-babyphoto .cap, .mmw-bb > .cap) { display: none; }
 .mms-tile.is-dim { opacity: calc(var(--mm-dim) * .5); }
 .mms-tile.no-rules { border-left-color: transparent; }
 .mms-tile.no-rules::before, .mms-tile.no-rules::after { display: none; }

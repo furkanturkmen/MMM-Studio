@@ -4,7 +4,7 @@
  */
 StudioWidgets.register("zone", {
 	create (ctx) {
-		ctx.el.innerHTML = "<div class=\"mmp-zone\"><span>[ Reflection zone ]</span></div>";
+		ctx.el.innerHTML = `<div class="mmp-zone"><span>[ ${StudioI18n.t("Reflection zone")} ]</span></div>`;
 		return {};
 	}
 });

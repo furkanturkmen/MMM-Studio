@@ -53,8 +53,8 @@ body.mms-editing .region:not(.fullscreen) { visibility: hidden; }
 
 /* side panel */
 .mms-edit-panel {
-	position: fixed; top: 84px; right: 16px; bottom: 16px; z-index: 1001; width: 340px;
-	overflow-y: auto; padding: 20px;
+	position: fixed; top: 84px; right: 16px; bottom: 16px; z-index: 1001; box-sizing: border-box; width: 340px; max-width: calc(100vw - 32px);
+	overflow-x: hidden; overflow-y: auto; padding: 20px;
 	border: 1px solid var(--ed-line); border-radius: 18px; background: rgba(20, 20, 20, .94);
 	box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
 }
@@ -129,6 +129,7 @@ body.mms-editing .region:not(.fullscreen) { visibility: hidden; }
 .mms-edit-color input { width: 32px; height: 32px; padding: 0; border: 1px solid var(--ed-line-2); border-radius: 8px; background: none; cursor: pointer; }
 .mms-edit-color span { flex: 1; font-size: 15px; }
 .mms-edit-color code { font-size: 12px; color: var(--ed-muted); }
+.mms-edit-mini { height: 28px; padding: 0 10px; border: 1px solid var(--ed-line-2); border-radius: 8px; background: transparent; color: var(--ed-text); font: inherit; font-size: 12px; cursor: pointer; }
 .mms-edit-select { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 13px; color: var(--ed-muted); }
 .mms-edit-select select {
 	height: 42px; padding: 0 10px; border: 1px solid var(--ed-line-2); border-radius: 10px;
@@ -165,3 +166,30 @@ body.mms-editing .region:not(.fullscreen) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
 	.mms-edit-toggle i, .mms-edit-toggle i::after { transition: none; }
 }
+
+/* colour rows and the picker (lib/colors.js) */
+.mms-edit-colorrow { display: flex; align-items: center; gap: 8px; }
+button.mms-edit-color { flex: 1; width: 100%; padding: 0; border-left: 0; border-right: 0; border-bottom: 0; background: none; color: var(--ed-text); font: inherit; text-align: left; }
+.mms-edit-color .mms-edit-chip { position: relative; flex: none; width: 32px; height: 32px; border-radius: 8px; overflow: hidden; border: 1px solid var(--ed-line-2); background: repeating-conic-gradient(#888 0 25%, #ccc 0 50%) 0 0 / 10px 10px; }
+.mms-edit-chip i { position: absolute; inset: 0; }
+.mms-edit-picker { padding: 8px 0 14px; }
+.mms-edit-panel .scp { display: grid; gap: 10px; }
+.mms-edit-panel .scp-top { display: flex; gap: 10px; }
+.mms-edit-panel .scp-swatch { position: relative; flex: 1; height: 56px; border-radius: 10px; overflow: hidden; border: 1px solid var(--ed-line-2); background: repeating-conic-gradient(#888 0 25%, #ccc 0 50%) 0 0 / 14px 14px; }
+.mms-edit-panel .scp-swatch i { position: absolute; inset: 0; }
+.mms-edit-panel .scp-wheel { position: relative; display: grid; place-items: center; width: 90px; border-radius: 10px; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); color: #fff; font-size: 12px; font-weight: 600; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); cursor: pointer; }
+.mms-edit-panel .scp-wheel input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.mms-edit-panel .scp-alpha { display: grid; gap: 6px; font-size: 13px; color: var(--ed-muted); }
+.mms-edit-panel .scp-alpha span { display: flex; justify-content: space-between; }
+.mms-edit-panel .scp-alpha input { width: 100%; }
+.mms-edit-panel .scp-fmt { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--ed-line); border-radius: 12px; background: var(--ed-sunk); }
+.mms-edit-panel .scp-fmt button { flex: 1; height: 32px; border: 0; border-radius: 9px; background: transparent; color: var(--ed-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.mms-edit-panel .scp-fmt button[aria-pressed="true"] { background: var(--ed-text); color: #000; }
+.mms-edit-panel .scp-text { display: grid; gap: 4px; }
+.mms-edit-panel .scp-text input { height: 40px; padding: 0 10px; border: 1px solid var(--ed-line-2); border-radius: 10px; background: transparent; color: var(--ed-text); font-family: ui-monospace, monospace; font-size: 14px; }
+.mms-edit-panel .scp-text small { min-height: 1em; font-size: 12px; color: #ff8a80; }
+.mms-edit-panel .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.mms-edit-overlay { display: flex; align-items: center; gap: 10px; }
+.mms-edit-overlay input[type="color"] { flex: none; width: 36px; height: 36px; padding: 0; border: 0; background: none; }
+.mms-edit-overlay input[type="range"] { flex: 1; min-width: 0; }

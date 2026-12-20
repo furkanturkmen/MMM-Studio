@@ -1,0 +1,184 @@
+/*
+ * baby.css — the Baby and Baby photo widgets (data from MMM-BabyMirror), after
+ * the user's "Baby X" e-ink display: centred, a name in the accent, numbers with
+ * their unit in the accent, short ornament dashes and thin dividers.
+ * --u is one pixel of the design (520 x 400 for the full view), set per size class.
+ */
+
+/* ---------- Baby: name, age, length, weight ---------- */
+.mmw-baby {
+	--u: min(calc(100cqw / 520), calc(100cqh / 400));
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: calc(30 * var(--u));
+	text-align: center;
+	min-width: 0;
+}
+.mmw-baby-head { display: flex; flex-direction: column; align-items: center; gap: calc(12 * var(--u)); min-width: 0; }
+.mmw-baby .cap { font-size: max(11px, calc(14 * var(--u))); font-weight: 800; letter-spacing: .42em; padding-left: .42em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.mmw-baby-name {
+	max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	font-size: calc(76 * var(--u)); line-height: 1.2; letter-spacing: .04em; color: var(--mm-accent); margin: calc(-6 * var(--u)) 0; /* room for descenders (the y) without moving the lines around it */
+}
+.mmw-baby-born { display: flex; align-items: center; justify-content: center; gap: calc(14 * var(--u)); max-width: 100%; font-size: calc(21 * var(--u)); letter-spacing: .06em; color: var(--mm-soft); }
+.mmw-baby-born span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mmw-baby-born i { flex: none; display: block; width: calc(28 * var(--u)); height: max(2px, calc(2 * var(--u))); background: var(--mm-line); }
+
+.mmw-baby-stats {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
+	gap: 0 calc(12 * var(--u));
+}
+.mmw-baby-stat { display: flex; flex-direction: column; align-items: center; gap: calc(10 * var(--u)); min-width: 0; }
+.mmw-baby-stat > .label { font-size: max(11px, calc(13 * var(--u))); font-weight: 800; letter-spacing: .36em; padding-left: .36em; }
+.mmw-baby-num { display: flex; align-items: baseline; justify-content: center; gap: calc(8 * var(--u)); white-space: nowrap; }
+.mmw-baby-num b { font-size: calc(80 * var(--u)); line-height: 1; letter-spacing: -.01em; color: var(--mm-ink); }
+.mmw-baby-num em { font-style: normal; font-size: calc(26 * var(--u)); color: var(--mm-accent); }
+.mmw-baby-dec { display: inline-block; width: .11em; height: .11em; margin: 0 .05em 0 .06em; border-radius: 50%; background: currentColor; }
+.mmw-baby-detail { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mm-font-label); font-size: max(11px, calc(13 * var(--u))); font-weight: 700; letter-spacing: .06em; color: var(--mm-muted); }
+.mmw-baby-div { display: block; width: max(2px, calc(2 * var(--u))); height: calc(88 * var(--u)); border-radius: 1px; background: var(--mm-line); }
+.mmw-baby.is-empty .mmw-baby-stats { display: none; }
+.mmw-baby.is-empty .mmw-baby-name { color: var(--mm-muted); }
+
+/* tall: the stats under each other, dividers across */
+.mms-tile[data-size="tall"] .mmw-baby { --u: min(calc(100cqw / 260), calc(100cqh / 760)); }
+.mms-tile[data-size="tall"] .mmw-baby-stats { grid-template-columns: minmax(0, 1fr); gap: calc(22 * var(--u)) 0; justify-items: center; }
+.mms-tile[data-size="tall"] .mmw-baby-div { width: calc(60 * var(--u)); height: 2px; }
+.mms-tile[data-size="tall"] .mmw-baby-born { flex-direction: column; gap: calc(8 * var(--u)); }
+.mms-tile[data-size="tall"] .mmw-baby-born span { white-space: normal; }
+
+/* big but upright (a whole portrait screen): the stats under each other, as large as the width allows */
+@container (max-aspect-ratio: 3/4) and (min-width: 400px) {
+	.mmw-baby { --u: min(calc(100cqw / 520), calc(100cqh / 1000)); gap: calc(56 * var(--u)); }
+	.mmw-baby-stats { grid-template-columns: minmax(0, 1fr); gap: calc(34 * var(--u)) 0; justify-items: center; }
+	.mmw-baby-div { width: calc(56 * var(--u)); height: max(2px, calc(2 * var(--u))); }
+	.mmw-baby-num b { font-size: calc(110 * var(--u)); }
+	.mmw-baby-num em { font-size: calc(34 * var(--u)); }
+}
+
+/* small: name and age */
+.mms-tile[data-size="s"] .mmw-baby { --u: min(calc(100cqw / 300), calc(100cqh / 230)); gap: calc(16 * var(--u)); }
+.mms-tile[data-size="s"] .mmw-baby :is(.mmw-baby-born, .mmw-baby-div, [data-stat="length"], [data-stat="weight"], [data-stat="age"] > .label) { display: none; }
+.mms-tile[data-size="s"] .mmw-baby-stats { grid-template-columns: minmax(0, 1fr); }
+.mms-tile[data-size="s"] .mmw-baby-name { font-size: calc(46 * var(--u)); }
+.mms-tile[data-size="s"] .mmw-baby-num b { font-size: calc(64 * var(--u)); }
+
+/* wide but low: the name beside the stats */
+.mms-tile[data-size="wide"] .mmw-baby { --u: min(calc(100cqw / 980), calc(100cqh / 230)); flex-direction: row; align-items: center; gap: calc(40 * var(--u)); }
+.mms-tile[data-size="wide"] .mmw-baby-head { flex: 0 1 38%; }
+.mms-tile[data-size="wide"] .mmw-baby-stats { flex: 1; }
+
+/* strip: one line */
+.mms-tile[data-size="strip"] .mmw-baby { --u: min(calc(100cqw / 1000), calc(100cqh / 90)); flex-direction: row; align-items: center; gap: calc(36 * var(--u)); }
+.mms-tile[data-size="strip"] .mmw-baby :is(.cap, .mmw-baby-born, .mmw-baby-stat > .label, .mmw-baby-detail) { display: none; }
+.mms-tile[data-size="strip"] .mmw-baby-name { font-size: calc(54 * var(--u)); }
+.mms-tile[data-size="strip"] .mmw-baby-stats { flex: 1; }
+.mms-tile[data-size="strip"] .mmw-baby-num b { font-size: calc(54 * var(--u)); }
+.mms-tile[data-size="strip"] .mmw-baby-num em { font-size: max(13px, calc(28 * var(--u))); }
+.mms-tile[data-size="strip"] .mmw-baby-div { height: calc(44 * var(--u)); }
+
+/* ---------- Baby photo ---------- */
+.mmw-babyphoto {
+	--u: min(calc(100cqw / 480), calc(100cqh / 480));
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: calc(14 * var(--u));
+	min-width: 0;
+}
+.mmw-babyphoto .cap { font-size: max(11px, calc(14 * var(--u))); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-babyphoto-frame { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: var(--mm-bar-radius); isolation: isolate; }
+/* two layers: the next photo is loaded underneath, then fades in over the one on screen */
+.mmw-babyphoto-frame img { position: absolute; inset: 0; display: none; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.06); opacity: 0; transition: opacity 1.2s ease; }
+.mmw-babyphoto.has-photo img { display: block; }
+.mmw-babyphoto-frame img.is-on { opacity: 1; z-index: 1; }
+.mmw-babyphoto-tint { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .mmw-babyphoto-frame img { transition: none; } }
+/* the accent laid over the black-and-white photo: a duotone that follows the theme */
+.mmw-babyphoto-tint { position: absolute; inset: 0; display: none; background: var(--mm-accent-fill, var(--mm-accent)); mix-blend-mode: color; pointer-events: none; }
+.mmw-babyphoto.has-photo .mmw-babyphoto-tint { display: block; }
+.mmw-babyphoto-none { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(14 * var(--u)); border: 2px dashed var(--mm-line); border-radius: var(--mm-bar-radius); color: var(--mm-muted); text-align: center; padding: 12px; }
+.mmw-babyphoto-none svg { width: max(28px, calc(44 * var(--u))); height: max(28px, calc(44 * var(--u))); color: var(--mm-accent); }
+.mmw-babyphoto-none .label { font-size: max(11px, calc(13 * var(--u))); letter-spacing: .2em; }
+.mmw-babyphoto.has-photo .mmw-babyphoto-none { display: none; }
+.mmw-babyphoto-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.mmw-babyphoto-line .head { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(34 * var(--u)); color: var(--mm-accent); }
+.mmw-babyphoto-line .label { flex: none; font-size: max(11px, calc(14 * var(--u))); }
+/* small tiles: just the photo */
+.mms-tile:is([data-size="s"], [data-size="strip"]) .mmw-babyphoto :is(.cap, .mmw-babyphoto-line) { display: none; }
+
+/* ---------- growth, development, day plan, next, tips (widgets/babyplan.js) ---------- */
+/* --u: one pixel of a 300 x 220 cell; type follows the tile's width */
+.mmw-bb { --u: clamp(.8px, calc(100cqw / 300), 1.45px); height: 100%; display: flex; flex-direction: column; gap: calc(14 * var(--u)); min-width: 0; }
+.mmw-bb > .cap { font-size: clamp(11px, calc(13 * var(--u)), 15px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-bb-body { flex: 1; min-height: 0; overflow: hidden; } /* scrolls when there is more (MMM-Studio.js) */
+.mmw-bb-none { margin: 0; font-size: max(11px, calc(12 * var(--u))); }
+.mmw-bb-foot { margin: calc(8 * var(--u)) 0 0; font-size: max(11px, calc(12 * var(--u))); }
+.mmw-bb ul, .mmw-bb ol { margin: 0; padding: 0; list-style: none; }
+
+/* growth: a row per measure, the change in the accent */
+.mmw-gr { display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+.mmw-gr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(calc(64 * var(--u)), auto); align-items: baseline; gap: calc(10 * var(--u)); }
+.mmw-gr-row > .label { font-size: max(11px, calc(12 * var(--u))); }
+.mmw-gr-val { white-space: nowrap; }
+.mmw-gr-val b { font-size: calc(34 * var(--u)); line-height: 1; color: var(--mm-ink); }
+.mmw-gr-val em { margin-left: calc(4 * var(--u)); font-style: normal; font-size: calc(15 * var(--u)); color: var(--mm-accent); }
+.mmw-gr-delta { text-align: right; white-space: nowrap; font-family: var(--mm-font-label); font-size: max(11px, calc(13 * var(--u))); color: var(--mm-accent); }
+
+/* development */
+.mmw-ms { display: flex; flex-direction: column; gap: calc(10 * var(--u)); }
+.mmw-ms li { display: flex; flex-direction: column; gap: calc(3 * var(--u)); }
+.mmw-ms-text { font-size: calc(20 * var(--u)); line-height: 1.15; color: var(--mm-ink); }
+.mmw-ms .label { font-size: max(11px, calc(11 * var(--u))); }
+
+/* day plan: a line of dots down the left, what's done ticked, now in the accent */
+.mmw-sch { position: relative; display: flex; flex-direction: column; }
+.mmw-sch li { position: relative; display: grid; grid-template-columns: calc(14 * var(--u)) max-content calc(22 * var(--u)) minmax(0, 1fr) auto; align-items: center; gap: calc(10 * var(--u)); padding: calc(6 * var(--u)) calc(8 * var(--u)); border-radius: var(--mm-bar-radius); font-size: calc(15 * var(--u)); color: var(--mm-soft); }
+.mmw-sch li + li::before { content: ""; position: absolute; left: calc(14 * var(--u)); top: calc(-8 * var(--u)); height: calc(16 * var(--u)); width: max(1px, calc(1.5 * var(--u))); background: var(--mm-line); }
+.mmw-sch-dot { width: calc(12 * var(--u)); height: calc(12 * var(--u)); border-radius: 50%; border: max(1px, calc(1.5 * var(--u))) solid var(--mm-muted); }
+.mmw-sch li.is-done .mmw-sch-dot { border-color: var(--mm-accent); background: var(--mm-accent-fill, var(--mm-accent)); }
+.mmw-sch li.is-done { color: var(--mm-muted); }
+.mmw-sch-time { font-family: var(--mm-font-label); font-size: max(11px, calc(13 * var(--u))); white-space: nowrap; }
+.mmw-sch-icon { display: flex; color: var(--mm-accent); }
+.mmw-sch-icon svg, .mmw-nx-icon svg { width: 100%; height: auto; }
+.mmw-sch-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mmw-sch li.is-now { color: var(--mm-accent-ink); background: var(--mm-accent-fill, var(--mm-accent)); }
+.mmw-sch li.is-now .mmw-sch-dot { border-color: var(--mm-accent-ink); background: var(--mm-accent-ink); }
+.mmw-sch li.is-now .mmw-sch-icon { color: var(--mm-accent-ink); }
+.mmw-sch-now { padding: calc(2 * var(--u)) calc(8 * var(--u)); border-radius: 999px; border: 1px solid currentColor; font-size: max(10px, calc(11 * var(--u))); color: inherit !important; }
+
+/* next: the next feeding and sleep */
+.mmw-nx { display: flex; flex-direction: column; gap: calc(10 * var(--u)); }
+.mmw-nx li { display: grid; grid-template-columns: calc(26 * var(--u)) minmax(0, 1fr); align-items: center; gap: calc(12 * var(--u)); }
+.mmw-nx-icon { display: flex; color: var(--mm-accent); }
+.mmw-nx-text { display: flex; flex-direction: column; gap: calc(2 * var(--u)); min-width: 0; }
+.mmw-nx-what { font-family: var(--mm-font-label); font-size: max(11px, calc(12 * var(--u))); color: var(--mm-muted); }
+.mmw-nx-time { font-weight: var(--mm-head-weight); font-size: calc(22 * var(--u)); line-height: 1.05; color: var(--mm-ink); }
+.mmw-nx-text .label { font-size: max(11px, calc(12 * var(--u))); }
+
+/* tips */
+.mmw-tips { display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+.mmw-tips li { position: relative; padding-left: calc(16 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1.3; color: var(--mm-soft); }
+.mmw-tips li::before { content: ""; position: absolute; left: 0; top: .55em; width: calc(6 * var(--u)); height: calc(6 * var(--u)); border-radius: 50%; background: var(--mm-accent-fill, var(--mm-accent)); }
+
+/* ---------- whole items only (widgets/babycommon.js fitWhole): what is left out, in one quiet line ---------- */
+.mmw-bb .is-cut { display: none !important; }
+.mmw-bb .mmw-more { display: block; padding: calc(4 * var(--u)) calc(8 * var(--u)); font-size: max(12px, calc(13 * var(--u))); color: var(--mm-muted); }
+.mmw-bb .mmw-more::before { display: none; }
+.mmw-tips .mmw-more { padding-left: calc(16 * var(--u)); }
+
+/* ---------- next moments: what is on now, above the next feeding and sleep ---------- */
+.mmw-nx-now { display: flex; align-items: center; gap: calc(10 * var(--u)); margin: 0 0 calc(12 * var(--u)); padding-bottom: calc(10 * var(--u)); border-bottom: 1px solid var(--mm-line); }
+.mmw-nx-now-icon { display: flex; flex: none; width: calc(24 * var(--u)); color: var(--mm-accent); }
+.mmw-nx-now-icon svg { width: 100%; height: auto; }
+.mmw-nx-now b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--mm-head-weight); font-size: calc(20 * var(--u)); color: var(--mm-ink); }
+.mmw-nx-now .label { flex: none; font-size: max(12px, calc(13 * var(--u))); color: var(--mm-muted); }
+
+/* the stats tile drops length and weight when a Growth tile shows them already */
+.mms-stage:has(.mms-tile .mmw-babygrowth) .mmw-baby :is([data-stat="length"], [data-stat="weight"], .mmw-baby-div) { display: none; }
+.mmw-bb .mmw-nx-now.is-cut { display: none !important; }
+.mmw-bb-body.is-tight .mmw-nx-icon { display: none; }
+.mmw-bb-body.is-tight .mmw-nx li { grid-template-columns: minmax(0, 1fr); }

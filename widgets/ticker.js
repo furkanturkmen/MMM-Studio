@@ -16,10 +16,10 @@ StudioWidgets.register("ticker", {
 		const items = () => {
 			const out = [];
 			const w = ctx.data("weather")?.data;
-			if (w?.rain) out.push(w.rain.now ? "Rain right now — take an umbrella" : `Rain from ${w.rain.at} — take an umbrella`);
-			else if (w && w.temp != null) out.push(w.high != null ? `${w.text}, ${w.temp}° — high of ${w.high}° today` : `${w.text}, ${w.temp}°`);
+			if (w?.rain) out.push(w.rain.now ? StudioI18n.t("Rain right now — take an umbrella") : StudioI18n.t("Rain from {at} — take an umbrella", { at: w.rain.at }));
+			else if (w && w.temp != null) out.push(w.high != null ? StudioI18n.t("{text}, {temp}° — high of {high}° today", { text: StudioI18n.t(w.text), temp: w.temp, high: w.high }) : `${StudioI18n.t(w.text)}, ${w.temp}°`);
 			const up = ctx.data("services")?.data;
-			if (up?.down.length) out.push(`Down: ${up.down.join(", ")}`);
+			if (up?.down.length) out.push(StudioI18n.t("Down: {list}", { list: up.down.join(", ") }));
 			for (const h of ctx.data("headlines")?.data?.items || []) out.push({ soft: h.title });
 			return out;
 		};

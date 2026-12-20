@@ -1,4 +1,4 @@
-/* global Module, MM, MirrorTheme, StudioCore, StudioShapes, StudioWidgets */
+/* global Module, MM, MirrorTheme, StudioCore, StudioShapes, StudioWidgets, StudioI18n */
 /*
  * MMM-Studio — theming and layout engine.
  *
@@ -14,7 +14,9 @@
  */
 (function () {
 	// what scrolls when it holds more than fits: text modules shown In theme, and the widgets' lists
-	const SCROLLABLE = ".mms-host-body, .mmw-agenda-list, .mmw-ticker-list, .mmw-uptime-list, .mmw-days";
+	const SCROLLABLE = ".mms-host-body, .mmw-agenda-list, .mmw-ticker-list, .mmw-uptime-list, .mmw-days, .mmw-bb-body";
+	// lists lower than this (design px; a tile of a row or two) scroll a line at a time instead of gliding
+	const SHORT_LIST = 220;
 
 	Module.register("MMM-Studio", {
 		defaults: {
@@ -23,9 +25,9 @@
 			allowConfigEdit: false, // let the phone page edit other modules' settings in config.js (restarts MagicMirror)
 			edit: true,             // edit the layout on the mirror itself: an Edit button shows when the mouse moves (or press E)
 			title: "Mirror/OS — Vol.01",
-			locale: "en-GB",
-			lat: 52.3676,           // Amsterdam
-			lon: 4.9041
+			locale: "", // date and number format; empty: MagicMirror's own `locale` (config.js)
+			lat: null,              // where the mirror hangs, for sunrise and sunset: set both in config.js
+			lon: null
 			// plus any key of StudioCore.DEFAULTS as an initial setting (preset, accent, layout, slots, ...)
 		},
 
@@ -33,9 +35,15 @@
 			return [
 				this.file("theme/mirror-theme.js"),
 				this.file("lib/studio-core.js"),
+				this.file("lib/i18n.js"),
+				this.file("lib/i18n-nl.js"),
+				this.file("lib/i18n-ui-nl.js"),
 				this.file("lib/shapes.js"),
 				this.file("lib/widgets.js"),
 				this.file("lib/editor.js"),
+				this.file("lib/liquid.js"),
+				this.file("lib/colors.js"),
+				this.file("widgets/fit.js"),
 				this.file("widgets/header.js"),
 				this.file("widgets/clock.js"),
 				this.file("widgets/greeting.js"),
@@ -43,18 +51,28 @@
 				this.file("widgets/footer.js"),
 				this.file("widgets/weather.js"),
 				this.file("widgets/agenda.js"),
+				this.file("widgets/calendar.js"),
 				this.file("widgets/nowplaying.js"),
+				this.file("widgets/spotify.js"),
 				this.file("widgets/uptime.js"),
 				this.file("widgets/ticker.js"),
+				this.file("widgets/babystats.js"),
+				this.file("widgets/babyphoto.js"),
+				this.file("widgets/babycommon.js"),
+				this.file("widgets/babyplan.js"),
 				this.file("widgets/zone.js")
 			];
 		},
 
 		getStyles () {
-			return [this.file("css/fonts.css"), this.file("css/studio.css"), this.file("css/widgets.css"), this.file("css/sizes.css"), this.file("css/restyle.css"), this.file("css/skins.css"), this.file("css/editor.css")];
+			return [this.file("css/fonts.css"), this.file("css/studio.css"), this.file("css/widgets.css"), this.file("css/sizes.css"), this.file("css/restyle.css"), this.file("css/skins.css"), this.file("css/baby.css"), this.file("css/nursery.css"), this.file("css/glass.css"), this.file("css/frame.css"), this.file("css/soft.css"), this.file("css/editor.css")];
 		},
 
 		start () {
+			// MagicMirror's language (config.js) for every text MMM-Studio draws; its locale for dates
+			const mm = typeof config !== "undefined" ? config : {}; // eslint-disable-line no-undef
+			StudioI18n.use(mm.language);
+			this.locale = this.config.locale || mm.locale || StudioI18n.locale();
 			this.settings = StudioCore.sanitize(this.initialSettings());
 			this.instances = {};
 			this.layoutKey = "";
@@ -85,6 +103,9 @@
 				this.stage.className = "mms-stage";
 				this.setupScrolling();
 				this.render();
+				// the stage changes size without a window resize too (the editor opening and
+				// closing moves its edges): fit the layout to it whenever it does
+				if (typeof ResizeObserver === "function") new ResizeObserver(() => this.fit()).observe(this.stage);
 			}
 			return this.stage;
 		},
@@ -232,9 +253,43 @@
 			this.receive({ source: id, shape: src.shape, data, at: Date.now() });
 		},
 
+		/*
+		 * Album art as the whole background (settings.albumBackdrop): while music plays, the
+		 * cover of the song fills the stage behind the tiles, blurred and darkened (css/widgets.css).
+		 * A new song fades over the old one; when the music stops the background comes back.
+		 */
+		albumBackdrop () {
+			if (!this.stage) return;
+			const feed = Object.values(this.feeds).find((f) => f.shape === "music" && f.data?.playing);
+			const art = this.settings.albumBackdrop && feed ? StudioWidgets.spotifyArt?.(feed.data.playing.image) || "" : "";
+			let layer = this.stage.querySelector(":scope > .mms-albumbg");
+			if (!layer) {
+				layer = document.createElement("div");
+				layer.className = "mms-albumbg";
+				layer.setAttribute("aria-hidden", "true");
+				this.stage.prepend(layer);
+			}
+			this.stage.classList.toggle("has-album", Boolean(art));
+			if (!art || layer.dataset.art === art) return;
+			layer.dataset.art = art;
+			// load first, then fade the new cover in over the old one
+			const img = new Image();
+			img.onload = () => {
+				if (layer.dataset.art !== art) return;
+				const pic = document.createElement("i");
+				pic.style.backgroundImage = `url("${art}")`;
+				layer.append(pic);
+				requestAnimationFrame(() => pic.classList.add("is-in"));
+				const old = [...layer.children].slice(0, -1);
+				setTimeout(() => old.forEach((o) => o.remove()), 1600);
+			};
+			img.src = art;
+		},
+
 		/* New data for a source: keep it and hand it to every widget bound to it. */
 		receive (payload) {
 			this.feeds[payload.source] = payload;
+			if (payload.shape === "music") this.albumBackdrop();
 			for (const [id, inst] of Object.entries(this.instances)) {
 				for (const [shape, sourceId] of Object.entries(inst.bound || {})) {
 					if (sourceId !== payload.source) continue;
@@ -310,7 +365,11 @@
 			}
 		},
 
-		/* Tiles set to scroll by themselves: about 16 px a second, a pause at the end, back to the top. */
+		/*
+		 * Tiles set to scroll by themselves, a pause at the end, then back to the top.
+		 * A tall list glides (about 16 px a second). A short one (a tile of a row or two)
+		 * steps a line at a time and rests on each, so it never stops on half a line.
+		 */
 		roll () {
 			if (this.editor?.active || !this.canvas) return;
 			const now = Date.now();
@@ -319,13 +378,19 @@
 				const tile = this.canvas.querySelector(`[data-slot="${id}"]`);
 				for (const el of tile ? tile.querySelectorAll(SCROLLABLE) : []) {
 					if (el.scrollHeight <= el.clientHeight + 2 || now < (el.__pause || 0)) continue;
+					const end = el.scrollHeight - el.clientHeight;
 					if (el.__toTop) {
 						el.__toTop = false;
 						el.scrollTo({ top: 0, behavior: "smooth" });
 						el.__pause = now + 4000;
-					} else if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) {
+					} else if (el.scrollTop >= end - 1) {
 						el.__toTop = true; // at the end: a moment to read, then back up
 						el.__pause = now + 4000;
+					} else if (el.clientHeight < SHORT_LIST) {
+						// the next line below the top one: its top becomes the top
+						const next = this.lineTops(el).find((y) => y > el.scrollTop + 2);
+						el.scrollTo({ top: Math.min(end, next ?? end), behavior: "smooth" });
+						el.__pause = now + 2500;
 					} else {
 						el.__acc = (el.__acc || 0) + 0.8;
 						const step = Math.floor(el.__acc);
@@ -337,18 +402,95 @@
 			}
 		},
 
+		/*
+		 * Where each line of text starts in a scrolling list, in its own scroll pixels: the
+		 * stops for stepping. Read from the text itself, so it works for any module's markup.
+		 */
+		lineTops (el) {
+			const k = this.canvasScale || 1;
+			const top = el.getBoundingClientRect().top;
+			const tops = [];
+			const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.data.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+			const range = document.createRange();
+			for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+				range.selectNodeContents(n);
+				for (const r of range.getClientRects()) if (r.height) tops.push(Math.round((r.top - top) / k + el.scrollTop));
+			}
+			tops.sort((a, b) => a - b);
+			// text side by side (a name and its numbers) is one line: keep the first of tops within a few pixels
+			return tops.filter((y, i) => i === 0 || y - tops[i - 1] > 6);
+		},
+
 		/* Rebuild slots only when the layout or a slot assignment changed; otherwise just restyle. */
 		render () {
 			if (!this.stage) return;
+			this.applyLook();
+			this.renderTiles();
+		},
+
+		/*
+		 * Only the look: colours, gradients, glass, background, overlay. Cheap enough to run on
+		 * every move of a colour wheel or slider (the editor's live preview); widgets, layout and
+		 * fitting are left as they are (render() does those).
+		 */
+		applyLook () {
+			if (!this.stage) return;
 			const theme = this.theme();
 			MirrorTheme.applyTheme(this.stage, theme);
+			// a second accent or background colour makes that colour a gradient (StudioCore.gradientVars)
+			for (const [k, v] of Object.entries(StudioCore.gradientVars(Object.assign({}, theme.settings, { accent2: this.settings.accent2, background2: this.settings.background2, accentInk: this.settings.accentInk, alpha: this.settings.alpha })))) this.stage.style.setProperty(k, v);
+			this.stage.toggleAttribute("data-on-accent", Boolean(this.settings.accentInk)); // css/frame.css
+			// Frostiness (0 = the look's own glass, 1..100 = from clear to milky): css/frame.css
+			const frost = Number(this.settings.frost) || 0;
+			this.stage.toggleAttribute("data-frost", frost > 0);
+			this.stage.style.setProperty("--frost", String(frost / 100));
 			// the "Clock size" setting as a plain number, for widgets sized by their tile
 			this.stage.style.setProperty("--mms-scale", String(this.settings.scale || 1));
 			this.stage.dataset.minutes = theme.settings.minutes; // outlined minutes are drawn differently (css/widgets.css)
+			this.stage.dataset.corners = theme.settings.corners; // square corners for glass too (css/frame.css)
+			// css/nursery.css and css/glass.css redraw for their style; the photo frame is drawn by
+			// glass.css too, with css/frame.css on top (data-frame); so is the soft style (css/soft.css, data-soft)
+			const style = this.settings.style || "poster";
+			this.stage.dataset.style = style === "frame" || style === "soft" ? "glass" : style;
+			this.stage.toggleAttribute("data-frame", style === "frame");
+			this.stage.toggleAttribute("data-soft", style === "soft");
+			// a light background (Lavender, Sand, Peach) draws glass light: milky cards, dark ink
+			this.stage.dataset.tone = StudioCore.isLight(theme.settings.background) ? "light" : "dark";
+			// how glass is drawn: frosted, Liquid Glass (lib/liquid.js) or visionOS (css/glass.css)
+			this.stage.dataset.look = style === "glass" ? StudioCore.glassLook(this.settings.preset) : "";
+			this.stage.toggleAttribute("data-liquid", this.stage.dataset.look === "liquid");
+			// the glass style's own background photo (blurred behind the cards, css/glass.css); else its gradient
+			this.stage.style.setProperty("--mms-wallpaper", this.settings.wallpaper ? `url("/MMM-Studio/image/${this.settings.wallpaper}")` : "none");
+			this.stage.classList.toggle("has-wallpaper", Boolean(this.settings.wallpaper));
 
+			this.albumBackdrop();
+			// a colour over the background (settings.overlay, overlayColor): above the photo and the album art, under the tiles
+			let veil = this.stage.querySelector(":scope > .mms-overlay");
+			if (!veil) {
+				veil = document.createElement("div");
+				veil.className = "mms-overlay";
+				veil.setAttribute("aria-hidden", "true");
+				const album = this.stage.querySelector(":scope > .mms-albumbg");
+				if (album) album.after(veil);
+				else this.stage.prepend(veil);
+			}
+			// with a photo, the background gradient (background2) runs over it too: clear top left, that colour bottom right
+			// (under the photo, where the style draws it without one, it would not show)
+			const layers = [];
+			if (this.settings.background2 && this.settings.wallpaper) layers.push(`linear-gradient(135deg, transparent 15%, color-mix(in srgb, ${this.settings.background2} 60%, transparent))`);
+			const veilAmount = Number(this.settings.overlay) || 0;
+			if (veilAmount) layers.push(`linear-gradient(color-mix(in srgb, ${this.settings.overlayColor || "#000000"} ${veilAmount}%, transparent) 0 0)`);
+			veil.style.background = layers.join(", ") || "none";
+			veil.style.opacity = "1";
+
+			if (this.stage.hasAttribute("data-liquid")) StudioLiquid.apply(this.stage);
+		},
+
+		renderTiles () {
+			const theme = this.theme();
 			if (!StudioCore.pageIds(this.settings).includes(this.pageId)) this.pageId = StudioCore.MAIN;
 			const tiles = StudioCore.resolveTiles(this.settings, this.currentLayout(), this.pageId);
-			const key = JSON.stringify([this.currentLayout(), this.pageId, tiles, this.settings.showAs, this.settings.tileStyle, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
+			const key = JSON.stringify([this.currentLayout(), this.pageId, this.settings.style, tiles, this.settings.showAs, this.settings.tileStyle, this.settings.restyle, this.settings.bind, this.sources.map((x) => [x.id, x.shape])]);
 			if (key !== this.layoutKey) {
 				this.layoutKey = key;
 				this.buildLayout(tiles);
@@ -369,7 +511,8 @@
 			canvas.setAttribute("aria-label", "Mirror");
 			canvas.innerHTML = this.template(name, tiles);
 			this.layoutName = name;
-			this.stage.replaceChildren(canvas);
+			// the layers behind the tiles (album art, the colour over the background) stay
+			this.stage.replaceChildren(...this.stage.querySelectorAll(":scope > .mms-albumbg, :scope > .mms-overlay"), canvas);
 			this.canvas = canvas;
 			this.size = layout.size;
 
@@ -378,7 +521,8 @@
 				this.createWidget(canvas.querySelector(`[data-slot="${id}"]`), { id, kind: "line" }, widget, "", name);
 			}
 
-			const numbers = StudioCore.tileNumbers(tiles, name);
+			// section numbers ("01 — Weather") are Poster's; the other styles have plain captions
+			const numbers = this.settings.style === "poster" ? StudioCore.tileNumbers(tiles, name) : {};
 			for (const tile of tiles) {
 				const el = canvas.querySelector(`[data-slot="${tile.id}"]`);
 				if (el) this.styleTile(el, tile.id);
@@ -441,7 +585,8 @@
 			inner.className = "mms-tile-in";
 			el.replaceChildren(inner);
 			const bound = {};
-			for (const shape of StudioCore.WIDGETS[widget]?.needs || []) {
+			// needs: the data it is drawn from; uses: data it adds when there is some (the baby's plan in the calendar views)
+			for (const shape of [...(StudioCore.WIDGETS[widget]?.needs || []), ...(StudioCore.WIDGETS[widget]?.uses || [])]) {
 				// shown as "Native": that module's data for its own shape (the ticker's other shapes as usual)
 				const id = fromModule?.[shape] || StudioCore.boundSource(this.settings, tile.id, shape, this.sources);
 				if (id) bound[shape] = id;
@@ -454,7 +599,7 @@
 					layout: layoutName,
 					number,
 					config: this.config,
-					locale: this.config.locale,
+					locale: this.locale,
 					settings: () => this.settings,
 					theme: () => this.theme(),
 					// the latest data of the source bound to this tile for a shape
@@ -531,15 +676,14 @@
 			el.innerHTML = "<div class=\"mms-host\"><div class=\"mms-host-label label\"></div><div class=\"mms-host-body\"></div></div>";
 			el.firstElementChild.dataset.kind = slot.kind; // skins size things per kind of slot
 			const body = el.querySelector(".mms-host-body");
-			const title = mod?.data.header || name.replace(/^MMM-/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
+			const OWN = { clock: "Clock", calendar: "Calendar", weather: "Weather", newsfeed: "News", compliments: "Compliments", alert: "Alerts", updatenotification: "Updates" };
+			const title = mod?.data.header || (OWN[name] ? StudioI18n.t(OWN[name]) : name.replace(/^MMM-/, "").replace(/([a-z])([A-Z])/g, "$1 $2"));
 			el.querySelector(".mms-host-label").textContent = `${number ? `${number} — ` : ""}${title}`;
 			if (!mod) {
 				body.innerHTML = `<span class="label">${name} is not in config.js</span>`;
 				return {};
 			}
 
-			// every tile has a fixed size: the module is fitted into exactly that
-			const maxHeight = null;
 			el.classList.add("is-hosting");
 			let wrapper = null;
 			let home = null;
@@ -550,53 +694,86 @@
 			// Everything else is redrawn in the theme by css/restyle.css (+ skins), unless switched off.
 			el.firstElementChild.classList.toggle("mms-restyle", !aware && (slot.restyle ?? StudioCore.restyled(this.settings, slot.id)));
 
+			/*
+			 * Fit the module to its tile, whatever size the tile is (sized and resized freely):
+			 *  - In theme, text only: the type is what changes. The largest base size (MagicMirror's
+			 *    --font-size variables, css/widgets.css) at which everything fits the tile's width and
+			 *    height, found by halving; never below a readable minimum, and what doesn't fit then
+			 *    scrolls, with a fade. A big tile gets big type, a small tile small type.
+			 *  - Otherwise (the module as its maker drew it, or with pictures): the whole module is
+			 *    scaled, up to 3x or down, and laid out at the width that gives the largest scale
+			 *    (so a long line wraps instead of shrinking everything), centred across the tile.
+			 * Measured again when the tile or the module's size changes (the ResizeObserver below);
+			 * the same tile with the same text keeps what it found.
+			 */
+			const MIN_TYPE = 15; // px at design size: smaller is hard to read from across a room
+			const MAX_TYPE = 64;
+			let fitKey = "";
 			const fit = () => {
 				if (!wrapper || aware) return;
 				const fluid = el.firstElementChild.classList.contains("mms-restyle");
-				const room = maxHeight ?? body.clientHeight;
+				const room = body.clientHeight;
 				const bw = body.clientWidth;
 				if (room <= 0 || bw <= 0) return; // not laid out yet; the observer calls again
-				wrapper.style.transform = "none";
 				const textOnly = !wrapper.querySelector("img, canvas, svg, video, iframe");
-				// In theme, text: no scaling at all. It takes the tile's width, its type is sized to
-				// the tile (MagicMirror's font-size variables, css/widgets.css), and what doesn't fit
-				// runs off the bottom, like a list
+				// the tile's size, the text and the module's own size: a web font that arrives late
+				// or new text changes the last of these, our own last change does not
+				const key = `${bw}x${room}:${fluid}:${textOnly}:${wrapper.textContent.length}:${wrapper.offsetWidth}x${wrapper.offsetHeight}`;
+				if (key === fitKey) return;
+				this.naturalSizes ??= {};
+				const id = `module:${name}${nth > 1 ? `:${nth}` : ""}`;
+				// halving: the largest x in [lo, hi] for which ok(x) holds (lo when none does)
+				const largest = (lo, hi, ok) => {
+					if (ok(hi)) return hi;
+					if (!ok(lo)) return lo;
+					for (let i = 0; i < 9; i++) {
+						const mid = (lo + hi) / 2;
+						if (ok(mid)) lo = mid;
+						else hi = mid;
+					}
+					return lo;
+				};
+				wrapper.style.transform = "none";
+
 				if (fluid && textOnly) {
 					wrapper.style.width = "100%";
-					this.updateFade(body); // more than fits: it scrolls, with a fade where there is more
-					this.naturalSizes ??= {};
-					return;
+					const fits = (type) => {
+						body.style.setProperty("--mms-type", `${type}px`);
+						return wrapper.offsetHeight + type * 0.3 <= room && wrapper.scrollWidth <= bw + 1; // a little room: big type in a tight line-height hangs below its box
+					};
+					const type = Math.max(MIN_TYPE, Math.floor(largest(MIN_TYPE, Math.min(MAX_TYPE, room / 1.3), fits) * 2) / 2);
+					body.style.setProperty("--mms-type", `${type}px`);
+					// still too wide at the smallest type (a long line that cannot wrap): scale it to the width
+					const sw = wrapper.scrollWidth;
+					if (sw > bw + 1) {
+						const k = bw / sw;
+						wrapper.style.width = `${bw / k}px`;
+						wrapper.style.transform = `scale(${k})`;
+					}
+					this.naturalSizes[id] = [bw, wrapper.offsetHeight];
+				} else {
+					body.style.removeProperty("--mms-type");
+					wrapper.style.width = "max-content";
+					const nw = wrapper.offsetWidth;
+					const nh = wrapper.offsetHeight;
+					if (!nw || !nh) return;
+					this.naturalSizes[id] = [nw, nh];
+					// laid out at the width that becomes the tile's width once scaled (never wider than it wants)
+					const size = (k) => {
+						wrapper.style.width = `${Math.min(nw, bw / k)}px`;
+						return [Math.max(wrapper.scrollWidth, wrapper.offsetWidth), wrapper.offsetHeight];
+					};
+					let k = largest(0.2, 3, (x) => {
+						const [w, h] = size(x);
+						return w * x <= bw + 1 && h * x <= room + 1;
+					});
+					// text shrunk further gets unreadable: keep 75% and let the rest scroll
+					if (textOnly && k < 0.75) k = 0.75;
+					const [w] = size(k);
+					wrapper.style.transform = `translateX(${Math.max(0, (bw - w * k) / 2)}px) scale(${k})`;
 				}
-				// its own size first: a module with room to spare grows to fill the tile (up to 3x),
-				// centred across it; a module that is too big is scaled down as before
-				wrapper.style.width = "max-content";
-				const nw = wrapper.offsetWidth;
-				const nh = wrapper.offsetHeight;
-				if (!nw || !nh) return;
-				this.naturalSizes ??= {};
-				this.naturalSizes[`module:${name}${nth > 1 ? `:${nth}` : ""}`] = [nw, nh];
-				const grow = Math.min(3, bw / nw, room / nh);
-				if (grow >= 1) {
-					wrapper.style.width = `${nw}px`;
-					wrapper.style.transform = `translateX(${Math.max(0, (bw - nw * grow) / 2)}px) scale(${grow})`;
-					return;
-				}
-				wrapper.style.width = "";
-				let w = wrapper.offsetWidth;
-				let h = wrapper.offsetHeight;
-				let k = Math.min(1, bw / w, room / h);
-				if (fluid && k < 1) {
-					// A restyled module fills the slot's width. Too tall? Scale it, and widen it by
-					// the same factor so it still fills the width (text then wraps less, too).
-					wrapper.style.width = `${bw / k}px`;
-					h = wrapper.offsetHeight;
-					w = wrapper.offsetWidth;
-					k = Math.min(1, bw / w, room / h);
-				}
-				// Original, text: shrunk further it gets unreadable; keep 75% and let the rest run off the bottom
-				if (textOnly && k < 0.75) k = Math.min(0.75, bw / w);
-				wrapper.style.transform = `scale(${k})`;
-				if (maxHeight) body.style.height = `${Math.ceil(h * k)}px`;
+				this.updateFade(body); // more than fits: it scrolls, with a fade where there is more
+				fitKey = `${body.clientWidth}x${body.clientHeight}:${fluid}:${textOnly}:${wrapper.textContent.length}:${wrapper.offsetWidth}x${wrapper.offsetHeight}`;
 			};
 
 			const attach = () => {
@@ -739,6 +916,8 @@
 			if (now.getSeconds() % 2 === 0 && this.canvas) for (const el of this.canvas.querySelectorAll(SCROLLABLE)) this.updateFade(el);
 			// content changes size now and then (a longer date, new data): refit every 10 s
 			if (now.getSeconds() % 10 === 0) for (const inst of Object.values(this.instances)) this.fitTile(inst);
+			// widgets redraw their small glass parts (the next-moment boxes): give new ones their lens
+			if (this.stage?.hasAttribute("data-liquid")) StudioLiquid.apply(this.stage);
 			for (const [id, inst] of Object.entries(this.instances)) {
 				try {
 					inst.tick?.(now);
@@ -778,6 +957,7 @@
 					console.error("[MMM-Studio] fit:", err);
 				}
 			}
+			StudioLiquid.apply(this.stage); // Liquid Glass maps follow every surface's size
 		}
 	});
 }());

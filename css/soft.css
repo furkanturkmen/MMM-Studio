@@ -1,0 +1,198 @@
+/*
+ * soft.css: the Soft style, 1:1 after the designer's canvas ("Credit Score Dashboard",
+ * 1440 x 810, drawn here at 1920 x 1080: every size x 1.333), with the week from their
+ * "Weekagenda (transparant)" canvas in the third column. A pale linen ground lit by soft
+ * pastel light, a greeting over a big black clock with the date stacked beside it, the
+ * baby's next feeding and sleep as two coloured cards, the photo, the day plan in a white
+ * card with what is on now as a black pill, the week on the ground itself.
+ * It is Glass underneath: the stage keeps data-style="glass" (css/glass.css draws every
+ * widget) and gets data-soft, which this file draws over. Type: Plus Jakarta Sans.
+ *
+ * Placement (landscape): three columns of 569 px at x 110, 716 and 1322 (37 apart), from
+ * y 118 to 1048. The 18 x 8 grid keeps six columns per design column; its rows take the
+ * design's heights:  284 (photo) | 29 | 162 | 323 (next cards) | 132 | 0 | 0 | 0
+ * Tiles: next x0 y3 w6 h1 · photo x6 y0 w6 h1 · plan x6 y2 w6 h3 · week x12 y0 w6 h5.
+ * The greeting and the clock sit over the first column.
+ */
+
+/* only Soft shows these (widgets/header.js, widgets/babyplan.js) */
+.mmw-glasshead-greet, .mmw-glasshead-stack, .mmw-nx-last, .mmw-nx-track, .mmw-nx-row, .mmw-nx-unit, .mmw-sch-title, .mmw-sch-more { display: none; }
+
+.mms-stage[data-style="glass"][data-soft] {
+	--sf-edge: rgba(255, 255, 255, .9);
+	--gl-border: rgba(0, 0, 0, .08);
+	/* the ground: solid linen (whatever the background transparency) with the design's soft lights */
+	background:
+		radial-gradient(25% 30% at 51% 14%, color-mix(in srgb, rgb(from var(--mm-line) r g b / 1) 80%, transparent), transparent),
+		radial-gradient(17% 24% at 67% 48%, rgba(243, 217, 194, .75), transparent),
+		radial-gradient(17% 22% at 19% 76%, rgba(220, 231, 198, .7), transparent),
+		radial-gradient(17% 26% at 11% 16%, rgba(223, 227, 232, 1), transparent),
+		radial-gradient(20% 21% at 42% 89%, rgba(240, 210, 192, .65), transparent),
+		rgb(from var(--mm-bg) r g b / 1);
+}
+/* no photo behind it (black type on a dark photo disappears), no colour layer, no column lines */
+.mms-stage[data-style="glass"][data-soft].has-wallpaper::before,
+.mms-stage[data-style="glass"][data-soft] :is(.mms-overlay, .mmp-grid) { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmp { background: none; }
+
+/* ---------- placement ---------- */
+.mms-stage[data-style="glass"][data-soft] .mmp.mms-landscape { padding: 118px 29px 32px 110px; }
+.mms-stage[data-style="glass"][data-soft] .mms-landscape .mms-grid {
+	gap: 0 37px;
+	grid-template-rows: 284px 29px 162px 323px 132px 0 0 0 !important;
+}
+/* every tile bare: each part draws its own card, as in the design */
+.mms-stage[data-style="glass"][data-soft] .mms-tile {
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	overflow: visible;
+}
+.mms-stage[data-style="glass"][data-soft] .mms-tile::before { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mms-tile .mms-tile-in { overflow: visible; }
+
+/* ---------- greeting and clock: x 110, y 118; the clock at y 368 ---------- */
+.mms-stage[data-style="glass"][data-soft] .mms-landscape .mms-line:has(.mmw-glasshead) { position: absolute; left: 110px; top: 118px; width: 569px; height: auto; z-index: 2; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead { display: block; padding: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-greet { display: block; font-family: var(--mm-font-display); font-size: 65px; line-height: 1.18; font-weight: 700; letter-spacing: -.02em; color: #0e0e0e; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time { display: flex; align-items: flex-start; gap: 19px; margin-top: 173px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time > b { font-size: 128px; line-height: .9; font-weight: 600 !important; letter-spacing: -.045em; color: #0c0c0c; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time > span[data-long], .mms-stage[data-style="glass"][data-soft] .mmw-glasshead-who { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-time > .mmw-glasshead-stack { display: flex; flex: none; flex-direction: column; gap: 7px; padding: 8px 0 0; border: 0; font-family: var(--mm-font-label); white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-stack b { font-size: 22.7px; line-height: 1.26; font-weight: 800; color: #0c0c0c; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-stack span { font-size: 19.3px; line-height: 1.26; font-weight: 500; color: #646460; text-transform: capitalize; }
+.mms-stage[data-style="glass"][data-soft] .mmw-glasshead-stack i { font-size: 15.3px; line-height: 1.26; font-style: italic; color: #646460; }
+
+/* ---------- next feeding and sleep: two cards 272 x 323, 24 apart ---------- */
+.mms-stage[data-style="glass"][data-soft] .mmw-babynext > .cap, .mms-stage[data-style="glass"][data-soft] .mmw-nx-now { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-babynext, .mms-stage[data-style="glass"][data-soft] .mmw-babynext .mmw-bb-body { height: 100%; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx { display: flex; gap: 24px; height: 100%; margin: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx li {
+	flex: 1 1 0;
+	min-width: 0;
+	display: block;
+	padding: 21px;
+	border: 0;
+	border-radius: 37px;
+	color: #fff;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+.mms-stage[data-style="glass"][data-soft] .mmw-nx li.is-feed {
+	background: radial-gradient(90% 80% at 24% 88%, #bfe93f 0%, rgba(191, 233, 63, 0) 62%), radial-gradient(80% 70% at 58% 54%, #a3d232 0%, rgba(163, 210, 50, 0) 64%), radial-gradient(90% 90% at 92% 4%, #3e4914 0%, rgba(62, 73, 20, 0) 72%), linear-gradient(152deg, #55631d 0%, #6e8320 44%, #97c829 100%);
+	box-shadow: 0 27px 53px rgba(90, 110, 40, .24);
+}
+.mms-stage[data-style="glass"][data-soft] .mmw-nx li.is-sleep {
+	background: radial-gradient(95% 85% at 18% 10%, #b47b79 0%, rgba(180, 123, 121, 0) 62%), radial-gradient(90% 80% at 88% 94%, #c9a86c 0%, rgba(201, 168, 108, 0) 66%), radial-gradient(70% 60% at 46% 52%, #97725e 0%, rgba(151, 114, 94, 0) 72%), linear-gradient(150deg, #a66f6c 0%, #a27b61 52%, #bc9b6c 100%);
+	box-shadow: 0 27px 53px rgba(150, 100, 80, .22);
+}
+.mms-stage[data-style="glass"][data-soft] .mmw-nx li::after, .mms-stage[data-style="glass"][data-soft] .mmw-nx-icon, .mms-stage[data-style="glass"][data-soft] .mmw-nx-in { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-text { display: flex; flex-direction: column; gap: 13px; height: 100%; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-what { order: 1; font-size: 31.3px; line-height: 1.2; font-weight: 700 !important; letter-spacing: -.01em; color: #fff; white-space: normal; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-last { order: 2; display: block; margin-top: auto; font-size: 14px; line-height: 1.29; font-weight: 400; font-style: italic; color: rgba(255, 255, 255, .9); }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-time { order: 3; font-size: 36px; line-height: 1.25; font-weight: 600 !important; letter-spacing: -.03em; color: #fff !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-unit { display: inline; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-track { order: 4; display: block; height: 4px; border-radius: 3px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .8) 0 5.3px, transparent 5.3px 12px); }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-track i { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-row { order: 5; display: flex; align-items: center; gap: 11px; font-size: 14px; line-height: 1.29; font-weight: 500; color: rgba(255, 255, 255, .9); }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-row b { margin-left: auto; font-weight: 600; color: #fff; }
+
+/* ---------- the photo: 569 x 284, corners 40 ---------- */
+.mms-stage[data-style="glass"][data-soft] .mmw-babyphoto { width: 100%; height: 100%; }
+.mms-stage[data-style="glass"][data-soft] .mmw-babyphoto > :is(.cap, .mmw-babyphoto-line), .mms-stage[data-style="glass"][data-soft] .mmw-babyphoto-tint { display: none !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-babyphoto-frame { width: 100%; height: 100%; border-radius: 40px; overflow: hidden; }
+.mms-stage[data-style="glass"][data-soft] .mmw-babyphoto-frame img { filter: none; }
+
+/* ---------- day plan: "Dagplanning" at y 431, the card 569 x 551 at y 497 ---------- */
+.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule { height: 100%; display: flex; flex-direction: column; gap: 30px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule > .cap { display: block; margin: 0; font-size: 0; line-height: 1; }
+.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule > .cap::before { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule > .cap::after { content: attr(data-short); font-family: var(--mm-font-display); font-size: 30.7px; line-height: 1.18; font-weight: 700; letter-spacing: -.02em; text-transform: none; color: #0e0e0e; }
+.mms-stage[data-style="glass"][data-soft] .mmw-babyschedule > .mmw-bb-body {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	padding: 24px;
+	box-sizing: border-box;
+	border-radius: 37px;
+	background: rgba(255, 255, 255, .82);
+	border: 1px solid var(--sf-edge);
+	-webkit-backdrop-filter: blur(35px) saturate(1.3);
+	backdrop-filter: blur(35px) saturate(1.3);
+	box-shadow: 0 21px 48px rgba(130, 118, 106, .13);
+	overflow: hidden;
+}
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-title { display: block; margin: 0 0 27px; font-size: 20px; line-height: 1.25; font-weight: 700; color: #121212; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-more { display: block; margin: 0; font-size: 16.7px; line-height: 1.25; font-weight: 700; color: #1a1a1a; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
+/* the rows centred in the room left, a grey line along their dots; what is on now at the foot */
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li:not(.is-cut):not(.is-now):first-of-type,
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-cut + li:not(.is-cut):not(.is-now) { margin-top: auto; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now { margin-top: auto; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li + li::before { display: none; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	font-size: 18px;
+	color: #1a1a1a;
+}
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li:not(.is-now)::after { content: ""; position: absolute; left: 7px; top: -8px; bottom: -8px; width: 2.7px; background: #e6e6e4; z-index: -1; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-dot { flex: none; width: 16px; height: 16px; border: 0; border-radius: 50%; background: #d9d9d6; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-done .mmw-sch-dot { background: #22c55e; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-time { flex: 0 0 125px; font-family: var(--mm-font-label); font-size: 16.7px; font-weight: 500; color: #6e6e73; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li .mmw-sch-icon { flex: 0 0 29px; display: inline-flex; justify-content: center; width: 29px; height: auto; background: none !important; color: #4c6ef5 !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li .mmw-sch-icon svg { visibility: visible; width: 25px; height: 25px; stroke-width: 1.7; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-label { font-size: 18px; line-height: 1.3; font-weight: 600; color: #1a1a1a; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-done { color: #1a1a1a; }
+/* now: a black pill */
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now { padding: 16px 21px; border-radius: 999px; background: #111 !important; box-shadow: none; color: #fff !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-dot { width: 13px; height: 13px; background: #fff !important; border: 0; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-time { flex: none; color: #fff !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-icon { flex: 0 0 29px; color: #fff !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch li.is-now .mmw-sch-label { flex: 1; color: #fff; }
+.mms-stage[data-style="glass"][data-soft] .mmw-sch-now { padding: 4px 13px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .35); background: none !important; font-family: var(--mm-font-label); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #fff !important; }
+
+/* ---------- the week (the "Weekagenda (transparant)" design, light): on the ground itself ---------- */
+.mms-stage[data-style="glass"][data-soft] .mms-tile:has(.mmw-week) {
+	--mm-ink: #1b1d21;
+	--mm-muted: #5c6066;
+	--mm-soft: #5c6066;
+	padding: 36px;
+}
+.mms-stage[data-style="glass"][data-soft] .mmw-week { --u: 1.333px; --hours: 40px; gap: 13px; }
+.mms-stage[data-style="glass"][data-soft] .mmw-week .mmp-section, .mms-stage[data-style="glass"][data-soft] .mmw-week .cap { font-size: 18.7px; font-weight: 650; letter-spacing: -.01em; color: #1b1d21; }
+.mms-stage[data-style="glass"][data-soft] .mmw-week :is(.mmp-section, .cap)::before { display: none; }
+.mms-stage[data-style="glass"][data-soft] :is(.mmw-wk-heads, .mmw-wk-allrow) { grid-template-columns: var(--hours) repeat(7, minmax(0, 1fr)) !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-cols { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-head .label { font-size: 14.7px; font-weight: 500; color: #5c6066; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-head b { min-width: 28px; height: 28px; font-size: 17.3px; font-weight: 600 !important; color: #1b1d21; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-head.is-today b { background: #1b1d21; color: #fff; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-hour { border-top-color: rgba(27, 29, 33, .10); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-hour .label { right: calc(100% + 9px); font-size: 13.3px; font-weight: 500; color: #5c6066; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-cols { border-bottom-color: rgba(27, 29, 33, .10); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-col.is-today { background: rgba(27, 29, 33, .05); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev { padding: 4px 7px 4px 9px; border-radius: 11px; background: color-mix(in srgb, var(--evc) 16%, transparent); box-shadow: inset 2.7px 0 0 color-mix(in srgb, var(--evc) 75%, transparent); }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev b { font-size: 14px; font-weight: 600 !important; color: #1b1d21; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-ev .label { font-size: 12.7px; font-weight: 500 !important; color: #5c6066; }
+.mms-stage[data-style="glass"][data-soft] .mmw-wk-now { height: 2px; background: #d92f45; }
+/* (over glass's caption and list rules, which are more specific) */
+.mms-stage[data-style="glass"][data-soft] .mms-tile .mmw-babyschedule > .cap { font-size: 0 !important; color: transparent; }
+.mms-stage[data-style="glass"][data-soft] .mms-tile .mmw-babyschedule > .cap::after { color: #0e0e0e; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-row { justify-content: space-between; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-time { white-space: nowrap; }
+.mms-stage[data-style="glass"][data-soft] :is(.mmw-babynext, .mmw-babynext .mmw-bb-body, .mmw-nx) { background: none !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.mms-stage[data-style="glass"][data-soft] .mms-tile:is(:has(.mmw-babynext), :has(.mmw-babyschedule), :has(.mmw-babyphoto), :has(.mmw-week)) { background: none !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.mms-stage[data-style="glass"][data-soft] .mmw-nx-row { align-self: stretch; width: 100%; }
+.mms-stage[data-style="glass"][data-soft] .mms-tile .mmw-babyschedule > .cap { padding: 0 !important; }
+.mms-stage[data-style="glass"][data-soft] .mms-tile .mmw-babyschedule > .cap { display: block !important; }
+.mms-stage[data-style="glass"][data-soft] :is(.mmw-babynext, .mmw-babynext .mmw-bb-body, .mmw-nx) { overflow: visible !important; } /* the cards' shadows run past the tile, as in the design */

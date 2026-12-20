@@ -13,7 +13,7 @@ The handoff's five presets (Acid, Signal, Editorial, Electric, Couture) are the 
 
 ## Decisions (agreed)
 
-- **Scope comes from the handoff only.** Poster is the one visual style. No Glass or other styles.
+- **Styles: Poster and Nursery** (changed 2026-11-21 at the user's request; before that Poster was the only one). Poster is the handoff's. Nursery is the look of the user's "Baby X" e-ink display (InkyBoard), see "Nursery style" below. No Glass or other styles unless asked.
 - **Layout model: slot layouts (phases 1–4), moving to a snap grid (v2).** Each layout defines named slots; the user chooses which widget fills each. v2 replaces the fixed slots with tiles on a snap grid that can be moved and resized on the mirror itself (see "v2" below).
 - **The engine places its own widgets and any MagicMirror module.** An existing or third-party module goes into a slot when its `.module` wrapper is moved into the engine's grid. It is restyled through MagicMirror's own CSS variables (`--color-text`, `--font-primary`, …) mapped onto the `--mm-*` tokens.
 - **Settings UIs: both,** as in the handoff: the phone page (`Settings.dc.html`) and the touch panel (`TouchSettings.dc.html`), plus a **Layout** tab (slot → widget). They stay in sync through node_helper.
@@ -143,11 +143,22 @@ Built (the user left the choice to me): scroll by itself (`tileStyle.autoscroll`
 - Bug found in testing: night mode switching on by itself redrew, and the redraw checked night mode again before remembering it: endless recursion. The state is now kept before redrawing.
 - Tested on the mirror: autoscroll moves, services and now playing hide when empty, night window dims, the lock refuses editing with a message; the phone page shows the new controls.
 
+### Nursery style and the baby widgets (2026-11-21)
+
+- `settings.style`: `poster` | `nursery`. Each style has its own presets; a preset brings its style, switching style picks that style's first preset (custom colours stay). Old settings get the style of their preset. Chosen under "Look" above the presets (phone page and the editor's Theme tab).
+- Nursery presets Blush, Sage, Oat: InkyBoard's palettes on black (paper colour as text, ornament colour as accent). Fonts added: Cormorant Garamond, Quicksand, Manrope (display), Nunito, Manrope, Quicksand (labels). Rische (InkyBoard's font) is a demo licence, so it isn't used. The extra presets and fonts are added to mirror-theme.js's tables from studio-core.js; the file itself is unchanged.
+- `css/nursery.css`: no hairlines, captions centred between two dashes in spaced capitals, no section numbers, lining figures, round bars, outlined text filled.
+- New shape `baby` and widgets **Baby** (`babystats`) and **Baby photo** (`babyphoto`, several photos in turn with a crossfade, 2026-11-21), `css/baby.css`, size classes as the others. Data from the user's module **MMM-BabyMirror** (`~/projects/MMM-BabyMirror`, asked for by the user): phone page `/MMM-BabyMirror`, details in `config/baby-mirror.json`, photo in `config/baby-mirror/`. Native widget for that module: Baby.
+- More baby widgets (2026-11-21, from the user's content mock-up): **Baby growth** (`babygrowth`, latest + change), **Baby development** (`babymilestones`), **Baby day plan** (`babyschedule`, done/now/later, by the browser's clock), **Baby next** (`babynext`, next feeding and sleep), **Baby tips** (`babytips`, this week's). `widgets/babycommon.js` (icons, day-plan state) and `widgets/babyplan.js`. All entered on MMM-BabyMirror's phone page.
+- Pickers group widgets by module: a widget's `group` (module name), and that module's own entry joins the group (`StudioCore.groupPicks`), on the phone page and on the mirror.
+- The Nursery look now uses InkyBoard's own paper palettes and Rische (from `fonts-local/`, not in git), no spec line, the date centred in the footer.
+- Tested on :8092, portrait and landscape, Nursery (Blush) and Poster: every size of both widgets, live update after a save on the phone page, phone pages at 390 px. User's settings restored, demo baby data removed.
+
 ## Settled
 
 - **Orientation:** the mirror is portrait; `auto` follows the screen, so landscape screens (desktop browsers) get the landscape layout.
 - **No touchscreen yet.** Still build the touch panel, but the `touch` option defaults to `false`. The phone page is the main way to change settings.
-- **Weather: Amsterdam** (52.3676, 4.9041), from Open-Meteo (no API key).
+- **Weather:** the place set in config.js, from Open-Meteo (no API key).
 
 ## Open questions
 

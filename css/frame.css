@@ -1,0 +1,264 @@
+/*
+ * frame.css: the Photo frame style. The room's own photo fills the screen, sharp, like
+ * a picture on the wall; the information sits on it in a few soft, dark panels with
+ * no edges or sheen. The type is round and heavy (Nunito), as on a phone's bedside
+ * clock, with soft pastel colours for the baby's day (pink sleep, orange feeding, mint
+ * awake and done). It is Glass underneath: the stage keeps data-style="glass" (so
+ * css/glass.css draws every widget) and gets data-frame, which this file draws over.
+ */
+
+.mms-stage[data-frame] {
+	--fr-panel: rgba(22, 18, 16, .44);
+	--fr-panel-soft: rgba(255, 255, 255, .09);
+	--fr-blur: blur(28px) saturate(1.35);
+	--fr-radius: 40px;
+	--fr-sleep: #ff8fb1;
+	--fr-feed: #ffb35c;
+	--fr-awake: #7ee0b5;
+	--fr-sun: #ffd36b;
+	--fr-bath: #d9c2ff;
+	--gl-good: var(--fr-awake);
+	--gl-border: rgba(255, 255, 255, .12);
+	--gl-radius: var(--fr-radius);
+	/* no photo yet: a warm dusk, not the glass style's coloured light */
+	background: linear-gradient(160deg, #4a3d33 0%, #2a2521 45%, #16130f 100%);
+}
+/* the photo as it is: sharp, only a little darker */
+.mms-stage[data-frame].has-wallpaper::before { inset: 0; filter: brightness(.9) saturate(1.05); }
+/* shade at the edges and the bottom, where the text sits; the middle of the photo stays clear */
+.mms-stage[data-frame] .mmp {
+	background:
+		linear-gradient(0deg, rgba(10, 8, 6, .5) 0%, rgba(10, 8, 6, 0) 40%),
+		linear-gradient(90deg, rgba(10, 8, 6, .45) 0%, rgba(10, 8, 6, 0) 35%, rgba(10, 8, 6, 0) 65%, rgba(10, 8, 6, .35) 100%),
+		linear-gradient(180deg, rgba(10, 8, 6, .35) 0%, rgba(10, 8, 6, 0) 22%);
+}
+
+/* ---------- panels: soft and dark, no border, no sheen ---------- */
+.mms-stage[data-frame] .mms-grid { gap: 26px; }
+.mms-stage[data-frame] .mms-tile {
+	padding: 22px 26px;
+	border: 0;
+	border-radius: var(--fr-radius);
+	background: var(--fr-panel);
+	-webkit-backdrop-filter: var(--fr-blur);
+	backdrop-filter: var(--fr-blur);
+	box-shadow: 0 24px 60px rgba(0, 0, 0, .22);
+}
+.mms-stage[data-frame] .mms-tile::before { display: none; }
+.mms-stage[data-frame] .mms-tile:is(:empty, [data-kind="zone"], [data-draw="hero"]) { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mms-stage[data-frame] :is(.mmw-clock, .mmp-clock, .mmp-clock-stack) { text-shadow: 0 6px 40px rgba(0, 0, 0, .3); }
+
+/* ---------- type: round and heavy; captions without icons ---------- */
+.mms-stage[data-frame] .mms-tile:not(.no-label) :is(.mmw-cell .cap, .mmp-section, .mms-host-label, .mmw-bb > .cap, .mmw-weather-top > span:first-child) {
+	font-size: 21px;
+	font-weight: 800;
+	color: var(--mm-soft);
+}
+.mms-stage[data-frame] :is(.mmw-cell .cap, .mmp-section, .mms-host-label, .mmw-bb > .cap, .mmw-weather-top > span:first-child)::before { display: none; }
+.mms-stage[data-frame] :is(.mmp-temp, .mmp-clock, .mmp-clock-stack .digits, .mmw-baby-num b, .mmw-gr-val b, .mmw-nx-time) { font-weight: 900; letter-spacing: -.03em; }
+
+/* ---------- header: the time big and the household as plain text ---------- */
+.mms-stage[data-frame] .mmw-glasshead { padding: 8px 6px 30px; }
+.mms-stage[data-frame] .mmw-glasshead-time b { font-size: 96px; font-weight: 900; letter-spacing: -.04em; text-shadow: 0 6px 40px rgba(0, 0, 0, .3); }
+.mms-stage[data-frame] .mmw-glasshead-time > span { border-left: 0; padding-left: 0; font-size: 30px; font-weight: 700; color: #fff; text-shadow: 0 2px 16px rgba(0, 0, 0, .4); }
+.mms-stage[data-frame] .mmw-glasshead-who { border: 0; box-shadow: none; background: var(--fr-panel); font-size: 24px; font-weight: 800; }
+
+/* ---------- baby: the initial in a warm round, the age in a soft box ---------- */
+.mms-stage[data-frame] .mmw-baby-head::before { background: linear-gradient(150deg, var(--fr-sleep), var(--fr-feed)); box-shadow: none; font-weight: 900; }
+.mms-stage[data-frame] .mmw-baby-name { font-size: 48px; font-weight: 900; }
+.mms-stage[data-frame] .mmw-baby-weeks { background: var(--fr-panel-soft); }
+.mms-stage[data-frame] .mmw-baby-weeks::before { background: var(--fr-sleep); }
+.mms-stage[data-frame] .mmw-baby-weeks b { font-size: 34px; font-weight: 900; }
+
+/* ---------- day plan: mint dots for done, the part on now in the accent ---------- */
+.mms-stage[data-frame] .mmw-sch li { font-weight: 700; }
+.mms-stage[data-frame] .mmw-sch li.is-done { color: var(--mm-soft); }
+.mms-stage[data-frame] .mmw-sch li[data-kind="sleep"] .mmw-sch-icon,
+.mms-stage[data-frame] .mmw-sch li[data-kind="night"] .mmw-sch-icon { color: var(--fr-sleep); }
+.mms-stage[data-frame] .mmw-sch li[data-kind="awake"] .mmw-sch-icon { color: var(--fr-sun); }
+.mms-stage[data-frame] .mmw-sch li[data-kind="feed"] .mmw-sch-icon { color: var(--fr-feed); }
+.mms-stage[data-frame] .mmw-sch li[data-kind="bath"] .mmw-sch-icon { color: var(--fr-bath); }
+.mms-stage[data-frame] .mmw-sch li.is-now { color: #1c1410; background: var(--mm-accent-fill, var(--mm-accent)); box-shadow: none; font-weight: 900; }
+.mms-stage[data-frame] .mmw-sch li.is-now :is(.mmw-sch-icon, .mmw-sch-time) { color: #1c1410; }
+.mms-stage[data-frame] .mmw-sch li.is-now .mmw-sch-dot { border-color: #1c1410; background: #1c1410; }
+.mms-stage[data-frame] .mmw-sch-now { background: #1c1410; color: #fff !important; }
+
+/* ---------- next moments: two warm boxes, the time in their colour ---------- */
+.mms-stage[data-frame] .mmw-nx li { border: 0; box-shadow: none; -webkit-backdrop-filter: var(--fr-blur); backdrop-filter: var(--fr-blur); }
+.mms-stage[data-frame] .mmw-nx li.is-feed { background: linear-gradient(160deg, rgba(255, 179, 92, .32), rgba(40, 26, 14, .5)); }
+.mms-stage[data-frame] .mmw-nx li.is-sleep { background: linear-gradient(160deg, rgba(255, 143, 177, .3), rgba(40, 18, 28, .5)); }
+.mms-stage[data-frame] .mmw-nx li.is-feed :is(.mmw-nx-time, .mmw-nx-icon) { color: var(--fr-feed); }
+.mms-stage[data-frame] .mmw-nx li.is-sleep :is(.mmw-nx-time, .mmw-nx-icon) { color: var(--fr-sleep); }
+.mms-stage[data-frame] .mmw-nx li { min-width: 0; }
+.mms-stage[data-frame] .mmw-nx-what { font-weight: 800; }
+.mms-stage[data-frame] .mmw-nx-in::before, .mms-stage[data-frame] .mmw-nx-in::after { content: none; }
+.mms-stage[data-frame] .mmw-nx-now { border: 0; box-shadow: none; background: var(--fr-panel); }
+.mms-stage[data-frame] .mmw-nx-now b { font-weight: 900; color: var(--fr-sleep); }
+
+/* ---------- growth: soft boxes, the change in mint ---------- */
+.mms-stage[data-frame] .mmw-gr-row { row-gap: 0; line-height: 1.15; padding: 12px 14px; border: 0; box-shadow: none; background: var(--fr-panel-soft); }
+
+/* ---------- tips, agenda ---------- */
+.mms-stage[data-frame] .mmw-tips li { font-weight: 600; color: #fff; }
+.mms-stage[data-frame] .mmw-tips li::before { background: var(--fr-feed); }
+.mms-stage[data-frame] .mmw-agenda-title { font-weight: 800; }
+.mms-stage[data-frame] .mmw-agenda-time::before { background: var(--fr-feed); }
+.mms-stage[data-frame] .mmw-agenda-date { color: #fff; font-weight: 800; }
+
+/* ==========================================================================
+ * Every glass look (and the photo frame): the big numbers and names follow the
+ * Weight and Width settings, as the clock does in the other styles. The looks
+ * above set their own weights for their presets; the setting always wins, so
+ * the slider does what it says whatever font is chosen. Width only moves fonts
+ * that have a width axis (the phone page says which).
+ * ========================================================================== */
+.mms-stage[data-style="glass"] :is(.mmp-temp, .mmp-clock, .mmp-clock-stack .digits, .mmw-baby-num b, .mmw-gr-val b, .mmw-nx-time, .mmw-glasshead-time b, .mmw-baby-weeks b, .mmw-baby-name) {
+	font-weight: var(--mm-clock-weight) !important;
+	font-variation-settings: 'opsz' 96, 'wdth' var(--mm-wdth);
+}
+.mms-stage[data-style="glass"] :is(.mmw-agenda-title, .mmw-nx-what, .mmw-nx-now b) { font-weight: var(--mm-head-weight) !important; }
+
+/* Minutes (solid, outline, italic) for the time in the glass header, as on the clock */
+.mms-stage[data-style="glass"] .mmw-glasshead-time .mmw-min {
+	color: var(--mm-min-color);
+	-webkit-text-stroke: var(--mm-min-stroke);
+	font-style: var(--mm-min-style);
+}
+.mms-stage[data-style="glass"][data-minutes="solid"] .mmw-glasshead-time .mmw-min { color: inherit; } /* solid: one colour, as the glass mock-up */
+
+/* Corners: square makes every glass surface square-ish, whatever the look */
+.mms-stage[data-style="glass"][data-corners="square"] { --gl-radius: 10px; --fr-radius: 10px; }
+.mms-stage[data-style="glass"][data-corners="square"] :is(.mmw-sch li, .mmw-nx li, .mmw-gr-row, .mmw-baby-weeks, .mmw-glasshead-who, .mmw-nx-now, .mmw-sch-now, .mmw-glasshead-who img, .mmw-baby-head::before) { border-radius: 6px !important; }
+
+/* Text on accent, when chosen (settings.accentInk): wins over every style's own choice */
+.mms-stage[data-on-accent] .mmw-sch li.is-now,
+.mms-stage[data-on-accent] .mmw-sch li.is-now :is(.mmw-sch-icon, .mmw-sch-time) { color: var(--mm-on-accent) !important; }
+.mms-stage[data-on-accent] .mmw-sch li.is-now .mmw-sch-dot { border-color: var(--mm-on-accent) !important; background: var(--mm-on-accent) !important; }
+
+/* ==========================================================================
+ * Frostiness (settings.frost, the "Frosted glass" slider): --frost 0..1 makes the
+ * cards' glass go from clear to deep milky frost, over whatever look is chosen:
+ * more blur, a milky white veil, and a light rim all round, like frosted acrylic.
+ * Liquid Glass keeps its own lens (lib/liquid.js).
+ * ========================================================================== */
+.mms-stage[data-frost]:not([data-liquid]) {
+	--gl-blur: blur(calc(4px + var(--frost) * 44px)) saturate(calc(1.1 + var(--frost) * .5)) brightness(calc(1 + var(--frost) * .08));
+	--fr-blur: var(--gl-blur);
+	--frost-milk: calc(var(--frost) * .26);
+}
+.mms-stage[data-frost]:not([data-liquid]) .mms-tile:not(:empty):not([data-kind="zone"]):not([data-draw="hero"]):not(:has(.mmw-babyphoto)):not(:has(.mmw-babynext)) {
+	background: linear-gradient(rgba(255, 255, 255, var(--frost-milk)), rgba(255, 255, 255, calc(var(--frost-milk) * .7))), var(--gl-card);
+	-webkit-backdrop-filter: var(--gl-blur);
+	backdrop-filter: var(--gl-blur);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, calc(.06 + var(--frost) * .3)), inset 0 1px 0 rgba(255, 255, 255, calc(.1 + var(--frost) * .35)), 0 24px 60px rgba(0, 0, 0, .22);
+}
+.mms-stage[data-frame][data-frost] .mms-tile:not(:empty):not([data-kind="zone"]):not([data-draw="hero"]):not(:has(.mmw-babyphoto)):not(:has(.mmw-babynext)) {
+	background: linear-gradient(rgba(255, 255, 255, var(--frost-milk)), rgba(255, 255, 255, calc(var(--frost-milk) * .7))), var(--fr-panel);
+}
+.mms-stage[data-frost]:not([data-liquid]) :is(.mmw-nx li, .mmw-nx-now, .mmw-glasshead-who) {
+	-webkit-backdrop-filter: var(--gl-blur);
+	backdrop-filter: var(--gl-blur);
+}
+
+/* ==========================================================================
+ * 3D objects (assets/3d, Microsoft Fluent Emoji, MIT): in the glass styles the
+ * next feeding and the next sleep each have a big object coming half out of the
+ * card's corner, a bottle and a moon; the words move to the left to make room.
+ * ========================================================================== */
+.mms-stage[data-style="glass"] .mmw-nx li { position: relative; overflow: hidden; align-items: flex-start; justify-content: flex-end; text-align: left; padding: 18px 20px; }
+.mms-stage[data-style="glass"] .mmw-nx li .mmw-nx-icon { display: none; }
+.mms-stage[data-style="glass"] .mmw-nx li .mmw-nx-text { position: relative; z-index: 1; align-items: flex-start; }
+.mms-stage[data-style="glass"] .mmw-nx li::after {
+	content: "";
+	position: absolute;
+	right: -4%;
+	bottom: -22%;
+	height: 108%;
+	max-width: 58%;
+	aspect-ratio: 1;
+	background: center / contain no-repeat;
+	filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .25));
+	pointer-events: none;
+}
+.mms-stage[data-style="glass"] .mmw-nx li.is-feed::after { background-image: url("../assets/3d/baby_bottle_3d.png"); transform: rotate(-6deg); }
+.mms-stage[data-style="glass"] .mmw-nx li.is-sleep::after { background-image: url("../assets/3d/crescent_moon_3d.png"); transform: rotate(8deg); }
+/* the text stays clear of the object: a soft shade where they meet */
+.mms-stage[data-style="glass"] .mmw-nx-text { text-shadow: 0 1px 10px rgba(0, 0, 0, .3); }
+.mms-stage[data-style="glass"][data-tone="light"] .mmw-nx-text { text-shadow: none; }
+
+/* ---------- weather: 3D pictures, and a dial of ticks around the temperature ---------- */
+.mms-stage[data-style="glass"] .mmw-wx3d { display: block; flex: none; background: center / contain no-repeat; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .25)); }
+.mms-stage[data-style="glass"] .mmw-wx3d.is-now { width: 1.6em; height: 1.6em; align-self: center; font-size: clamp(40px, 9cqw, 72px); margin-left: -.1em; }
+.mms-stage[data-style="glass"] .mmw-day .mmw-wx3d { width: 34px; height: 34px; }
+.mms-stage[data-style="glass"] .mmw-day:has(.mmw-wx3d[data-wx]:not([data-wx=""])) { grid-template-columns: calc(52 * var(--u)) 34px minmax(0, 1fr) auto; }
+.mms-stage[data-style="glass"] .mmw-day .mmw-wx3d { grid-column: 2; grid-row: 1; }
+.mms-stage[data-style="glass"] .mmw-day .mmw-day-text { grid-column: 3; grid-row: 1; }
+.mms-stage[data-style="glass"] .mmw-day .mmw-day-t { grid-column: 4; grid-row: 1; }
+/* a narrow row of days: the picture instead of the words */
+.mms-stage[data-style="glass"] .mmw-days.is-row .mmw-day { grid-template-columns: minmax(0, 1fr); }
+.mms-stage[data-style="glass"] .mmw-days.is-row .mmw-day > * { grid-column: 1; grid-row: auto; }
+.mms-stage[data-style="glass"] .mmw-days.is-row .mmw-day:has(.mmw-wx3d[data-wx]:not([data-wx=""])) .mmw-day-text { display: none; }
+.mms-stage[data-style="glass"] .mmw-wx3d[data-wx=""] { display: none; }
+.mms-stage[data-style="glass"] .mmw-wx3d[data-wx="clear"] { background-image: url("../assets/3d/sun_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-wx3d[data-wx="night"] { background-image: url("../assets/3d/crescent_moon_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-wx3d[data-wx="partly"] { background-image: url("../assets/3d/sun_behind_cloud_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-wx3d[data-wx="cloudy"] { background-image: url("../assets/3d/cloud_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-wx3d[data-wx="rain"] { background-image: url("../assets/3d/cloud_with_rain_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-wx3d[data-wx="sunrain"] { background-image: url("../assets/3d/sun_behind_rain_cloud_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-wx3d[data-wx="storm"] { background-image: url("../assets/3d/cloud_with_lightning_and_rain_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-wx3d[data-wx="snow"] { background-image: url("../assets/3d/cloud_with_snow_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-wx3d[data-wx="fog"] { background-image: url("../assets/3d/fog_3d.png"); }
+/* the dial: low to high around the temperature, lit up to now */
+.mms-stage[data-style="glass"] .mmw-weather-now { position: relative; }
+.mms-stage[data-style="glass"] .mmw-wx-dial { display: block; position: absolute; left: 0; top: 50%; height: 150%; aspect-ratio: 1; transform: translate(-14%, -50%); pointer-events: none; overflow: visible; }
+.mms-stage[data-style="glass"] .mmw-wx-dial line { stroke: color-mix(in srgb, var(--mm-ink) 22%, transparent); stroke-width: 1.5; stroke-linecap: round; }
+.mms-stage[data-style="glass"] .mmw-wx-dial line.on { stroke: var(--mm-accent); }
+.mms-stage[data-style="glass"] .mmw-wx-dial .knob { fill: var(--mm-ink); stroke: var(--mm-accent); stroke-width: 1.4; }
+.mms-stage[data-style="glass"] .mmw-weather-now > .mmp-temp { position: relative; }
+
+/* ---------- day plan: 3D pictures instead of line icons ---------- */
+.mms-stage[data-style="glass"] .mmw-sch li .mmw-sch-icon { background: center / contain no-repeat; }
+.mms-stage[data-style="glass"] .mmw-sch li .mmw-sch-icon svg { visibility: hidden; }
+.mms-stage[data-style="glass"] .mmw-sch li[data-kind="sleep"] .mmw-sch-icon { background-image: url("../assets/3d/zzz_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-sch li[data-kind="night"] .mmw-sch-icon { background-image: url("../assets/3d/crescent_moon_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-sch li[data-kind="awake"] .mmw-sch-icon { background-image: url("../assets/3d/sun_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-sch li[data-kind="feed"] .mmw-sch-icon { background-image: url("../assets/3d/baby_bottle_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-sch li[data-kind="bath"] .mmw-sch-icon { background-image: url("../assets/3d/bathtub_3d.png"); }
+.mms-stage[data-style="glass"] .mmw-sch li[data-kind="other"] .mmw-sch-icon { background-image: url("../assets/3d/sparkles_3d.png"); }
+
+/* ---------- the baby's card: her photo along the top, when no photo tile is on screen ---------- */
+.mms-stage[data-style="glass"]:not(:has(.mmw-babyphoto)) .mmw-baby.has-cover { gap: 14px; justify-content: flex-start; }
+.mms-stage[data-style="glass"]:not(:has(.mmw-babyphoto)) .mmw-baby.has-cover .mmw-baby-cover {
+	display: block;
+	flex: 1 1 52%;
+	min-height: 0;
+	margin: -24px -26px 0;
+	border-radius: var(--gl-radius) var(--gl-radius) 0 0;
+	background: center 30% / cover no-repeat;
+	-webkit-mask: linear-gradient(#000 70%, transparent);
+	mask: linear-gradient(#000 70%, transparent);
+}
+.mms-stage[data-style="glass"]:not(:has(.mmw-babyphoto)) .mmw-baby.has-cover .mmw-baby-head::before { display: none; }
+.mms-stage[data-style="glass"]:not(:has(.mmw-babyphoto)) .mmw-baby.has-cover .mmw-baby-head { grid-template-columns: minmax(0, 1fr); }
+
+/* ==========================================================================
+ * One language for everything about the day: Dagplanning, Volgende voeding/dutje,
+ * Hierna, Agenda, Week, Maand, Dag, Tips. Every tile says a heading, a time and a
+ * title the same way, so they read as one family:
+ *   heading   600, soft ink            time    600, tabular figures, soft ink
+ *   title     500, full ink            what matters now: 700
+ *   big numbers follow the Weight setting (clock, temperature, the next time, the age)
+ * ========================================================================== */
+.mms-stage[data-style="glass"] .mms-tile:not(.no-label) :is(.mmw-cell .cap, .mmp-section, .mms-host-label, .mmw-bb > .cap, .mmw-weather-top > span:first-child) { font-weight: 600; }
+.mms-stage[data-style="glass"] :is(.mmw-sch-time, .mmw-agenda-time, .mmw-nu-at, .mmw-nu-when, .mmw-wk-ev .label, .mmw-dv-ev .label, .mmw-dv-hour .label, .mmw-wk-hour .label, .mmw-nx-in) { font-weight: 600 !important; font-variant-numeric: tabular-nums; }
+.mms-stage[data-style="glass"] :is(.mmw-sch li, .mmw-agenda-title, .mmw-nu-what, .mmw-tips li, .mmw-wk-ev b, .mmw-dv-ev b, .mmw-month-ev, .mmw-dv-chip, .mmw-wk-chip) { font-weight: 500 !important; }
+.mms-stage[data-style="glass"] :is(.mmw-sch li.is-now, .mmw-nu-title, .mmw-nx-what, .mmw-nx-now b, .mmw-agenda-date, .mmw-wk-head b, .mmw-month-day.is-today .mmw-month-n) { font-weight: 700 !important; }
+
+/* Volgende voeding / dutje: the bottle and the moon keep to the card's right side, clear of the time */
+.mms-stage[data-style="glass"] .mmw-nx li::after { right: -2%; bottom: -10%; height: 88%; max-width: 40%; }
+.mms-stage[data-style="glass"] .mmw-nx-text { position: relative; z-index: 1; }
+.mms-stage[data-style="glass"] :is(.mmw-nx-time, .mmw-nx-in) { padding-right: 34%; } /* the title runs the full width above the object */
+
+/* weather: the dial stays inside the temperature's row, under the tile's heading */
+.mms-stage[data-style="glass"] .mmw-wx-dial { height: 118%; }
+.mms-stage[data-style="glass"] .mmw-weather .mmp-section { position: relative; z-index: 1; }

@@ -25,11 +25,20 @@ const FONTS = {
 	"Bodoni Moda": ["@fontsource-variable/bodoni-moda", ["standard.css", "standard-italic.css"]],
 	"Playfair Display": ["@fontsource-variable/playfair-display", ["index.css", "wght-italic.css"]],
 	Jost: ["@fontsource-variable/jost", ["index.css"]],
+	// the Nursery style (after the Baby X e-ink display)
+	"Cormorant Garamond": ["@fontsource-variable/cormorant-garamond", ["index.css"]],
+	Quicksand: ["@fontsource-variable/quicksand", ["index.css"]],
+	Manrope: ["@fontsource-variable/manrope", ["index.css"]],
+	Nunito: ["@fontsource-variable/nunito", ["index.css"]],
+	// the Glass style
+	Inter: ["@fontsource-variable/inter", ["index.css"]],
 	"Space Mono": ["@fontsource/space-mono", ["400.css", "700.css"]],
 	"JetBrains Mono": ["@fontsource-variable/jetbrains-mono", ["index.css"]],
 	"IBM Plex Mono": ["@fontsource/ibm-plex-mono", ["400.css", "700.css"]],
 	"DM Mono": ["@fontsource/dm-mono", ["400.css", "500.css"]],
-	"Geist Mono": ["@fontsource-variable/geist-mono", ["index.css"]]
+	"Geist Mono": ["@fontsource-variable/geist-mono", ["index.css"]],
+	// the Soft style
+	"Plus Jakarta Sans": ["@fontsource-variable/plus-jakarta-sans", ["index.css"]]
 };
 
 const KEEP_SUBSET = /-latin(-ext)?-/;
@@ -56,6 +65,20 @@ for (const [family, [pkg, files]] of Object.entries(FONTS)) {
 			faces++;
 		}
 	}
+}
+
+/*
+ * Your own fonts: font files in fonts-local/ (not in the repo, see its README) are added
+ * with the file name as the family: fonts-local/Rische.otf -> 'Rische'.
+ */
+const LOCAL = path.join(ROOT, "fonts-local");
+const FORMATS = { ".woff2": "woff2", ".woff": "woff", ".otf": "opentype", ".ttf": "truetype" };
+for (const file of fs.existsSync(LOCAL) ? fs.readdirSync(LOCAL).sort() : []) {
+	const ext = path.extname(file).toLowerCase();
+	if (!FORMATS[ext]) continue;
+	const family = path.basename(file, path.extname(file)).replace(/['\\]/g, "");
+	out.push(`@font-face {\n  font-family: '${family}';\n  font-style: normal;\n  font-display: block;\n  font-weight: 400;\n  src: url(../fonts-local/${encodeURIComponent(file)}) format('${FORMATS[ext]}');\n}`);
+	faces++;
 }
 
 fs.mkdirSync(path.join(ROOT, "css"), { recursive: true });

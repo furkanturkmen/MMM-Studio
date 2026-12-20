@@ -11,6 +11,7 @@
  *     GET  /MMM-Studio/api/sources   shapes, and which module offers which (lib/shapes.js)
  *     GET  /MMM-Studio/api/modules   config.js's modules list, positions, installed modules and their defaults
  *     POST /MMM-Studio/api/modules   { modules, pin? }  rewrite config.js's modules (backup kept), then restart
+ *     POST /MMM-Studio/api/language  { language, pin? } set config.js's language and locale (backup kept), then restart
  *       Only with allowConfigEdit: true in MMM-Studio's config; MagicMirror must run under
  *       something that starts it again (Docker restart policy, pm2, systemd).
  *   LAN only through MagicMirror's ipWhitelist; optional settingsPin.
@@ -27,11 +28,13 @@ const Log = require("logger");
 const StudioCore = require("./lib/studio-core.js");
 const Shapes = require("./lib/shapes.js");
 const ConfigFile = require("./lib/config-file.js");
+const StudioI18n = require("./lib/i18n.js");
 
 module.exports = NodeHelper.create({
 	start () {
 		const root = global.root_path || path.resolve(__dirname, "..", "..");
 		this.file = path.join(root, "config", "studio-settings.json");
+		this.imageDir = path.join(root, "config", "studio-images"); // the glass style's background and header photo
 		this.settings = null;
 		this.moduleFiles = {}; // module name -> its source, read once
 		this.registerApi();
@@ -93,7 +96,7 @@ module.exports = NodeHelper.create({
 				this.sendSocketNotification("STUDIO_SETTINGS", this.settings); // back to what is saved
 				return;
 			}
-			this.update(payload.settings);
+			this.update({ ...payload.settings, wallpaper: this.settings.wallpaper, avatar: this.settings.avatar });
 		}
 	},
 
@@ -219,7 +222,11 @@ module.exports = NodeHelper.create({
 				// built-in widgets plus the other modules in config.js that can be placed in a slot
 				widgets: { ...StudioCore.WIDGETS, ...this.placeable() },
 				// each module's own size, so a tile it is put in can start about that big
-				moduleSizes: this.moduleSizes || {}
+				moduleSizes: this.moduleSizes || {},
+				// MagicMirror's language: the page speaks it; it can be changed here when config.js may be edited
+				language: StudioI18n.use(global.config?.language),
+				languages: StudioI18n.LANGUAGES,
+				languageEditable: Boolean(this.moduleConfig().allowConfigEdit)
 			});
 		});
 
@@ -229,7 +236,8 @@ module.exports = NodeHelper.create({
 			try {
 				this.ensureLoaded();
 				// a partial update only changes what it names; the rest stays as it is
-				const next = { ...this.settings, ...req.body.settings };
+				// the pictures change only through /image (a stale page must not point back at a deleted file)
+				const next = { ...this.settings, ...req.body.settings, wallpaper: this.settings.wallpaper, avatar: this.settings.avatar };
 				// tiles are per layout: sending one layout's tiles leaves the other's alone
 				if (req.body.settings.tiles && typeof req.body.settings.tiles === "object") next.tiles = { ...this.settings.tiles, ...req.body.settings.tiles };
 				if (req.body.settings.mode && typeof req.body.settings.mode === "object") next.mode = { ...this.settings.mode, ...req.body.settings.mode };
@@ -238,6 +246,24 @@ module.exports = NodeHelper.create({
 				Log.error(`save failed: ${err.message}`);
 				res.status(500).json({ error: "Could not save settings" });
 			}
+		});
+
+		// MagicMirror's language (config.js language + locale), for every module at once; then a restart
+		api.post("/language", (req, res) => {
+			if (!this.moduleConfig().allowConfigEdit) return res.status(403).json({ error: "Changing the language here is switched off (allowConfigEdit)" });
+			if (!this.pinOk(req.body?.pin)) return res.status(403).json({ error: "Wrong PIN" });
+			const lang = StudioI18n.LANGUAGES[req.body?.language];
+			if (!lang) return res.status(400).json({ error: "Unknown language" });
+			let backup;
+			try {
+				backup = ConfigFile.writeLanguage(req.body.language, lang.locale);
+			} catch (err) {
+				return res.status(400).json({ error: err.message });
+			}
+			Log.info(`language set to ${req.body.language} from the phone page (backup ${path.basename(backup)}); restarting`);
+			res.json({ ok: true, restarting: true });
+			this.sendSocketNotification("STUDIO_RESTARTING", {});
+			setTimeout(() => process.exit(0), 1000);
 		});
 
 		api.get("/sources", (req, res) => {
@@ -285,7 +311,54 @@ module.exports = NodeHelper.create({
 			setTimeout(() => process.exit(0), 1000);
 		});
 
+		/*
+		 * Pictures for the glass style, sent by the phone page (already made smaller there):
+		 *   POST   /api/image/wallpaper | avatar   the image itself; PIN in X-Pin
+		 *   DELETE /api/image/wallpaper | avatar
+		 * Saved in config/studio-images/, named after the time (a new picture, a new
+		 * name, so it can be cached for good); the previous one is deleted.
+		 */
+		const TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+		const setImage = (kind, name) => {
+			this.ensureLoaded();
+			const old = this.settings[kind];
+			this.update({ ...this.settings, [kind]: name });
+			if (old && StudioCore.IMAGE.test(old) && old !== name) fs.rm(path.join(this.imageDir, old), { force: true }, () => {});
+		};
+		api.post("/image/:kind", express.raw({ type: Object.keys(TYPES), limit: "12mb" }), (req, res) => {
+			const kind = req.params.kind;
+			if (!["wallpaper", "avatar"].includes(kind)) return res.status(404).json({ error: "Unknown picture" });
+			if (!this.pinOk(req.get("X-Pin"))) return res.status(403).json({ error: "Wrong PIN" });
+			const ext = TYPES[(req.get("Content-Type") || "").split(";")[0].trim()];
+			if (!ext || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: "Send a JPEG, PNG or WebP image" });
+			try {
+				fs.mkdirSync(this.imageDir, { recursive: true });
+				const name = `${kind}-${Date.now()}.${ext}`;
+				fs.writeFileSync(path.join(this.imageDir, name), req.body);
+				setImage(kind, name);
+				res.json({ settings: this.settings });
+			} catch (err) {
+				Log.error(`picture upload failed: ${err.message}`);
+				res.status(500).json({ error: "Could not save the picture" });
+			}
+		});
+		api.delete("/image/:kind", (req, res) => {
+			const kind = req.params.kind;
+			if (!["wallpaper", "avatar"].includes(kind)) return res.status(404).json({ error: "Unknown picture" });
+			if (!this.pinOk(req.get("X-Pin"))) return res.status(403).json({ error: "Wrong PIN" });
+			setImage(kind, "");
+			res.json({ settings: this.settings });
+		});
+
 		this.expressApp.use(`/${this.name}/api`, api);
+
+		this.expressApp.get(`/${this.name}/image/:file`, (req, res) => {
+			if (!StudioCore.IMAGE.test(req.params.file)) return res.sendStatus(404);
+			res.set("Cache-Control", "public, max-age=31536000, immutable");
+			res.sendFile(path.join(this.imageDir, req.params.file), (err) => {
+				if (err && !res.headersSent) res.sendStatus(404);
+			});
+		});
 
 		// the phone settings page
 		// its scripts and styles get ?v=<when this server started>, so a phone never keeps an old copy after an update

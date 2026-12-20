@@ -10,6 +10,7 @@
 
 /* ---------- footer (line) ---------- */
 .mmw-footer { display: flex; justify-content: space-between; font-size: 13px; }
+.mmw-footer-date { display: none; } /* the Nursery style's footer (css/nursery.css) */
 
 /* ---------- clock (hero) ---------- */
 .mmp-clock {
@@ -19,7 +20,7 @@
 	white-space: nowrap;
 }
 .mmp-colon { display: flex; flex-direction: column; gap: .17em; padding: .22em .06em 0 .05em; }
-.mmp-colon i { display: block; width: .07em; height: .07em; border-radius: var(--mm-dot-radius); background: var(--mm-accent); animation: mmp-blink 2s steps(2, jump-none) infinite; }
+.mmp-colon i { display: block; width: .07em; height: .07em; border-radius: var(--mm-dot-radius); background: var(--mm-accent-fill, var(--mm-accent)); animation: mmp-blink 2s steps(2, jump-none) infinite; }
 .mmp-min { color: var(--mm-min-color); -webkit-text-stroke: var(--mm-min-stroke); font-style: var(--mm-min-style); }
 /*
  * Outlined text: a stroke on a variable font also traces where the glyph's parts overlap,
@@ -35,7 +36,7 @@
 .mmp-date { font-size: 46px; font-weight: 500; letter-spacing: -.02em; font-variation-settings: 'opsz' 48; white-space: nowrap; }
 .mmp-sec { display: flex; align-items: center; gap: 14px; font-size: 16px; }
 .mmp-sec .track { width: 120px; height: 6px; background: var(--mm-track); }
-.mmp-sec .fill { height: 6px; background: var(--mm-accent); }
+.mmp-sec .fill { height: 6px; background: var(--mm-accent-fill, var(--mm-accent)); }
 .mmp-sec .num { width: 24px; color: var(--mm-ink); }
 
 /* ---------- greeting (edge) ---------- */
@@ -65,7 +66,7 @@
 	font-variation-settings: 'opsz' 96, 'wdth' var(--mm-wdth); white-space: nowrap;
 }
 .mmp-clock-stack .side { display: flex; flex-direction: column; gap: 16px; padding-top: 10px; }
-.mmp-clock-stack .dot { display: block; width: 26px; height: 26px; border-radius: var(--mm-dot-radius); background: var(--mm-accent); animation: mmp-blink 2s steps(2, jump-none) infinite; }
+.mmp-clock-stack .dot { display: block; width: 26px; height: 26px; border-radius: var(--mm-dot-radius); background: var(--mm-accent-fill, var(--mm-accent)); animation: mmp-blink 2s steps(2, jump-none) infinite; }
 .mmp-clock-stack .ampm { font-size: 20px; font-weight: var(--mm-head-weight); }
 .mmp-clock-stack .ampm:empty { display: none; }
 .mmp-clock-stack .sec { font-size: 15px; padding-top: 8px; }
@@ -89,7 +90,7 @@
 .mmp-bars .t { font-size: 14px; color: var(--mm-soft); }
 .mmp-bars .h { font-size: 13px; color: var(--mm-muted); }
 .mmp-bars .bar { width: 34px; border-radius: var(--mm-bar-radius) var(--mm-bar-radius) 0 0; background: var(--mm-bar); }
-.mmp-bars .now .bar { background: var(--mm-accent); }
+.mmp-bars .now .bar { background: var(--mm-accent-fill, var(--mm-accent)); }
 .mmp-bars .now .t, .mmp-bars .now .h { color: var(--mm-ink); }
 .mmp-bars .rain .bar, .mmp-rainkey i { border: 2px solid var(--mm-bar); background: repeating-linear-gradient(135deg, var(--mm-bar) 0 3px, transparent 3px 9px); }
 .mmp-bars .now.rain .bar { border-color: var(--mm-accent); background: repeating-linear-gradient(135deg, var(--mm-accent) 0 3px, transparent 3px 9px); }
@@ -127,7 +128,7 @@
 .mmp-progress { flex: 1; height: 4px; background: var(--mm-track); }
 .mmp-progress div { height: 4px; background: var(--mm-ink); transition: width 1s linear; }
 .mmp-eq { display: flex; align-items: flex-end; gap: 4px; height: 30px; }
-.mmp-eq i { display: block; width: 6px; height: 30px; transform-origin: bottom; background: var(--mm-accent); animation: mmp-eq .8s ease-in-out infinite alternate; }
+.mmp-eq i { display: block; width: 6px; height: 30px; transform-origin: bottom; background: var(--mm-accent-fill, var(--mm-accent)); animation: mmp-eq .8s ease-in-out infinite alternate; }
 .mmp-eq i:nth-child(2) { animation-delay: .25s; }
 .mmp-eq i:nth-child(3) { animation-delay: .12s; }
 .mmw-np.is-idle .mmp-eq i { animation: none; transform: scaleY(.2); }
@@ -175,13 +176,16 @@
 	--font-size-xlarge: calc(var(--mms-type) * 3.5);
 	font-size: var(--font-size);
 	line-height: 1.35;
+	/* css/skins.css sizes MagicMirror's own modules in this unit: 1px at a base of 20px, so they grow and shrink with the type MMM-Studio.js fits to the tile */
+	--mms-u: calc(var(--mms-type) / 20);
 }
-/* more to scroll to: a soft fade at that edge (set by MMM-Studio.js updateFade) */
-.mms-more-below { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent); }
-.mms-more-above { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 3em); mask-image: linear-gradient(to bottom, transparent, #000 3em); }
-.mms-more-above.mms-more-below { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 3em, #000 calc(100% - 3em), transparent); mask-image: linear-gradient(to bottom, transparent, #000 3em, #000 calc(100% - 3em), transparent); }
+/* more to scroll to: a soft fade at that edge (set by MMM-Studio.js updateFade), at most a quarter of a short list */
+.mms-more-below, .mms-more-above { --mms-fade: min(3em, 25%); }
+.mms-more-below { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--mms-fade)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--mms-fade)), transparent); }
+.mms-more-above { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--mms-fade)); mask-image: linear-gradient(to bottom, transparent, #000 var(--mms-fade)); }
+.mms-more-above.mms-more-below { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--mms-fade), #000 calc(100% - var(--mms-fade)), transparent); mask-image: linear-gradient(to bottom, transparent, #000 var(--mms-fade), #000 calc(100% - var(--mms-fade)), transparent); }
 /* swipes go to the scrolling, not to the browser */
-:is(.mms-host-body, .mmw-agenda-list, .mmw-ticker-list, .mmw-uptime-list, .mmw-days) { touch-action: none; }
+:is(.mms-host-body, .mmw-agenda-list, .mmw-ticker-list, .mmw-uptime-list, .mmw-days, .mmw-bb-body) { touch-action: none; }
 /* Original: the module as its maker drew it, on MagicMirror's own font, size and colours (not the poster's) */
 .mms-host:not(.mms-restyle) .mms-host-body { font-size: var(--font-size, 20px); line-height: 1.5; letter-spacing: normal; text-transform: none; }
 
@@ -195,6 +199,8 @@
 .mms-host-label { font-size: 15px; }
 .mms-tile[data-kind="cell"] .mms-host-label, .mms-tile[data-kind="band"] .mms-host-label { font-size: 14px; letter-spacing: .02em; }
 .mms-tile[data-kind="band"] > .mms-host { flex-direction: row; align-items: center; gap: 24px; }
+/* the module's box is as high as the band, so a long list scrolls instead of spilling out centred */
+.mms-tile[data-kind="band"] > .mms-host > .mms-host-body { align-self: stretch; }
 .mms-host-body {
 	position: relative;
 	flex: 1;
@@ -208,7 +214,7 @@
 .mms-restyle .mms-hosted { width: 100%; } /* restyled modules take the slot's width; fit() widens them if it has to scale */
 
 /* a module that draws itself for the slot (studioAware) fills it instead of being scaled */
-.mms-hosted.mms-fluid { width: 100%; height: 100%; transform: none; }
+.mms-hosted.mms-fluid { width: 100%; height: 100%; transform: none; container-type: size; } /* its CSS can size to the slot with container units (cqw, cqh) */
 .mms-hosted.mms-fluid > .module-content { height: 100%; }
 
 /* ---------- agenda ---------- */
@@ -219,3 +225,202 @@
 .mmw-agenda-time { font-size: 14px; color: var(--mm-muted); white-space: nowrap; }
 .mmw-agenda-title { font-family: var(--mm-font-display); font-size: 24px; font-weight: 500; letter-spacing: -.015em; line-height: 1.1; color: var(--mm-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mmw-agenda-row.is-now .mmw-agenda-time { color: var(--mm-accent); }
+
+/* ---------- the time in the spec line (Poster) and the footer (Nursery): only without a clock tile ---------- */
+.mmw-header-time { margin-right: .7em; font-family: var(--mm-font-display); font-size: 1.9em; font-weight: var(--mm-head-weight, 400); line-height: 0; letter-spacing: 0; text-transform: none; color: var(--mm-ink); vertical-align: -.12em; }
+.mmw-footer-time { margin-right: 1.1em; font-family: var(--mm-font-display); font-size: 2.3em; font-weight: var(--mm-head-weight, 400); line-height: 0; letter-spacing: .02em; color: var(--mm-ink); vertical-align: -.18em; }
+.mmw-header-time:empty, .mmw-footer-time:empty { display: none; }
+.mms-stage:has(.mms-tile :is(.mmw-clock, .module.clock)) :is(.mmw-header-time, .mmw-footer-time) { display: none; }
+
+/* ---------- whole items only (widgets/fit.js): what is left out, in one quiet line ---------- */
+.mms-stage .is-cut { display: none !important; }
+.mms-stage .mmw-more { padding-top: 6px; font-size: 13px; color: var(--mm-muted); }
+
+/* pictures only the glass styles draw (css/frame.css): weather in 3D, a dial, the baby's photo in its card */
+.mmw-wx3d, .mmw-wx-dial, .mmw-baby-cover { display: none; }
+
+/* ==========================================================================
+ * Spotify (MMM-MCHF-Echo) in a tile: nothing playing shows the Spotify logo big;
+ * playing shows the album art; the connected account sits in the footer.
+ * Echo marks its card with data-state (playing, paused, idle, ...) and data-art.
+ * ========================================================================== */
+.mms-tile .MMM-MCHF-Echo [data-state]:not([data-state="playing"]):not([data-state="paused"]) .echo-body { position: relative; min-height: 110px; }
+.mms-tile .MMM-MCHF-Echo [data-state]:not([data-state="playing"]):not([data-state="paused"]) .echo-body > * { visibility: hidden; }
+.mms-tile .MMM-MCHF-Echo [data-state]:not([data-state="playing"]):not([data-state="paused"]) .echo-body::after {
+	content: "";
+	position: absolute;
+	inset: 6% 10%;
+	background: url("/modules/MMM-MCHF-Echo/assets/spotify-logo-white.svg") center / contain no-repeat;
+	opacity: .92;
+}
+/* the small logo in the footer would repeat the big one */
+.mms-tile .MMM-MCHF-Echo [data-state]:not([data-state="playing"]):not([data-state="paused"]) .echo-spotify { visibility: hidden; }
+.mms-tile .MMM-MCHF-Echo .echo-maker { display: none; }
+.mms-tile .MMM-MCHF-Echo .echo-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mms-tile .MMM-MCHF-Echo .echo-account { font-size: 14px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mms-tile .MMM-MCHF-Echo .echo-account::before { content: "● "; color: #1ed760; }
+.mms-tile .MMM-MCHF-Echo .echo-account[hidden] { display: none; }
+
+/* ==========================================================================
+ * Spotify (widgets/spotify.js): a header with the Spotify mark, the album art
+ * beside title and artist, the player's buttons, a progress bar in Spotify green.
+ * Nothing playing: the Spotify logo big. Sized by the tile (container units).
+ * ========================================================================== */
+.mmw-sp { --sp-green: #1ed760; --u: clamp(.7px, calc(100cqw / 420), 1.6px); display: flex; flex-direction: column; gap: calc(14 * var(--u)); height: 100%; min-height: 0; font-family: var(--mm-font-label); color: var(--mm-ink); }
+.mmw-sp-head { display: flex; align-items: center; gap: calc(10 * var(--u)); min-width: 0; }
+.mmw-sp-mark { width: calc(28 * var(--u)); height: calc(28 * var(--u)); flex: none; }
+.mmw-sp-head .cap { font-size: calc(20 * var(--u)); font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--mm-ink); }
+.mmw-sp-who { margin-left: auto; font-size: calc(14 * var(--u)); color: var(--mm-soft); text-transform: none; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-sp-track { display: flex; align-items: center; gap: calc(16 * var(--u)); padding-bottom: calc(14 * var(--u)); border-bottom: 1px solid color-mix(in srgb, var(--mm-ink) 14%, transparent); min-height: 0; }
+.mmw-sp-art { flex: none; width: calc(84 * var(--u)); aspect-ratio: 1; border-radius: calc(6 * var(--u)); object-fit: cover; background: color-mix(in srgb, var(--mm-ink) 10%, transparent); }
+.mmw-sp-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(4 * var(--u)); }
+.mmw-sp-title { font-size: calc(24 * var(--u)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-sp-artist { font-size: calc(18 * var(--u)); color: var(--mm-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-sp-heart { flex: none; width: calc(28 * var(--u)); color: var(--mm-soft); }
+.mmw-sp-controls { display: flex; align-items: center; justify-content: space-between; padding: 0 calc(10 * var(--u)); color: var(--mm-ink); }
+.mmw-sp-controls > span { display: grid; place-items: center; width: calc(26 * var(--u)); }
+.mmw-sp-controls svg { width: 100%; }
+.mmw-sp-controls .mmw-sp-play { width: calc(54 * var(--u)); height: calc(54 * var(--u)); border-radius: 50%; background: #fff; color: #111; }
+.mmw-sp-controls .mmw-sp-play svg { width: 46%; }
+.mmw-sp-bar { display: grid; gap: calc(8 * var(--u)); margin-top: auto; }
+.mmw-sp-track-line { height: calc(4 * var(--u)); border-radius: 99px; background: color-mix(in srgb, var(--mm-ink) 22%, transparent); overflow: hidden; }
+.mmw-sp-track-line i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--sp-green); transition: width 1s linear; }
+.mmw-sp-times { display: flex; justify-content: space-between; font-size: calc(14 * var(--u)); color: var(--mm-soft); letter-spacing: 0; text-transform: none; }
+.mmw-sp.is-paused .mmw-sp-track-line i { background: var(--mm-soft); }
+/* nothing playing: only the head and the logo */
+.mmw-sp-idle { display: none; }
+.mmw-sp.is-idle :is(.mmw-sp-track, .mmw-sp-controls, .mmw-sp-bar) { display: none; }
+.mmw-sp.is-idle .mmw-sp-idle { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: calc(12 * var(--u)); min-height: 0; }
+.mmw-sp.is-idle .mmw-sp-idle img { width: 62%; max-height: 60%; object-fit: contain; opacity: .92; }
+.mmw-sp.is-idle .mmw-sp-idle .label { font-size: calc(15 * var(--u)); color: var(--mm-soft); letter-spacing: 0; text-transform: none; }
+/* a low tile: no buttons */
+.mms-tile[data-size="wide"] .mmw-sp-controls, .mms-tile[data-size="strip"] .mmw-sp-controls { display: none; }
+
+/* ==========================================================================
+ * Calendar views (widgets/calendar.js). An appointment's calendar colour is --ev
+ * (set per event), else the accent. Sized by the tile (container units).
+ * ========================================================================== */
+.mmw-cal, .mmw-nextup { --u: clamp(.6px, min(calc(100cqw / 520), calc(100cqh / 360)), 1.6px); display: flex; flex-direction: column; gap: calc(12 * var(--u)); height: 100%; min-height: 0; font-family: var(--mm-font-label); color: var(--mm-ink); }
+:is(.mmw-cal, .mmw-nextup) * { --evc: var(--ev, var(--mm-accent)); }
+
+/* what's next */
+/* sized by width and height both: a wide, low tile must not get type only one row fits */
+.mmw-nextup { --u: clamp(.6px, min(calc(100cqw / 420), calc(100cqh / 190)), 1.8px); }
+.mmw-nu-main { display: flex; flex-direction: column; gap: calc(6 * var(--u)); padding-left: calc(14 * var(--u)); border-left: calc(4 * var(--u)) solid var(--evc); }
+.mmw-nu-when { font-size: max(12px, calc(16 * var(--u))); color: var(--mm-soft); letter-spacing: .02em; text-transform: none; }
+.mmw-nu-main:is(.is-soon, .is-now) .mmw-nu-when { color: var(--evc); font-weight: 600; }
+.mmw-nu-title { font-size: calc(32 * var(--u)); font-weight: var(--mm-head-weight, 600); line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mmw-nu-where { font-size: max(12px, calc(15 * var(--u))); color: var(--mm-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-nu-list { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.mmw-nu-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: calc(12 * var(--u)); padding: calc(8 * var(--u)) 0; border-top: 1px solid color-mix(in srgb, var(--mm-ink) 12%, transparent); }
+.mmw-nu-at { font-size: max(11px, calc(14 * var(--u))); color: var(--mm-soft); text-transform: none; letter-spacing: 0; position: relative; padding-left: calc(12 * var(--u)); }
+.mmw-nu-at::before { content: ""; position: absolute; left: 0; top: 50%; width: calc(6 * var(--u)); height: calc(6 * var(--u)); border-radius: 50%; translate: 0 -50%; background: var(--evc); }
+.mmw-nu-what { font-size: max(12px, calc(17 * var(--u))); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mms-tile[data-size="strip"] .mmw-nu-list { display: none; }
+.mms-tile[data-size="strip"] .mmw-nextup .mmp-section { display: none; }
+.mmw-nextup .mmp-section .mmw-more { display: inline; margin-left: .6em; padding: 0; color: var(--mm-muted); font-size: inherit; }
+.mmw-nextup .mmp-section .mmw-more::before { content: "· "; }
+
+/* month */
+.mmw-month { gap: calc(8 * var(--u)); }
+.mmw-month-names, .mmw-month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.mmw-month-names span { text-align: center; font-size: max(10px, calc(13 * var(--u))); color: var(--mm-muted); }
+.mmw-month-grid { flex: 1; min-height: 0; grid-template-rows: repeat(var(--weeks), minmax(0, 1fr)); gap: calc(3 * var(--u)); }
+.mmw-month-day { position: relative; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: calc(3 * var(--u)); padding: calc(4 * var(--u)) calc(2 * var(--u)); border-radius: calc(8 * var(--u)); }
+.mmw-month-n { display: grid; place-items: center; min-width: calc(30 * var(--u)); height: calc(30 * var(--u)); border-radius: 99px; font-size: max(11px, calc(16 * var(--u))); font-variant-numeric: tabular-nums; }
+.mmw-month-day.is-out { opacity: .32; }
+.mmw-month-day.is-past:not(.is-today) .mmw-month-n { color: var(--mm-muted); }
+.mmw-month-day.is-today .mmw-month-n { background: var(--mm-accent-fill, var(--mm-accent)); color: var(--mm-on-accent, var(--mm-accent-ink)); font-weight: 700; }
+.mmw-month-dots { display: flex; gap: calc(3 * var(--u)); }
+.mmw-month-dots i { width: calc(6 * var(--u)); height: calc(6 * var(--u)); border-radius: 50%; background: var(--evc); }
+.mmw-month-evs { display: none; flex: 1 1 0; width: 100%; flex-direction: column; gap: calc(2 * var(--u)); min-height: 0; overflow: hidden; }
+.mmw-month-ev { display: block; flex: none; padding: 1px calc(5 * var(--u)); border-radius: calc(4 * var(--u)); background: color-mix(in srgb, var(--evc) 26%, transparent); border-left: 2px solid var(--evc); font-size: max(10px, calc(12 * var(--u))); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-month-ev.is-more { background: none; border: 0; color: var(--mm-muted); }
+/* a big tile: the titles in the days instead of dots */
+.mms-tile[data-size="l"] .mmw-month-day { align-items: stretch; }
+.mms-tile[data-size="l"] .mmw-month-n { align-self: flex-start; }
+.mms-tile[data-size="l"] .mmw-month-dots { display: none; }
+.mms-tile[data-size="l"] .mmw-month-evs { display: flex; }
+/* no room for even one title under the number (MMM-Studio's calendar.js measures): dots after all */
+.mms-tile[data-size="l"] .mmw-month.is-dots .mmw-month-day { align-items: center; }
+.mms-tile[data-size="l"] .mmw-month.is-dots .mmw-month-n { align-self: auto; }
+.mms-tile[data-size="l"] .mmw-month.is-dots .mmw-month-dots { display: flex; }
+.mms-tile[data-size="l"] .mmw-month.is-dots .mmw-month-evs { display: none; }
+
+/* week: the days side by side, the hours down the side (widgets/calendar.js) */
+.mmw-week { --u: clamp(.7px, min(calc(100cqw / 640), calc(100cqh / 400)), 1.6px); --hours: calc(30 * var(--u)); gap: calc(10 * var(--u)); }
+.mmw-wk-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
+.mmw-wk-heads, .mmw-wk-allrow { display: grid; grid-template-columns: var(--hours) var(--wk-cols, repeat(7, minmax(0, 1fr))); column-gap: 0; }
+.mmw-wk-allday { display: contents; }
+.mmw-wk-head { display: flex; align-items: center; justify-content: center; gap: calc(4 * var(--u)); padding: 2px 0; }
+.mmw-wk-head .label { font-size: max(11px, calc(13 * var(--u))); color: var(--mm-muted); letter-spacing: 0; text-transform: capitalize; }
+.mmw-wk-head b { min-width: calc(24 * var(--u)); height: calc(24 * var(--u)); display: inline-flex; align-items: center; justify-content: center; padding: 0 calc(5 * var(--u)); box-sizing: border-box; border-radius: 99px; font-size: calc(16 * var(--u)); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+.mmw-wk-head.is-today b { background: var(--mm-ink); color: rgb(from var(--mm-ink) calc(255 - r) calc(255 - g) calc(255 - b)); } /* the text colour turned around: legible on any style */
+.mmw-wk-head.is-today .label { color: var(--mm-ink); }
+.mmw-wk-head.is-past, .mmw-wk-allday > .is-past { opacity: .6; }
+.mmw-wk-allday > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mmw-wk-chip { padding: 1px calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: color-mix(in srgb, var(--evc) 40%, transparent); font-size: max(11px, calc(13 * var(--u))); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-wk-body { position: relative; flex: 1; min-height: 0; margin: calc(6 * var(--u)) 0 calc(4 * var(--u)); }
+.mmw-wk-hours { position: absolute; inset: 0; }
+.mmw-wk-hour { position: absolute; left: var(--hours); right: 0; border-top: 1px solid color-mix(in srgb, var(--mm-ink) 10%, transparent); }
+.mmw-wk-hour .label { position: absolute; right: calc(100% + 7 * var(--u)); top: 0; translate: 0 -50%; font-size: max(10px, calc(12 * var(--u))); font-variant-numeric: tabular-nums; color: var(--mm-muted); letter-spacing: 0; line-height: 1; }
+.mmw-wk-cols { position: absolute; inset: 0 0 0 var(--hours); display: grid; grid-template-columns: var(--wk-cols, repeat(7, minmax(0, 1fr))); column-gap: 0; border-bottom: 1px solid color-mix(in srgb, var(--mm-ink) 10%, transparent); }
+.mmw-wk-col { position: relative; min-width: 0; }
+.mmw-wk-col.is-today { background: color-mix(in srgb, var(--mm-ink) 5%, transparent); }
+.mmw-wk-ev { position: absolute; overflow: hidden; display: flex; flex-direction: column; gap: 1px; font-size: max(11px, calc(13 * var(--u))); padding: 3px calc(5 * var(--u)) 3px calc(7 * var(--u)); border-radius: calc(8 * var(--u)); background: color-mix(in srgb, var(--evc) 22%, transparent); box-shadow: inset calc(2 * var(--u)) 0 0 color-mix(in srgb, var(--evc) 75%, transparent); }
+.mmw-wk-ev > * { flex: none; } /* the title first: never squeezed away by the time under it */
+.mmw-wk-ev b { font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-wk-ev .label { font-size: max(10px, calc(11 * var(--u))); color: var(--mm-muted); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.mmw-wk-ev.is-done { opacity: .6; }
+.mmw-wk-ev.is-now { background: color-mix(in srgb, var(--evc) 36%, transparent); }
+/* the baby's feedings and naps: lighter than appointments, so those stay what the eye finds first */
+.mmw-dv-ev.is-baby { background: color-mix(in srgb, var(--evc) 16%, transparent); border-left-style: dotted; }
+.mmw-wk-ev.is-baby { background: color-mix(in srgb, var(--evc) 12%, transparent); box-shadow: inset calc(2 * var(--u)) 0 0 color-mix(in srgb, var(--evc) 45%, transparent); }
+.mmw-wk-now { position: absolute; left: 0; right: 0; height: 1.5px; border-radius: 2px; background: var(--mm-accent); translate: 0 -1px; z-index: 3; }
+
+/* day */
+.mmw-dayview { position: relative; }
+.mmw-dayview .mmp-section { text-transform: none; }
+.mmw-dv-allday { display: flex; flex-wrap: wrap; gap: calc(6 * var(--u)); }
+.mmw-dv-chip { padding: calc(3 * var(--u)) calc(10 * var(--u)); border-radius: 99px; background: color-mix(in srgb, var(--evc) 30%, transparent); font-size: max(11px, calc(14 * var(--u))); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-dv-body { position: relative; flex: 1; min-height: 0; margin: calc(8 * var(--u)) 0; }
+.mmw-dv-hours { position: absolute; inset: 0; }
+.mmw-dv-hour { position: absolute; left: 0; right: 0; border-top: 1px solid color-mix(in srgb, var(--mm-ink) 10%, transparent); }
+.mmw-dv-hour .label { position: absolute; left: 0; top: 0; translate: 0 -50%; font-size: max(10px, calc(12 * var(--u))); color: var(--mm-muted); letter-spacing: 0; line-height: 1; }
+.mmw-dv-lane { position: absolute; inset: 0 0 0 calc(42 * var(--u)); }
+.mmw-dv-ev { position: absolute; overflow: hidden; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; column-gap: calc(8 * var(--u)); padding: calc(3 * var(--u)) calc(8 * var(--u)); border-radius: calc(6 * var(--u)); border-left: calc(3 * var(--u)) solid var(--evc); background: color-mix(in srgb, var(--evc) 24%, transparent); }
+.mmw-dv-ev b { max-width: 100%; font-size: max(11px, calc(15 * var(--u))); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-dv-ev .label { font-size: max(10px, calc(12 * var(--u))); color: var(--mm-soft); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.mmw-dv-ev.is-done { opacity: .5; }
+.mmw-dv-ev.is-now { background: color-mix(in srgb, var(--evc) 40%, transparent); }
+.mmw-dv-now { position: absolute; left: calc(-6 * var(--u)); right: 0; height: 2px; background: var(--mm-accent); translate: 0 -1px; }
+.mmw-dv-now::before { content: ""; position: absolute; left: calc(-4 * var(--u)); top: 50%; width: calc(9 * var(--u)); height: calc(9 * var(--u)); border-radius: 50%; background: var(--mm-accent); translate: 0 -50%; }
+.mmw-dv-free { position: absolute; left: 50%; bottom: calc(10 * var(--u)); translate: -50% 0; color: var(--mm-muted); font-size: max(11px, calc(14 * var(--u))); text-transform: none; letter-spacing: 0; }
+
+/* ==========================================================================
+ * Album art (widgets/spotify.js "album"): the cover fills the tile, the words over its foot.
+ * ========================================================================== */
+.mmw-album { --u: clamp(.6px, calc(100cqmin / 360), 1.8px); position: relative; height: 100%; overflow: hidden; border-radius: inherit; font-family: var(--mm-font-label); }
+.mmw-album-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .8s ease; }
+.mmw-album-art.is-swap { opacity: 0; }
+.mmw-album-words { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: calc(2 * var(--u)); padding: calc(40 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u)); background: linear-gradient(transparent, rgba(0, 0, 0, .72)); color: #fff; }
+.mmw-album-words b { font-size: calc(24 * var(--u)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-album-words span { font-size: calc(16 * var(--u)); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mmw-album.is-paused .mmw-album-art { filter: grayscale(.6) brightness(.8); }
+.mmw-album-idle { display: none; }
+.mmw-album.is-idle :is(.mmw-album-art, .mmw-album-words) { display: none; }
+.mmw-album.is-idle .mmw-album-idle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(12 * var(--u)); }
+.mmw-album-idle img { width: 46%; max-height: 50%; object-fit: contain; opacity: .9; }
+.mmw-album-idle .label { font-size: calc(15 * var(--u)); color: var(--mm-soft); text-transform: none; letter-spacing: 0; }
+
+/* album art as the whole background (MMM-Studio.js albumBackdrop): over the style's own
+ * background, under everything else; blurred and darkened so the tiles stay readable */
+.mms-albumbg { position: absolute; inset: -80px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
+.mms-stage.has-album > .mms-albumbg { opacity: 1; }
+.mms-albumbg > i { position: absolute; inset: 0; background: center / cover no-repeat; filter: blur(48px) brightness(.5) saturate(1.3); opacity: 0; transition: opacity 1.5s ease; }
+.mms-albumbg > i.is-in { opacity: 1; }
+.mms-stage.has-wallpaper::before { transition: opacity 1.2s ease; }
+.mms-stage.has-album.has-wallpaper::before { opacity: 0; }
+
+/* a colour over the background (settings.overlay, MMM-Studio.js): over the photo and the album art, under the tiles */
+.mms-overlay { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .4s ease, background-color .4s ease; }

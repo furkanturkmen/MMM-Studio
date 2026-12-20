@@ -4,3 +4,7 @@ mirror-settings.json
 .DS_Store
 Thumbs.db
 css/fonts.css
+
+# your own fonts (fonts-local/README.md)
+fonts-local/*
+!fonts-local/README.md
